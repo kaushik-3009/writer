@@ -141,8 +141,9 @@ final class GraphView: NSView {
         guard !points.isEmpty, bounds.width > 0 else { return }
         let xs = points.map(\.x), ys = points.map(\.y)
         let w = max(1, xs.max()! - xs.min()!), h = max(1, ys.max()! - ys.min()!)
-        scale = min(2, min((bounds.width - 80) / w, (bounds.height - 80) / h))
-        offset = CGPoint(x: bounds.midX - (xs.min()! + w / 2) * scale, y: bounds.midY - (ys.min()! + h / 2) * scale)
+        // Leave room for the scope toggle at the top and labels at the bottom.
+        scale = min(2, min((bounds.width - 100) / w, (bounds.height - 150) / h))
+        offset = CGPoint(x: bounds.midX - (xs.min()! + w / 2) * scale, y: bounds.midY + 15 - (ys.min()! + h / 2) * scale)
     }
 
     override func setFrameSize(_ newSize: NSSize) {
