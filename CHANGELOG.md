@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0
+
+- **LaTeX math**: `$inline$` and `$$display$$` formulas render in place with MathJax. Click one to edit it.
+- **Mermaid diagrams**: ` ```mermaid ` fences render as diagrams in light and dark mode.
+- **HTML**: inline tags and HTML blocks pass through to export, and show quietly in the editor.
+- Formulas and diagrams are included, as pictures, in Print, Export as HTML and Copy as HTML.
+- **Multiple windows**: open each vault in its own window (⇧⌘O). They all reopen at launch; ⌃1–⌃9 switch between them from the Window menu.
+- No spelling marks inside formulas, diagrams or code blocks.
+- New app icon and a redesigned website.
+
+The renderer is a hidden web view that starts only when a note has math or diagrams and closes a few seconds after the last one is drawn. Results are cached on disk, so reopening a note doesn't need it at all.
+
 ## 0.5.0
 
 - **Graph view** (⇧⌘G): the current note's neighbourhood or the whole vault. Hover to highlight a note's links, scroll or pinch to zoom, drag to pan, click to open. The layout runs off the main thread and handles thousands of notes.

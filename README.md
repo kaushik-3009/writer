@@ -12,13 +12,13 @@ Opens instantly. Stays out of the way. Your notes are just files.
 <p>
   <img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-111?style=flat-square&logo=apple&logoColor=white">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-AppKit-F05138?style=flat-square&logo=swift&logoColor=white">
-  <img alt="App size" src="https://img.shields.io/badge/app-under%201%20MB-5B6EF5?style=flat-square">
-  <img alt="Dependencies" src="https://img.shields.io/badge/dependencies-0-22c55e?style=flat-square">
+  <img alt="Download size" src="https://img.shields.io/badge/download-under%203%20MB-5B5CF0?style=flat-square">
+  <img alt="Network" src="https://img.shields.io/badge/network-none-22c55e?style=flat-square">
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="site/img/screenshot-dark.png">
-  <img alt="Writer showing a note with live-preview Markdown" src="site/img/screenshot-light.png" width="860">
+  <source media="(prefers-color-scheme: dark)" srcset="site/img/hero-dark.png">
+  <img alt="Writer showing a note with live-preview Markdown, a rendered formula and a Mermaid diagram" src="site/img/hero-light.png" width="860">
 </picture>
 
 </div>
@@ -27,7 +27,7 @@ Opens instantly. Stays out of the way. Your notes are just files.
 
 ## Why Writer
 
-Most note apps are web pages in a costume. Writer is a real Mac app: written in Swift on AppKit, with no Electron, no web view, no database and no account. Point it at a folder of `.md` files (an Obsidian vault works as-is) and start typing.
+Most note apps are web pages in a costume. Writer is a real Mac app: written in Swift on AppKit, with no Electron, no database and no account. (A hidden web view appears only to render math and diagrams, and closes a few seconds later.) Point it at a folder of `.md` files (an Obsidian vault works as-is) and start typing.
 
 <table>
 <tr>
@@ -35,14 +35,14 @@ Most note apps are web pages in a costume. Writer is a real Mac app: written in 
 
 ### ⚡️ Fast
 
-Launches in about a quarter of a second. Every keystroke is under **1 ms**, even in a 5 MB note. Searching 10,000 notes takes about **60 ms**.
+Launches in about 0.3 seconds. Every keystroke is under **1 ms**, even in a 5 MB note. Searching 10,000 notes takes about **60 ms**.
 
 </td>
 <td width="33%" valign="top">
 
 ### 🪶 Light
 
-The whole app is **under 1 MB**. It idles at **0% CPU**, and its own memory use is about **12 MB**. It has no dependencies and no background services.
+Under a **3 MB** download, most of it MathJax and Mermaid. It idles at **0% CPU** and uses about **40 MB** of memory. No background services.
 
 </td>
 <td width="33%" valign="top">
@@ -64,6 +64,9 @@ Notes are plain Markdown files in a folder you choose. Sync them with iCloud, Dr
 | **Real checkboxes** | `- [ ]` tasks become clickable checkboxes. Toggle one with a click or **⌘↩**. |
 | **Wiki links** | Type `[[` to link notes, with autocomplete. Click a rendered link to follow it. Links to notes that don't exist yet create them. |
 | **Backlinks** | **⇧⌘B** shows every note that links here, plus *unlinked mentions* of the note's title. |
+| **Math & diagrams** | `$inline$` and `$$block$$` LaTeX, and ` ```mermaid ` fences, render in place. Click one to edit its source. They carry over to HTML and PDF export. |
+| **HTML** | Inline tags like `<kbd>` and blocks like `<details>` pass through to export; in the editor they're shown quietly. |
+| **Multiple vaults** | **⇧⌘O** opens another vault in its own window. **⌃1**–**⌃9** switch between them, and they all reopen at launch. |
 | **Graph** | **⇧⌘G** draws your notes and their links. See the current note's neighbourhood or the whole vault; click a dot to open it. |
 | **Pinned notes** | **⌥⌘P** keeps a note at the top of the sidebar. |
 | **Quick capture** | Turn it on in Settings, then **⌃⌥N** from any app jots a line into `Inbox.md` without leaving what you're doing. |
@@ -117,7 +120,8 @@ Other build modes:
 | Print / PDF | **⌘P** | | Text size | **⌘+** / **⌘−** / **⌘0** |
 | Settings | **⌘,** | | Random note | **⌥⇧⌘R** |
 | Graph | **⇧⌘G** | | Pin note | **⌥⌘P** |
-| Quick capture (any app) | **⌃⌥N** | | | |
+| Quick capture (any app) | **⌃⌥N** | | Switch vault window | **⌃1**–**⌃9** |
+| Open vault in new window | **⇧⌘O** | | | |
 
 ## Performance
 
@@ -125,18 +129,19 @@ Measured on an Apple Silicon MacBook with a 10,000-note test vault:
 
 | | Writer |
 |---|---|
-| Launch to first paint | ~275 ms (small vault), ~475 ms (10k notes) |
+| Launch to first window | ~300 ms (small vault), ~475 ms (10k notes) |
 | Scan 10,000 notes | ~55 ms |
 | Full-text search, no match (worst case) | ~62 ms |
 | Backlinks for a note | ~105 ms |
 | Open a 5 MB note | ~11 ms |
 | Keystroke in a 5 MB note | ~1 ms |
 | Idle CPU | 0% |
-| App size | < 1 MB |
+| Download | under 3 MB (6 MB installed) |
+| Memory | ~40 MB |
 
 ## How it works
 
-Writer is about 4,500 lines of Swift with no third-party code.
+Writer is about 5,500 lines of Swift. The only third-party code is MathJax and Mermaid (bundled JavaScript, used to draw formulas and diagrams).
 
 - **Editor:** TextKit 1 with a custom `NSLayoutManager`. Syntax characters are never removed from the text. In live preview they are laid out at zero width, and the layout manager draws checkboxes, bullets, rules, quote bars and code backgrounds itself, so the file on disk is always plain Markdown.
 - **Highlighting:** restyling is incremental, one paragraph at a time. Code fences are tracked across edits instead of rescanned. Very large documents are styled in slices, with the visible text first.
@@ -144,7 +149,7 @@ Writer is about 4,500 lines of Swift with no third-party code.
 
 ```
 Sources/Writer/
-├── App.swift                    app delegate, menus, first run
+├── App.swift                    app delegate, vault windows, first run
 ├── MainWindowController.swift   window, toolbar, navigation, file actions
 ├── SidebarViewController.swift  folder tree
 ├── EditorViewController.swift   editor, autosave, live-preview wiring
@@ -155,6 +160,8 @@ Sources/Writer/
 ├── BacklinksViewController.swift linked and unlinked mentions
 ├── MarkdownHTML.swift           Markdown → HTML for print and export
 ├── Images.swift                 inline image thumbnails
+├── Figures.swift                math and Mermaid rendering, cached
+├── GraphView.swift              link graph
 ├── Settings.swift               preferences and the Settings window
 ├── MainMenu.swift
 └── Vault.swift                  scanning, search, backlinks, attachments

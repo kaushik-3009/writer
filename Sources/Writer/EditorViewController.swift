@@ -266,6 +266,23 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     }
 
     /// Hidden-syntax and drawing attributes belong to existing text; never carry them into typed text.
+    /// No spelling marks inside formulas, diagrams or other syntax that live preview hides.
+    func textView(_ view: NSTextView, didCheckTextIn range: NSRange, types: NSTextCheckingTypes,
+                  options: [NSSpellChecker.OptionKey: Any], results: [NSTextCheckingResult],
+                  orthography: NSOrthography, wordCount: Int) -> [NSTextCheckingResult] {
+        let ns = storage.string as NSString
+        return results.filter { r in
+            guard r.resultType == .spelling, NSMaxRange(r.range) <= storage.length else { return true }
+            if storage.attribute(.writerHidden, at: r.range.location, effectiveRange: nil) != nil { return false }
+            // Inside $math$ or a $$ block / mermaid fence, even while it is shown as source.
+            let line = ns.lineRange(for: r.range)
+            let text = ns.substring(with: line) as NSString
+            for m in MarkdownHighlighter.inlineMath.matches(in: text as String, range: NSRange(location: 0, length: text.length))
+            where NSLocationInRange(r.range.location - line.location, m.range) { return false }
+            return !highlighter.fences.contains { NSLocationInRange(r.range.location, $0) }
+        }
+    }
+
     func textView(_ textView: NSTextView, shouldChangeTypingAttributes old: [String: Any],
                   toAttributes new: [NSAttributedString.Key: Any]) -> [NSAttributedString.Key: Any] {
         var a = new

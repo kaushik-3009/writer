@@ -33,7 +33,9 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.4 | Inline images | `![[image.png]]` and `![](path)` render below the line in live preview |
 | ✅ 0.4 | Paste / drop images and files | Saved into `attachments/`, embedded or linked |
 | 💭 | Heading folding | |
-| 💭 | Math (`$…$`) rendering | |
+| ✅ 0.6 | Math rendering | `$…$` inline and `$$…$$` blocks, MathJax bundled, rendered in place |
+| ✅ 0.6 | Mermaid diagrams | ` ```mermaid ` fences rendered in place and in export |
+| ✅ 0.6 | Inline HTML | Tags kept in export, shown quietly in the editor |
 | 💭 | Vim keybindings | |
 
 ## Navigation & organisation
@@ -59,7 +61,8 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.4 | Sidebar sort options | Name, modified date (right-click the sidebar) |
 | ✅ 0.3 | Daily note template | `Templates/Daily.md` with `{{date}}`, `{{longdate}}`; folder configurable |
 | ✅ 0.3 | Random note | ⌥⇧⌘R | |
-| 💭 | Tabs / multiple windows | |
+| ✅ 0.6 | Multiple windows | One window per vault, reopened at launch, ⌃1–⌃9 to switch |
+| 💭 | Tabs within a vault window | |
 | ✅ 0.5 | Graph view | ⇧⌘G: local neighbourhood or whole vault, zoom and pan, click to open |
 | ✅ 0.5 | Pinned notes | ⌥⌘P or right-click; shown at the top of the sidebar | |
 
