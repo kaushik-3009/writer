@@ -16,6 +16,8 @@ final class Theme {
     let quoteParagraph: NSParagraphStyle
     let blankParagraph: NSParagraphStyle
     let codeBlock: [NSAttributedString.Key: Any]
+    /// Lines of a block shown as a rendered figure: no height, characters hidden.
+    let collapsed: [NSAttributedString.Key: Any]
     private var traitCache: [String: NSFont] = [:]
 
     static let codeBackground = NSColor(name: nil) { app in
@@ -71,6 +73,12 @@ final class Theme {
         c.headIndent = 14
         c.tailIndent = -14
         codeBlock = [.font: mono, .foregroundColor: NSColor.textColor, .paragraphStyle: c, .writerCodeBlock: true]
+
+        let z = NSMutableParagraphStyle()
+        z.minimumLineHeight = 0.01
+        z.maximumLineHeight = 0.01
+        collapsed = [.font: NSFont.systemFont(ofSize: 0.5), .foregroundColor: NSColor.clear,
+                     .paragraphStyle: z, .writerHidden: true]
     }
 
     func font(_ f: NSFont, adding t: NSFontDescriptor.SymbolicTraits) -> NSFont {
@@ -99,8 +107,9 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
     var imageURL: ((String) -> URL?)?
 
     private var markers: [Int] = []        // line starts of fence lines, ascending
-    private var markerTicks: [Bool] = []   // true for ``` , false for ~~~
+    private var markerTicks: [unichar] = []   // ` ~ or $ (a $$ math block)
     private(set) var fences: [NSRange] = []
+    private var fenceChars: [unichar] = []   // per fence: ` ~ or $
     private var lastFenceOpen = false      // last fence runs to the end of the text
     private var generation = 0
 
@@ -173,6 +182,7 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
         if !touched {
             touched = ns.range(of: "```", options: .literal, range: para).location != NSNotFound
                 || ns.range(of: "~~~", options: .literal, range: para).location != NSNotFound
+                || ns.range(of: "$$", options: .literal, range: para).location != NSNotFound
         }
         if touched {
             let before = fences
@@ -257,7 +267,11 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
         for r in ranges {
             let loc = min(max(0, r.location), ns.length)
             let c = NSRange(loc, min(max(0, r.length), ns.length - loc))
-            let para = ns.paragraphRange(for: c)
+            var para = ns.paragraphRange(for: c)
+            // A math block or diagram shows as source or as a picture as a whole.
+            for (i, f) in fences.enumerated() where figureKind(i, ns) != nil && NSIntersectionRange(f, para).length > 0 {
+                para = NSUnionRange(para, f)
+            }
             if para.length <= Self.syncLimit { apply(ts, ns, para) }
         }
         ts.endEditing()
@@ -268,7 +282,7 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
     /// Finds fence lines (``` or ~~~ after at most 3 spaces/tabs) in one pass over the UTF-16 text,
     /// read in blocks, then pairs them into fenced ranges.
     private func scanFences(_ ns: NSString) {
-        var found: [(Int, Bool)] = []
+        var found: [(Int, unichar)] = []
         let n = ns.length
         let block = 1 << 16
         var buf = [unichar](repeating: 0, count: block)
@@ -285,10 +299,10 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
                     } else if atStart {
                         if runLen > 0 {
                             if c == run { runLen += 1 } else { atStart = false }
-                            if runLen == 3 { found.append((lineStart, run == 96)); atStart = false }
+                            if runLen == (run == 36 ? 2 : 3) { found.append((lineStart, run)); atStart = false }
                         } else if (c == 32 || c == 9) && spaces < 3 {
                             spaces += 1
-                        } else if c == 96 || c == 126 {   // ` or ~
+                        } else if c == 96 || c == 126 || c == 36 {   // ` ~ $
                             run = c; runLen = 1
                         } else {
                             atStart = false
@@ -299,23 +313,30 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
             pos += len
         }
         found.sort { $0.0 < $1.0 }
+        // A math block's fence is a line holding only "$$".
+        found.removeAll { pos, ch in
+            ch == 36 && ns.substring(with: ns.lineRange(for: NSRange(pos, 0))).trimmingCharacters(in: .whitespacesAndNewlines) != "$$"
+        }
         markers = found.map(\.0)
         markerTicks = found.map(\.1)
 
         var res: [NSRange] = []
-        var open = -1, openTick = true
+        var chars: [unichar] = []
+        var open = -1, openTick: unichar = 96
         for (pos, tick) in found {
             if open < 0 {
                 open = pos; openTick = tick
             } else if tick == openTick {
                 let end = NSMaxRange(ns.lineRange(for: NSRange(pos, 0)))
                 res.append(NSRange(open, end - open))
+                chars.append(tick)
                 open = -1
             }
         }
         lastFenceOpen = open >= 0
-        if open >= 0 { res.append(NSRange(open, ns.length - open)) }
+        if open >= 0 { res.append(NSRange(open, ns.length - open)); chars.append(openTick) }
         fences = res
+        fenceChars = chars
     }
 
     /// Moves fence positions after an edit that didn't touch any fence line.
@@ -351,6 +372,11 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
             if active.length == 0 { active.length = 1 }   // empty last line
         }
         func isActive(_ x: NSRange) -> Bool { active.location != NSNotFound && NSLocationInRange(x.location, active) }
+        let sel = selection?() ?? NSRange(NSNotFound, 0)
+        /// The selection touches `x`: show that block as source.
+        func editing(_ x: NSRange) -> Bool {
+            !livePreview || (sel.location != NSNotFound && (NSLocationInRange(sel.location, x) || NSIntersectionRange(sel, x).length > 0))
+        }
         /// Syntax characters: dimmed on active lines, hidden elsewhere.
         func syntax(_ x: NSRange) {
             guard x.length > 0, x.location != NSNotFound else { return }
@@ -486,7 +512,43 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
                               .font: NSFont.systemFont(ofSize: (t.size * 0.75).rounded(), weight: .medium),
                               .baselineOffset: (t.size * 0.3).rounded()], range: m.range)
         }
+        // Raw HTML tags: quiet, like other syntax (but never hidden: they are the content).
+        if sub.contains("<") {
+            each(Self.htmlTag) { m in ts.addAttribute(.foregroundColor, value: syn, range: m.range) }
+        }
+        if sub.contains("$") {
+            each(Self.lineMath) { m in
+                let line = ns.lineRange(for: m.range)
+                let req = figureRequest(.blockMath, ns.substring(with: m.range(at: 1)))
+                if !editing(line), let fig = FigureRenderer.shared.figure(req) {
+                    collapse(ts, ns, line, in: r, key: req.key, height: fig.size.height)
+                } else {
+                    ts.addAttribute(.font, value: t.mono, range: m.range)
+                    syntax(NSRange(m.range(at: 1).location - 2, 2))
+                    syntax(NSRange(NSMaxRange(m.range(at: 1)), 2))
+                }
+            }
+            each(Self.inlineMath) { m in
+                guard ts.attribute(.writerFigure, at: m.range.location, effectiveRange: nil) == nil else { return }
+                let req = figureRequest(.inlineMath, ns.substring(with: m.range(at: 1)))
+                if !isActive(m.range), let fig = FigureRenderer.shared.figure(req) {
+                    // Keep the first "$" as a transparent placeholder as wide as the formula; hide the rest.
+                    let first = NSRange(m.range.location, 1)
+                    let font = (ts.attribute(.font, at: m.range.location, effectiveRange: nil) as? NSFont) ?? t.body
+                    let w = ("$" as NSString).size(withAttributes: [.font: font]).width
+                    ts.addAttribute(.writerHidden, value: true, range: NSRange(m.range.location + 1, m.range.length - 1))
+                    ts.addAttributes([.foregroundColor: NSColor.clear, .kern: fig.size.width - w,
+                                      .writerInlineFigure: req.key], range: first)
+                } else {
+                    ts.addAttribute(.foregroundColor, value: Theme.accent, range: m.range(at: 1))
+                    syntax(NSRange(m.range.location, 1))
+                    syntax(NSRange(NSMaxRange(m.range) - 1, 1))
+                }
+            }
+        }
         each(Self.code) { m in
+            ts.removeAttribute(.writerInlineFigure, range: m.range)
+            ts.removeAttribute(.kern, range: m.range)
             ts.addAttributes([.font: t.mono, .foregroundColor: NSColor.textColor], range: m.range)
             ts.removeAttribute(.writerLink, range: m.range)
             ts.removeAttribute(.strikethroughStyle, range: m.range)
@@ -521,6 +583,13 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
         for (i, f) in fences.enumerated() {
             let overlap = NSIntersectionRange(f, r)
             guard overlap.length > 0 else { continue }
+            if let kind = figureKind(i, ns), !editing(f) {
+                let req = figureRequest(kind, fenceBody(f, ns))
+                if !req.source.isEmpty, let fig = FigureRenderer.shared.figure(req) {
+                    collapse(ts, ns, f, in: r, key: req.key, height: fig.size.height)
+                    continue
+                }
+            }
             ts.setAttributes(t.codeBlock, range: overlap)
             let open = ns.lineRange(for: NSRange(f.location, 0))
             fenceLine(open, label: true)
@@ -560,5 +629,53 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
                 }
             }
         }
+    }
+}
+
+// MARK: Figures (math and diagrams)
+
+extension MarkdownHighlighter {
+    static let inlineMath = rx(#"(?<![\\$\w])\$(?=[^\s$])([^$\n]+?)(?<=[^\s\\])\$(?![\w$])"#)
+    static let htmlTag = rx(#"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>\n]*)?/?>|<!--.*?-->"#)
+    static let lineMath = rx(#"^[ \t]*\$\$(?=\S)([^\n]+?)\$\$[ \t]*$"#, .anchorsMatchLines)
+
+    /// What fence `i` renders as, if anything: a $$ block or a ```mermaid fence.
+    func figureKind(_ i: Int, _ ns: NSString) -> FigureRenderer.Kind? {
+        guard i < fenceChars.count, !(lastFenceOpen && i == fences.count - 1) else { return nil }
+        if fenceChars[i] == 36 { return .blockMath }
+        guard fenceChars[i] == 96 else { return nil }
+        let first = ns.lineRange(for: NSRange(fences[i].location, 0))
+        let info = ns.substring(with: first).trimmingCharacters(in: CharacterSet(charactersIn: "`~ \t\r\n")).lowercased()
+        return info.hasPrefix("mermaid") ? .mermaid : nil
+    }
+
+    /// The text between a fence's first and last lines.
+    func fenceBody(_ f: NSRange, _ ns: NSString) -> String {
+        let first = ns.lineRange(for: NSRange(f.location, 0))
+        let last = ns.lineRange(for: NSRange(max(f.location, NSMaxRange(f) - 1), 0))
+        guard NSMaxRange(first) <= last.location else { return "" }
+        return ns.substring(with: NSRange(NSMaxRange(first), last.location - NSMaxRange(first)))
+    }
+
+    func figureRequest(_ kind: FigureRenderer.Kind, _ source: String) -> FigureRenderer.Request {
+        let dark = NSApp?.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let size = kind == .mermaid ? (theme.size * 0.85).rounded() : theme.size
+        return .init(kind: kind, source: source.trimmingCharacters(in: .whitespacesAndNewlines), dark: dark, size: size)
+    }
+
+    /// Shows `block` (whole lines) as a rendered figure: every line collapses, and the last one
+    /// leaves room below for the picture, which the layout manager draws.
+    func collapse(_ ts: NSTextStorage, _ ns: NSString, _ block: NSRange, in r: NSRange, key: String, height: CGFloat) {
+        let overlap = NSIntersectionRange(block, r)
+        guard overlap.length > 0 else { return }
+        ts.setAttributes(theme.collapsed, range: overlap)
+        let lastLine = ns.lineRange(for: NSRange(max(block.location, NSMaxRange(block) - 1), 0))
+        let tail = NSIntersectionRange(lastLine, overlap)
+        guard tail.length > 0 else { return }
+        // The last line keeps a (tiny) natural height: a maximum line height would also cap the spacing.
+        let style = NSMutableParagraphStyle()
+        style.paragraphSpacingBefore = 4
+        style.paragraphSpacing = height + 14
+        ts.addAttributes([.paragraphStyle: style, .writerFigure: key], range: tail)
     }
 }

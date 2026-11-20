@@ -13,6 +13,7 @@ cp "$(swift build -c release --show-bin-path)/Writer" "$APP/Contents/MacOS/Write
 strip -x "$APP/Contents/MacOS/Writer"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp -R Resources/Renderers "$APP/Contents/Resources/Renderers"
 codesign --force --sign - "$APP" >/dev/null 2>&1 || true
 echo "Built $APP ($(du -sh "$APP" | cut -f1))"
 

@@ -456,10 +456,25 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     // MARK: Output
 
-    private func currentHTML() -> (html: String, title: String)? {
-        guard let url = editor.url else { return nil }
+    /// The note as HTML, with formulas and diagrams rendered to embedded pictures first.
+    private func currentHTML(_ done: @escaping (_ html: String, _ title: String) -> Void) {
+        guard let url = editor.url else { return }
         let title = vault.title(url)
-        return (MarkdownHTML.render(editor.storage.string, title: title), title)
+        let md = editor.storage.string
+        let fr = FigureRenderer.shared
+        func req(_ k: FigureRenderer.Kind, _ s: String) -> FigureRenderer.Request {
+            .init(kind: k, source: s.trimmingCharacters(in: .whitespacesAndNewlines), dark: false, size: 15)
+        }
+        let wanted = MarkdownHTML.figureSources(md).map { req($0.0, $0.1) }
+        fr.prepare(wanted) {
+            let html = MarkdownHTML.render(md, title: title, figures: { k, s in
+                guard let f = fr.cached(req(k, s).key), let tiff = f.image.tiffRepresentation,
+                      let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else { return nil }
+                let style = k == .inlineMath ? " style=\"vertical-align:-\(Int(f.descent.rounded()))px\"" : ""
+                return "<img class=\"figure\" alt=\"\(MarkdownHTML.escape(s))\" width=\"\(Int(f.size.width))\" height=\"\(Int(f.size.height))\"\(style) src=\"data:image/png;base64,\(png.base64EncodedString())\">"
+            })
+            done(html, title)
+        }
     }
 
     private static func attributed(_ html: String) -> NSAttributedString? {
@@ -468,7 +483,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     }
 
     @objc func printNote(_ sender: Any?) {
-        guard let (html, title) = currentHTML(), let text = Self.attributed(html), let window else { return }
+        currentHTML { [weak self] html, title in self?.print(html, title: title) }
+    }
+
+    private func print(_ html: String, title: String) {
+        guard let text = Self.attributed(html), let window else { return }
         let info = NSPrintInfo.shared.copy() as! NSPrintInfo
         info.horizontalPagination = .fit
         info.verticalPagination = .automatic
@@ -484,7 +503,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     }
 
     @objc func exportHTML(_ sender: Any?) {
-        guard let (html, title) = currentHTML(), let window else { return }
+        currentHTML { [weak self] html, title in self?.save(html, title: title) }
+    }
+
+    private func save(_ html: String, title: String) {
+        guard let window else { return }
         let panel = NSSavePanel()
         panel.nameFieldStringValue = title + ".html"
         panel.allowedContentTypes = [.html]
@@ -495,7 +518,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     }
 
     @objc func copyAsHTML(_ sender: Any?) {
-        guard let (html, _) = currentHTML() else { return }
+        currentHTML { [weak self] html, _ in self?.copy(html) }
+    }
+
+    private func copy(_ html: String) {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(html, forType: .html)

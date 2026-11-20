@@ -2,8 +2,29 @@ import Foundation
 
 /// A small Markdown → HTML converter for printing, export and "Copy as HTML".
 /// Covers what Writer styles: headings, paragraphs, lists and tasks, quotes, fenced code, rules,
-/// emphasis, highlights, inline code, links, wiki links, images, tags and footnote references.
+/// emphasis, highlights, inline code, links, wiki links, images, tags and footnote references,
+/// plus raw HTML, and math and Mermaid diagrams (as pictures, when `figure` provides them).
 enum MarkdownHTML {
+    /// Returns HTML (usually an <img>) for a formula or diagram, or nil to show its source.
+    typealias FigureHTML = (FigureRenderer.Kind, String) -> String?
+
+    /// Set while rendering, so nested calls (quotes) and `inline` can reach it.
+    private static var figure: FigureHTML?
+
+    static func render(_ markdown: String, title: String? = nil, figures: FigureHTML?) -> String {
+        let saved = figure
+        figure = figures
+        defer { figure = saved }
+        return render(markdown, title: title)
+    }
+
+    /// Every formula and diagram in `markdown`, in order.
+    static func figureSources(_ markdown: String) -> [(FigureRenderer.Kind, String)] {
+        var found: [(FigureRenderer.Kind, String)] = []
+        _ = render(markdown, title: nil, figures: { found.append(($0, $1)); return nil })
+        return found
+    }
+
     static func render(_ markdown: String, title: String? = nil) -> String {
         var body = markdown.replacingOccurrences(of: "\r\n", with: "\n")
         // Drop YAML front matter.
@@ -36,6 +57,35 @@ enum MarkdownHTML {
             let line = lines[i]
             let trimmed = line.trimmingCharacters(in: .whitespaces)
 
+            // Math block: $$ … $$ on their own lines, or $$…$$ on one line
+            if trimmed == "$$" || (trimmed.hasPrefix("$$") && trimmed.hasSuffix("$$") && trimmed.count > 4) {
+                flushAll()
+                var tex: String
+                if trimmed == "$$" {
+                    var body: [String] = []
+                    i += 1
+                    while i < lines.count, lines[i].trimmingCharacters(in: .whitespaces) != "$$" { body.append(lines[i]); i += 1 }
+                    tex = body.joined(separator: "\n")
+                } else {
+                    tex = String(trimmed.dropFirst(2).dropLast(2))
+                }
+                tex = tex.trimmingCharacters(in: .whitespacesAndNewlines)
+                if let f = figure?(.blockMath, tex) {
+                    out.append("<p class=\"math\">\(f)</p>")
+                } else {
+                    out.append("<pre class=\"math\">$$\n" + escape(tex) + "\n$$</pre>")
+                }
+                i += 1
+                continue
+            }
+            // Raw HTML block: a line that starts with a tag, through the next blank line
+            if trimmed.hasPrefix("<"), first(#"^</?[A-Za-z][A-Za-z0-9-]*(\s|>|/>|$)|^<!--"#, trimmed) != nil {
+                flushAll()
+                var block: [String] = []
+                while i < lines.count, !lines[i].trimmingCharacters(in: .whitespaces).isEmpty { block.append(lines[i]); i += 1 }
+                out.append(block.joined(separator: "\n"))
+                continue
+            }
             // Fenced code
             if trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") {
                 flushAll()
@@ -47,6 +97,12 @@ enum MarkdownHTML {
                     code.append(lines[i]); i += 1
                 }
                 let cls = lang.isEmpty ? "" : " class=\"language-\(escape(lang))\""
+                if lang.lowercased().hasPrefix("mermaid"),
+                   let f = figure?(.mermaid, code.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)) {
+                    out.append("<p class=\"diagram\">\(f)</p>")
+                    i += 1
+                    continue
+                }
                 out.append("<pre><code\(cls)>" + escape(code.joined(separator: "\n")) + "</code></pre>")
                 i += 1
                 continue
@@ -150,25 +206,50 @@ enum MarkdownHTML {
         (rx(#"(?<![\p{L}\p{N}_#&/;])(#[\p{L}_][\p{L}\p{N}_/-]*)"#), "<span class=\"tag\">$1</span>"),
     ]
 
+    private static let htmlTag = rx(#"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>|<!--.*?-->"#)
+
     static func inline(_ s: String) -> String {
-        // Code spans first, so nothing inside them is formatted.
+        // Code spans, math and raw HTML tags first, so nothing inside them is formatted or escaped.
         var codes: [String] = []
         var text = ""
         var rest = Substring(s)
         while let open = rest.firstIndex(of: "`"),
               let close = rest[rest.index(after: open)...].firstIndex(of: "`") {
-            text += escape(String(rest[..<open]))
+            text += protect(String(rest[..<open]), &codes)
             codes.append("<code>" + escape(String(rest[rest.index(after: open)..<close])) + "</code>")
             text += "\u{0}\(codes.count - 1)\u{0}"
             rest = rest[rest.index(after: close)...]
         }
-        text += escape(String(rest))
+        text += protect(String(rest), &codes)
         for (r, template) in inlineRules {
             text = r.stringByReplacingMatches(in: text, range: NSRange(location: 0, length: (text as NSString).length),
                                               withTemplate: template)
         }
         for (n, c) in codes.enumerated() { text = text.replacingOccurrences(of: "\u{0}\(n)\u{0}", with: c) }
         return text
+    }
+
+    /// Escapes `s`, keeping $math$ and HTML tags aside as placeholders in `kept`.
+    private static func protect(_ s: String, _ kept: inout [String]) -> String {
+        let ns = s as NSString
+        var marks: [(NSRange, String)] = []
+        for m in MarkdownHighlighter.inlineMath.matches(in: s, range: NSRange(location: 0, length: ns.length)) {
+            let tex = ns.substring(with: m.range(at: 1))
+            marks.append((m.range, figure?(.inlineMath, tex) ?? "<span class=\"math\">$" + escape(tex) + "$</span>"))
+        }
+        for m in htmlTag.matches(in: s, range: NSRange(location: 0, length: ns.length))
+        where !marks.contains(where: { NSIntersectionRange($0.0, m.range).length > 0 }) {
+            marks.append((m.range, ns.substring(with: m.range)))
+        }
+        marks.sort { $0.0.location < $1.0.location }
+        var out = "", at = 0
+        for (r, html) in marks {
+            out += escape(ns.substring(with: NSRange(location: at, length: r.location - at)))
+            kept.append(html)
+            out += "\u{0}\(kept.count - 1)\u{0}"
+            at = NSMaxRange(r)
+        }
+        return out + escape(ns.substring(from: at))
     }
 
     static func escape(_ s: String) -> String {

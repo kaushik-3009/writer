@@ -20,7 +20,7 @@ extension NSAttributedString.Key {
 
     static let writerKeys: [NSAttributedString.Key] = [.writerHidden, .writerCheckbox, .writerBullet, .writerRule,
                                                        .writerQuote, .writerCodeBlock, .writerCodeSpan, .writerMark, .writerLink,
-                                                       .writerImage]
+                                                       .writerImage, .writerFigure, .writerInlineFigure]
 }
 
 /// TextKit 1 layout manager for live preview: hides syntax characters as zero-width glyphs,
@@ -31,6 +31,9 @@ final class MarkdownLayoutManager: NSLayoutManager, NSLayoutManagerDelegate {
         super.init()
         delegate = self
     }
+    /// Where rendered figures were last drawn (view coordinates), so a click on one can edit its source.
+    var figureRects: [(rect: NSRect, chars: NSRange)] = []
+
     required init?(coder: NSCoder) { fatalError() }
 
     // MARK: Hiding
@@ -67,7 +70,8 @@ final class MarkdownLayoutManager: NSLayoutManager, NSLayoutManagerDelegate {
     func layoutManager(_ lm: NSLayoutManager, shouldUse action: NSLayoutManager.ControlCharacterAction,
                        forControlCharacterAt charIndex: Int) -> NSLayoutManager.ControlCharacterAction {
         guard let ts = lm.textStorage, charIndex < ts.length,
-              ts.attribute(.writerHidden, at: charIndex, effectiveRange: nil) != nil else { return action }
+              ts.attribute(.writerHidden, at: charIndex, effectiveRange: nil) != nil,
+              !action.contains(.paragraphBreak), !action.contains(.lineBreak) else { return action }   // keep line breaks
         return .zeroAdvancement
     }
 
@@ -202,6 +206,31 @@ final class MarkdownLayoutManager: NSLayoutManager, NSLayoutManagerDelegate {
                     y += size.height + 14
                 }
             }
+        }
+
+        figureRects.removeAll { NSIntersectionRange($0.chars, chars).length > 0 || $0.chars.location >= (textStorage?.length ?? 0) }
+        each(.writerFigure, in: chars) { v, r in
+            guard let key = v as? String, let fig = FigureRenderer.shared.cached(key) else { return }
+            let g = glyphIndexForCharacter(at: r.location)
+            let frag = lineFragmentRect(forGlyphAt: g, effectiveRange: nil)
+            let used = lineFragmentUsedRect(forGlyphAt: g, effectiveRange: nil)
+            let room = tc.size.width - 2 * tc.lineFragmentPadding
+            let rect = NSRect(x: frag.minX + tc.lineFragmentPadding + origin.x + max(0, (room - fig.size.width) / 2).rounded(),
+                              y: used.maxY + 8 + origin.y,
+                              width: fig.size.width, height: fig.size.height)
+            fig.image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+            figureRects.append((rect, NSRange(r.location, 0)))
+        }
+        each(.writerInlineFigure, in: chars) { v, r in
+            guard let key = v as? String, let fig = FigureRenderer.shared.cached(key) else { return }
+            let g = glyphIndexForCharacter(at: r.location)
+            let frag = lineFragmentRect(forGlyphAt: g, effectiveRange: nil)
+            let loc = location(forGlyphAt: g)
+            let baseline = frag.minY + loc.y + origin.y
+            let rect = NSRect(x: frag.minX + loc.x + origin.x, y: baseline + fig.descent - fig.size.height,
+                              width: fig.size.width, height: fig.size.height)
+            fig.image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+            figureRects.append((rect, NSRange(r.location, 0)))
         }
 
         each(.writerRule, in: chars) { _, r in

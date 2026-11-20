@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8">
+<style>
+html,body{margin:0;background:transparent;font-family:-apple-system,Helvetica,sans-serif}
+#out{position:absolute;left:0;top:0;display:inline-block;padding:2px}
+#out svg{display:block} mjx-assistive-mml{display:none!important}
+</style>
+<body><div id="out"></div>
+<script>
+window.MathJax = { startup: { typeset: false }, svg: { fontCache: 'local' }, options: { enableAssistiveMml: false } };
+function load(src) { return new Promise((ok, err) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = err; document.head.appendChild(s); }); }
+let mj = null, mm = null, n = 0;
+const out = document.getElementById('out');
+function box(extra) { const r = out.getBoundingClientRect(); return Object.assign({ w: Math.ceil(r.width), h: Math.ceil(r.height) }, extra || {}); }
+async function math(src, display, color, px) {
+  if (!mj) mj = load('tex-svg.js').then(() => MathJax.startup.promise);
+  await mj;
+  out.style.color = color; out.style.fontSize = px + 'px'; out.style.padding = display ? '4px 2px' : '0 1px';
+  const node = MathJax.tex2svg(src, { display });
+  const err = node.querySelector('[data-mjx-error]');
+  if (err) throw new Error(err.getAttribute('data-mjx-error'));
+  out.replaceChildren(node);
+  const svg = node.querySelector('svg');
+  const ex = parseFloat(svg.style.verticalAlign) || 0;   // in ex: negative means below the baseline
+  const exPx = svg.getBoundingClientRect().height / parseFloat(svg.getAttribute('height'));
+  return box({ descent: -ex * exPx });
+}
+async function diagram(src, dark, px) {
+  if (!mm) mm = load('mermaid.min.js');
+  await mm;
+  mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'neutral',
+                       fontFamily: '-apple-system, Helvetica, sans-serif', fontSize: px,
+                       themeVariables: { background: 'transparent' } });
+  out.style.fontSize = px + 'px'; out.style.padding = '6px';
+  await mermaid.parse(src);
+  const { svg } = await mermaid.render('m' + (n++), src);
+  out.innerHTML = svg;
+  const el = out.querySelector('svg');
+  const vb = el.viewBox.baseVal;
+  el.style.maxWidth = 'none'; el.setAttribute('width', vb.width); el.setAttribute('height', vb.height);
+  return box();
+}
+</script>

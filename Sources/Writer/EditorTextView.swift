@@ -116,7 +116,21 @@ final class EditorTextView: NSTextView {
     /// Whether syntax is hidden off the cursor line (live preview).
     var isLivePreview: () -> Bool = { false }
 
+    var onAppearanceChange: (() -> Void)?
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        onAppearanceChange?()
+    }
+
     override func mouseDown(with event: NSEvent) {
+        // A click on a rendered formula or diagram opens its source for editing.
+        if let lm = layoutManager as? MarkdownLayoutManager, event.clickCount == 1 {
+            let p = convert(event.locationInWindow, from: nil)
+            if let hit = lm.figureRects.first(where: { $0.rect.contains(p) }), hit.chars.location <= (textStorage?.length ?? 0) {
+                setSelectedRange(hit.chars)
+                return
+            }
+        }
         let i = index(for: event)
         if event.modifierFlags.contains(.command), let t = linkTarget(at: i) {
             onFollowLink(t)

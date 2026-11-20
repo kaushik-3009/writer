@@ -123,6 +123,12 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         tv.focusMode = UserDefaults.standard.bool(forKey: "focusMode")
         NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged),
                                                name: .writerSettingsChanged, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(figureRendered),
+                                               name: .writerFigureRendered, object: nil)
+        tv.onAppearanceChange = { [weak self] in
+            guard let self else { return }
+            self.highlighter.highlightAll(self.storage)
+        }
         tv.typewriter = UserDefaults.standard.bool(forKey: "typewriter")
         view = root
         showEmpty(true)
@@ -191,6 +197,20 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
             scrollView.contentView.scroll(to: NSPoint(x: 0, y: -scrollView.contentView.contentInsets.top))
         }
         scrollView.reflectScrolledClipView(scrollView.contentView)
+    }
+
+    /// A formula or diagram finished rendering: restyle once the burst of renders settles.
+    private var figureWork: DispatchWorkItem?
+    @objc private func figureRendered() {
+        figureWork?.cancel()
+        let w = DispatchWorkItem { [weak self] in
+            guard let self, self.storage.length > 0 else { return }
+            let sel = self.textView.selectedRanges
+            self.highlighter.highlightAll(self.storage)
+            self.textView.selectedRanges = sel
+        }
+        figureWork = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: w)
     }
 
     @objc private func settingsChanged() {

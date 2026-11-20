@@ -153,6 +153,7 @@ do {
 
 testSwitcher()
 testHTML()
+testFigures()
 testRichText()
 testDaily()
 testHighlighterBits()
