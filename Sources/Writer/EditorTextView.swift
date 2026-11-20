@@ -1,0 +1,236 @@
+import AppKit
+
+/// Plain-text NSTextView (TextKit 1) with Markdown niceties:
+/// ⌘-click links, [[ autocomplete, list continuation, and formatting toggles.
+final class EditorTextView: NSTextView {
+    var noteNames: () -> [String] = { [] }
+    var onFollowLink: (String) -> Void = { _ in }
+    var maxContentWidth: CGFloat = 760
+
+    private static let listRx = try! NSRegularExpression(pattern: #"^([ \t]*)([-*+]|(\d{1,9})([.)]))([ \t]+)(\[[ xX]\][ \t]+)?"#)
+    private static let taskRx = try! NSRegularExpression(pattern: #"^([ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+)\[([ xX])\]"#)
+    private static let bulletRx = try! NSRegularExpression(pattern: #"^([ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+)"#)
+
+    // MARK: Layout — keep a readable line length, centered.
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        let side = max(28, ((newSize.width - maxContentWidth) / 2).rounded())
+        let inset = NSSize(width: side, height: 32)
+        if textContainerInset != inset { textContainerInset = inset }
+    }
+
+    // MARK: Links
+
+    func linkTarget(at i: Int) -> String? {
+        guard let ts = textStorage, ts.length > 0 else { return nil }
+        for j in [i, i - 1] where j >= 0 && j < ts.length {
+            if let v = ts.attribute(.writerLink, at: j, effectiveRange: nil) as? String { return v }
+        }
+        return nil
+    }
+
+    private func index(for event: NSEvent) -> Int {
+        characterIndexForInsertion(at: convert(event.locationInWindow, from: nil))
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        if event.modifierFlags.contains(.command), let t = linkTarget(at: index(for: event)) {
+            onFollowLink(t)
+            return
+        }
+        super.mouseDown(with: event)
+    }
+
+    override func flagsChanged(with event: NSEvent) {
+        super.flagsChanged(with: event)
+        updateLinkCursor(event)
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        updateLinkCursor(event)
+    }
+
+    private func updateLinkCursor(_ event: NSEvent) {
+        guard let window, event.modifierFlags.contains(.command) else { return }
+        let p = convert(window.mouseLocationOutsideOfEventStream, from: nil)
+        guard bounds.contains(p) else { return }
+        if linkTarget(at: characterIndexForInsertion(at: p)) != nil { NSCursor.pointingHand.set() }
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let menu = super.menu(for: event) ?? NSMenu()
+        if let t = linkTarget(at: index(for: event)) {
+            let item = NSMenuItem(title: "Open Link", action: #selector(openLinkFromMenu(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = t
+            menu.insertItem(item, at: 0)
+            menu.insertItem(.separator(), at: 1)
+        }
+        return menu
+    }
+
+    @objc private func openLinkFromMenu(_ sender: NSMenuItem) {
+        if let t = sender.representedObject as? String { onFollowLink(t) }
+    }
+
+    // MARK: [[ autocomplete
+
+    private func wikiPartialRange() -> NSRange? {
+        let sel = selectedRange()
+        guard sel.length == 0 else { return nil }
+        let ns = string as NSString
+        let line = ns.lineRange(for: NSRange(sel.location, 0))
+        let before = ns.substring(with: NSRange(line.location, sel.location - line.location)) as NSString
+        let open = before.range(of: "[[", options: .backwards)
+        guard open.location != NSNotFound else { return nil }
+        let tail = before.substring(from: NSMaxRange(open))
+        if tail.contains("]") || tail.contains("|") || tail.contains("#") { return nil }
+        let start = line.location + NSMaxRange(open)
+        return NSRange(start, sel.location - start)
+    }
+
+    override var rangeForUserCompletion: NSRange {
+        wikiPartialRange() ?? super.rangeForUserCompletion
+    }
+
+    override func completions(forPartialWordRange r: NSRange, indexOfSelectedItem index: UnsafeMutablePointer<Int>) -> [String]? {
+        guard wikiPartialRange() != nil else {
+            return super.completions(forPartialWordRange: r, indexOfSelectedItem: index)
+        }
+        let q = (string as NSString).substring(with: r).lowercased()
+        let names = Array(Set(noteNames())).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        let prefix = names.filter { $0.lowercased().hasPrefix(q) }
+        let inner = q.isEmpty ? [] : names.filter { !$0.lowercased().hasPrefix(q) && $0.lowercased().contains(q) }
+        index.pointee = 0
+        let all = prefix + inner
+        return all.isEmpty ? nil : Array(all.prefix(60))
+    }
+
+    override func insertCompletion(_ word: String, forPartialWordRange r: NSRange, movement: Int, isFinal flag: Bool) {
+        let inWiki = wikiPartialRange() != nil
+        super.insertCompletion(word, forPartialWordRange: r, movement: movement, isFinal: flag)
+        guard inWiki, flag, movement == NSTextMovement.return.rawValue || movement == NSTextMovement.tab.rawValue else { return }
+        let ns = string as NSString
+        let loc = selectedRange().location
+        if loc + 2 <= ns.length, ns.substring(with: NSRange(loc, 2)) == "]]" {
+            setSelectedRange(NSRange(loc + 2, 0))
+        } else {
+            insertText("]]", replacementRange: selectedRange())
+        }
+    }
+
+    override func didChangeText() {
+        super.didChangeText()
+        let sel = selectedRange()
+        guard sel.length == 0, sel.location >= 2 else { return }
+        if (string as NSString).substring(with: NSRange(sel.location - 2, 2)) == "[[" {
+            DispatchQueue.main.async { [weak self] in self?.complete(nil) }
+        }
+    }
+
+    // MARK: Lists
+
+    override func insertNewline(_ sender: Any?) {
+        let ns = string as NSString
+        let sel = selectedRange()
+        let line = ns.lineRange(for: NSRange(sel.location, 0))
+        var content = ns.substring(with: line)
+        if content.hasSuffix("\n") { content.removeLast() }
+        let c = content as NSString
+        guard sel.length == 0,
+              let m = Self.listRx.firstMatch(in: content, range: NSRange(0, c.length)),
+              sel.location >= line.location + m.range.length else {
+            super.insertNewline(sender); return
+        }
+        if m.range.length == c.length {
+            // Empty item: end the list instead of continuing it.
+            replace(NSRange(line.location, m.range.length), with: "")
+            return
+        }
+        var next = c.substring(with: m.range(at: 1))
+        if m.range(at: 3).location != NSNotFound, let n = Int(c.substring(with: m.range(at: 3))) {
+            next += "\(n + 1)" + c.substring(with: m.range(at: 4))
+        } else {
+            next += c.substring(with: m.range(at: 2))
+        }
+        next += c.substring(with: m.range(at: 5))
+        if m.range(at: 6).location != NSNotFound { next += "[ ] " }
+        insertText("\n" + next, replacementRange: selectedRange())
+    }
+
+    // MARK: Formatting
+
+    private func replace(_ r: NSRange, with s: String) {
+        guard shouldChangeText(in: r, replacementString: s) else { return }
+        replaceCharacters(in: r, with: s)
+        didChangeText()
+    }
+
+    private func wrap(_ marker: String) {
+        let ns = string as NSString
+        let r = selectedRange()
+        let ml = (marker as NSString).length
+        if r.location >= ml, NSMaxRange(r) + ml <= ns.length,
+           ns.substring(with: NSRange(r.location - ml, ml)) == marker,
+           ns.substring(with: NSRange(NSMaxRange(r), ml)) == marker {
+            let outer = NSRange(r.location - ml, r.length + 2 * ml)
+            replace(outer, with: ns.substring(with: r))
+            setSelectedRange(NSRange(outer.location, r.length))
+            return
+        }
+        replace(r, with: marker + ns.substring(with: r) + marker)
+        setSelectedRange(NSRange(r.location + ml, r.length))
+    }
+
+    @objc func toggleBold(_ sender: Any?) { wrap("**") }
+    @objc func toggleItalic(_ sender: Any?) { wrap("*") }
+    @objc func toggleStrikethrough(_ sender: Any?) { wrap("~~") }
+    @objc func toggleHighlight(_ sender: Any?) { wrap("==") }
+    @objc func toggleInlineCode(_ sender: Any?) { wrap("`") }
+
+    @objc func insertWikiLink(_ sender: Any?) {
+        let r = selectedRange()
+        let sel = (string as NSString).substring(with: r)
+        replace(r, with: "[[" + sel + "]]")
+        setSelectedRange(sel.isEmpty ? NSRange(r.location + 2, 0) : NSRange(r.location + 2, (sel as NSString).length))
+        if sel.isEmpty { complete(nil) }
+    }
+
+    @objc func toggleCheckbox(_ sender: Any?) {
+        let ns = string as NSString
+        let line = ns.lineRange(for: NSRange(selectedRange().location, 0))
+        let content = ns.substring(with: line)
+        let cr = NSRange(0, (content as NSString).length)
+        let caret = selectedRange()
+        if let m = Self.taskRx.firstMatch(in: content, range: cr) {
+            let box = NSRange(line.location + m.range(at: 2).location, 1)
+            let checked = ns.substring(with: box) != " "
+            replace(box, with: checked ? " " : "x")
+            setSelectedRange(caret)
+        } else if let m = Self.bulletRx.firstMatch(in: content, range: cr) {
+            replace(NSRange(line.location + m.range.length, 0), with: "[ ] ")
+            setSelectedRange(NSRange(caret.location + 4, caret.length))
+        } else {
+            let indent = content.prefix { $0 == " " || $0 == "\t" }.utf16.count
+            replace(NSRange(line.location + indent, 0), with: "- [ ] ")
+            setSelectedRange(NSRange(caret.location + 6, caret.length))
+        }
+    }
+
+    @objc func cycleHeading(_ sender: Any?) {
+        let ns = string as NSString
+        let line = ns.lineRange(for: NSRange(selectedRange().location, 0))
+        let content = ns.substring(with: line)
+        let hashes = content.prefix { $0 == "#" }.count
+        let hasSpace = content.dropFirst(hashes).first == " "
+        let level = (hashes > 0 && hasSpace) ? hashes : 0
+        let prefixLen = level > 0 ? level + 1 : 0
+        let next = level >= 6 ? 0 : level + 1
+        let newPrefix = next == 0 ? "" : String(repeating: "#", count: next) + " "
+        let caret = selectedRange()
+        replace(NSRange(line.location, prefixLen), with: newPrefix)
+        setSelectedRange(NSRange(max(line.location, caret.location + newPrefix.utf16.count - prefixLen), 0))
+    }
+}

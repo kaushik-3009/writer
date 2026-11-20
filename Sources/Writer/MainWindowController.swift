@@ -1,0 +1,385 @@
+import AppKit
+
+private extension NSToolbarItem.Identifier {
+    static let newNote = Self("newNote")
+    static let search = Self("search")
+    static let backlinks = Self("backlinks")
+}
+
+final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolbarDelegate, NSMenuItemValidation {
+    let vault: Vault
+    let sidebar = SidebarViewController()
+    let editor: EditorViewController
+    let backlinks = BacklinksViewController()
+    private let split = NSSplitViewController()
+    private var backlinksItem: NSSplitViewItem!
+    private(set) var recent: [URL] = []
+    private var back: [URL] = []
+    private var forward: [URL] = []
+    private lazy var switcher = QuickSwitcher(controller: self)
+    private var backlinkWork: DispatchWorkItem?
+
+    private var lastNoteKey: String { "lastNote:" + vault.root.path }
+
+    static var fontSize: CGFloat {
+        let v = UserDefaults.standard.double(forKey: "fontSize")
+        return v > 0 ? CGFloat(v) : 15
+    }
+
+    init(vault: Vault) {
+        self.vault = vault
+        editor = EditorViewController(fontSize: Self.fontSize)
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 720),
+                         styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                         backing: .buffered, defer: false)
+        super.init(window: w)
+        w.delegate = self
+        w.minSize = NSSize(width: 520, height: 320)
+        w.tabbingMode = .disallowed
+
+        sidebar.controller = self
+        let sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebar)
+        sidebarItem.minimumThickness = 170
+        sidebarItem.maximumThickness = 420
+        let editorItem = NSSplitViewItem(viewController: editor)
+        editorItem.minimumThickness = 320
+        backlinksItem = NSSplitViewItem(inspectorWithViewController: backlinks)
+        backlinksItem.minimumThickness = 200
+        backlinksItem.maximumThickness = 420
+        backlinksItem.canCollapse = true
+        backlinksItem.isCollapsed = !UserDefaults.standard.bool(forKey: "showBacklinks")
+        [sidebarItem, editorItem, backlinksItem].forEach(split.addSplitViewItem)
+        split.splitView.autosaveName = "WriterSplit"
+        w.contentViewController = split
+
+        let tb = NSToolbar(identifier: "main")
+        tb.delegate = self
+        tb.displayMode = .iconOnly
+        w.toolbar = tb
+        w.toolbarStyle = .unified
+
+        if !w.setFrameUsingName("WriterMainWindow") {
+            w.setContentSize(NSSize(width: 1100, height: 720))
+            w.center()
+        }
+        w.setFrameAutosaveName("WriterMainWindow")
+
+        _ = editor.view
+        editor.textView.noteNames = { [weak self] in self?.vault.titles ?? [] }
+        editor.textView.onFollowLink = { [weak self] in self?.followLink($0) }
+        editor.onSaved = { [weak self] in self?.updateTitle() }
+        editor.onClosed = { [weak self] in self?.updateTitle(); self?.backlinks.show([]) }
+        backlinks.onOpen = { [weak self] url, range in self?.open(url, reveal: range) }
+        vault.onChange = { [weak self] structural in self?.vaultChanged(structural) }
+
+        sidebar.reload()
+        if let last = UserDefaults.standard.string(forKey: lastNoteKey), vault.contains(URL(fileURLWithPath: last)) {
+            open(vault.fileURL(last))
+        } else if let first = vault.files.first {
+            open(first)
+        }
+        updateTitle()
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    // MARK: Opening notes
+
+    func open(_ url: URL, reveal range: NSRange? = nil, recordHistory: Bool = true) {
+        let url = vault.fileURL(url.path)
+        let previous = editor.url
+        guard editor.open(url) else { return }
+        if recordHistory, let previous, previous.path != url.path {
+            back.append(previous)
+            if back.count > 100 { back.removeFirst() }
+            forward.removeAll()
+        }
+        if let range { editor.reveal(range) }
+        recent.removeAll { $0.path == url.path }
+        recent.insert(url, at: 0)
+        if recent.count > 30 { recent.removeLast() }
+        sidebar.select(url)
+        updateTitle()
+        refreshBacklinks(delay: 0)
+        UserDefaults.standard.set(url.path, forKey: lastNoteKey)
+    }
+
+    func createAndOpen(_ name: String, in folder: URL) {
+        editor.saveNow()
+        guard let url = vault.createNote(named: name, in: folder) else { NSSound.beep(); return }
+        sidebar.reload()
+        open(url)
+    }
+
+    func followLink(_ raw: String) {
+        if raw.hasPrefix("wiki:") {
+            var target = String(raw.dropFirst(5))
+            if let bar = target.firstIndex(of: "|") { target = String(target[..<bar]) }
+            var heading: String?
+            if let hash = target.firstIndex(of: "#") {
+                heading = String(target[target.index(after: hash)...])
+                target = String(target[..<hash])
+            }
+            target = target.trimmingCharacters(in: .whitespaces)
+            if target.isEmpty {
+                if let heading { editor.revealHeading(heading) }
+                return
+            }
+            if let u = vault.resolve(target) {
+                open(u)
+            } else {
+                createAndOpen(target, in: vault.root)
+            }
+            if let heading { editor.revealHeading(heading) }
+        } else if raw.hasPrefix("url:") {
+            let s = String(raw.dropFirst(4))
+            if let u = URL(string: s), let scheme = u.scheme?.lowercased() {
+                if ["http", "https", "mailto"].contains(scheme) { NSWorkspace.shared.open(u) }
+                return
+            }
+            let decoded = s.removingPercentEncoding ?? s
+            var path = decoded
+            var heading: String?
+            if let hash = path.firstIndex(of: "#") {
+                heading = String(path[path.index(after: hash)...]).replacingOccurrences(of: "-", with: " ")
+                path = String(path[..<hash])
+            }
+            if path.isEmpty {
+                if let heading { editor.revealHeading(heading) }
+                return
+            }
+            let base = editor.url?.deletingLastPathComponent() ?? vault.root
+            let u = URL(fileURLWithPath: path, relativeTo: base).standardizedFileURL
+            if vault.contains(u) {
+                open(u)
+                if let heading { editor.revealHeading(heading) }
+            } else if FileManager.default.fileExists(atPath: u.path) {
+                NSWorkspace.shared.open(u)
+            } else {
+                NSSound.beep()
+            }
+        }
+    }
+
+    private func updateTitle() {
+        guard let w = window else { return }
+        if let u = editor.url {
+            w.title = vault.title(u)
+            let folder = (vault.relativePath(u) as NSString).deletingLastPathComponent
+            let words = "\(editor.wordCount) word\(editor.wordCount == 1 ? "" : "s")"
+            w.subtitle = folder.isEmpty ? words : "\(folder) · \(words)"
+            w.representedURL = u
+        } else {
+            w.title = vault.root.lastPathComponent
+            w.subtitle = "\(vault.files.count) notes"
+            w.representedURL = nil
+        }
+    }
+
+    private func vaultChanged(_ structural: Bool) {
+        if structural { sidebar.reload() }
+        editor.reloadFromDiskIfNeeded()
+        updateTitle()
+        refreshBacklinks(delay: 0.8)
+    }
+
+    private func refreshBacklinks(delay: TimeInterval) {
+        backlinkWork?.cancel()
+        guard !backlinksItem.isCollapsed, let url = editor.url else { return }
+        let work = DispatchWorkItem { [weak self] in
+            self?.vault.backlinks(to: url) { [weak self] matches in
+                guard let self, self.editor.url?.path == url.path else { return }
+                self.backlinks.show(matches)
+            }
+        }
+        backlinkWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    func saveNow() { editor.saveNow() }
+
+    // MARK: Prompts & file operations
+
+    private func prompt(_ title: String, value: String, ok: String, _ completion: @escaping (String) -> Void) {
+        guard let w = window else { return }
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.addButton(withTitle: ok)
+        alert.addButton(withTitle: "Cancel")
+        let tf = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
+        tf.stringValue = value
+        alert.accessoryView = tf
+        alert.beginSheetModal(for: w) { resp in
+            guard resp == .alertFirstButtonReturn else { return }
+            let s = tf.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !s.isEmpty { completion(s) }
+        }
+        alert.window.makeFirstResponder(tf)
+        tf.selectText(nil)
+    }
+
+    func promptNewNote(in folder: URL) {
+        prompt("New Note", value: "Untitled", ok: "Create") { [weak self] name in
+            self?.createAndOpen(name, in: folder)
+        }
+    }
+
+    func promptNewFolder(in folder: URL) {
+        prompt("New Folder", value: "New Folder", ok: "Create") { [weak self] name in
+            guard let self else { return }
+            if self.vault.createFolder(named: name, in: folder) == nil { NSSound.beep() }
+            self.sidebar.reload()
+        }
+    }
+
+    func promptRename(_ url: URL) {
+        let isDir = url.hasDirectoryPath
+        let current = isDir ? url.lastPathComponent : vault.title(url)
+        prompt("Rename “\(current)”", value: current, ok: "Rename") { [weak self] name in
+            guard let self else { return }
+            self.editor.saveNow()
+            do {
+                let dest = try self.vault.rename(url, to: name)
+                if !isDir, self.vault.title(dest) != current {
+                    self.vault.updateLinks(from: current, to: self.vault.title(dest))
+                }
+                if let cur = self.editor.url, cur.path == url.path || cur.path.hasPrefix(url.path + "/") {
+                    self.editor.retarget(self.vault.fileURL(dest.path + cur.path.dropFirst(url.path.count)))
+                }
+                let fix: (URL) -> URL = { u in
+                    u.path == url.path || u.path.hasPrefix(url.path + "/")
+                        ? self.vault.fileURL(dest.path + u.path.dropFirst(url.path.count)) : u
+                }
+                self.recent = self.recent.map(fix)
+                self.back = self.back.map(fix)
+                self.forward = self.forward.map(fix)
+                self.sidebar.reload()
+                self.editor.reloadFromDiskIfNeeded()
+                self.updateTitle()
+                if let u = self.editor.url { UserDefaults.standard.set(u.path, forKey: self.lastNoteKey) }
+            } catch {
+                self.presentError(error)
+            }
+        }
+    }
+
+    func confirmTrash(_ url: URL) {
+        guard let w = window else { return }
+        let alert = NSAlert()
+        alert.messageText = "Move “\(url.deletingPathExtension().lastPathComponent)” to the Trash?"
+        alert.informativeText = url.hasDirectoryPath ? "The folder and everything in it will be moved to the Trash." : "You can restore it from the Trash in Finder."
+        alert.addButton(withTitle: "Move to Trash")
+        alert.addButton(withTitle: "Cancel")
+        alert.beginSheetModal(for: w) { [weak self] resp in
+            guard let self, resp == .alertFirstButtonReturn else { return }
+            do {
+                try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+                if let cur = self.editor.url, cur.path == url.path || cur.path.hasPrefix(url.path + "/") {
+                    self.editor.close()
+                }
+                self.vault.rescan()
+                self.sidebar.reload()
+                self.updateTitle()
+            } catch {
+                self.presentError(error)
+            }
+        }
+    }
+
+    // MARK: Menu actions
+
+    private var currentFolder: URL { editor.url?.deletingLastPathComponent() ?? vault.root }
+
+    @objc func newNote(_ sender: Any?) { promptNewNote(in: currentFolder) }
+    @objc func newFolder(_ sender: Any?) { promptNewFolder(in: vault.root) }
+    @objc func quickOpen(_ sender: Any?) { editor.saveNow(); switcher.show(.files) }
+    @objc func searchVault(_ sender: Any?) { editor.saveNow(); switcher.show(.content) }
+    @objc func renameCurrent(_ sender: Any?) { if let u = editor.url { promptRename(u) } }
+    @objc func trashCurrent(_ sender: Any?) { if let u = editor.url { confirmTrash(u) } }
+    @objc func revealCurrent(_ sender: Any?) {
+        NSWorkspace.shared.activateFileViewerSelecting([editor.url ?? vault.root])
+    }
+
+    @objc func openToday(_ sender: Any?) {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        let name = f.string(from: Date())
+        if let u = vault.resolve(name) { open(u) } else { createAndOpen(name, in: vault.root) }
+    }
+
+    @objc func goBack(_ sender: Any?) {
+        guard let u = back.popLast() else { return }
+        if let cur = editor.url { forward.append(cur) }
+        open(u, recordHistory: false)
+    }
+
+    @objc func goForward(_ sender: Any?) {
+        guard let u = forward.popLast() else { return }
+        if let cur = editor.url { back.append(cur) }
+        open(u, recordHistory: false)
+    }
+
+    @objc func toggleBacklinks(_ sender: Any?) {
+        let show = backlinksItem.isCollapsed
+        backlinksItem.animator().isCollapsed = !show
+        UserDefaults.standard.set(show, forKey: "showBacklinks")
+        if show { refreshBacklinks(delay: 0) }
+    }
+
+    private func setFontSize(_ size: CGFloat) {
+        let s = min(32, max(10, size))
+        UserDefaults.standard.set(Double(s), forKey: "fontSize")
+        editor.applyTheme(Theme(size: s))
+    }
+    @objc func biggerText(_ sender: Any?) { setFontSize(Self.fontSize + 1) }
+    @objc func smallerText(_ sender: Any?) { setFontSize(Self.fontSize - 1) }
+    @objc func actualSizeText(_ sender: Any?) { setFontSize(15) }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        switch item.action {
+        case #selector(goBack(_:)): return !back.isEmpty
+        case #selector(goForward(_:)): return !forward.isEmpty
+        case #selector(renameCurrent(_:)), #selector(trashCurrent(_:)): return editor.url != nil
+        case #selector(toggleBacklinks(_:)):
+            item.title = backlinksItem.isCollapsed ? "Show Backlinks" : "Hide Backlinks"
+            return true
+        default: return true
+        }
+    }
+
+    // MARK: Window
+
+    func windowWillClose(_ notification: Notification) { editor.saveNow() }
+    func windowDidResignKey(_ notification: Notification) { editor.saveNow() }
+
+    // MARK: Toolbar
+
+    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        [.toggleSidebar, .sidebarTrackingSeparator, .newNote, .flexibleSpace, .search, .backlinks]
+    }
+
+    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        toolbarDefaultItemIdentifiers(toolbar) + [.space]
+    }
+
+    func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier,
+                 willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
+        func button(_ symbol: String, _ label: String, _ action: Selector) -> NSToolbarItem {
+            let item = NSToolbarItem(itemIdentifier: id)
+            item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
+            item.label = label
+            item.toolTip = label
+            item.action = action
+            item.target = self
+            item.isBordered = true
+            return item
+        }
+        switch id {
+        case .newNote: return button("square.and.pencil", "New Note", #selector(newNote(_:)))
+        case .search: return button("magnifyingglass", "Quick Open (⌘O)", #selector(quickOpen(_:)))
+        case .backlinks: return button("link", "Backlinks (⇧⌘B)", #selector(toggleBacklinks(_:)))
+        default: return nil
+        }
+    }
+}
