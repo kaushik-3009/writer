@@ -57,7 +57,7 @@ enum MainMenu {
             item("Copy as HTML", #selector(MainWindowController.copyAsHTML(_:)), "c", [.command, .option]),
             item("Print…", #selector(MainWindowController.printNote(_:)), "p"),
             .separator(),
-            item("Open Vault…", Selector(("openVaultPanel:")), "o", [.command, .shift]),
+            item("Open Vault in New Window…", Selector(("openVaultPanel:")), "o", [.command, .shift]),
             recentVaults,
             item("Close Window", #selector(NSWindow.performClose(_:)), "w"),
         ])
@@ -121,7 +121,10 @@ enum MainMenu {
         let window = submenu("Window", [
             item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
             item("Zoom", #selector(NSWindow.performZoom(_:))),
+            .separator(),
         ])
+        // Open vaults, ⌃1…⌃9, refreshed each time the menu opens.
+        window.delegate = VaultWindowsMenu.shared
         NSApp.windowsMenu = window
         return main
     }
@@ -149,4 +152,42 @@ enum MainMenu {
 
     Try it: [[Ideas]]
     """
+}
+
+/// Lists the open vaults at the end of the Window menu, with ⌃1…⌃9 to jump between them.
+final class VaultWindowsMenu: NSObject, NSMenuDelegate {
+    static let shared = VaultWindowsMenu()
+    private let tagBase = 9100
+    static let firstItemTag = 9101
+    var titles: () -> [String] = { [] }
+    var key: () -> Int? = { nil }
+
+    /// Ticks the frontmost vault each time the menu opens.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        let k = key()
+        for item in menu.items where item.tag >= Self.firstItemTag && item.tag < tagBase + 99 {
+            item.state = item.tag - Self.firstItemTag == k ? .on : .off
+        }
+    }
+
+    /// Rebuilt whenever a vault window opens or closes, so ⌃1…⌃9 always work.
+    func rebuild(_ menu: NSMenu, titles: [String], key: Int?) {
+        menu.items.filter { $0.tag >= tagBase }.forEach(menu.removeItem)
+        guard titles.count > 1 else { return }
+        let header = NSMenuItem(title: "Vaults", action: nil, keyEquivalent: "")
+        header.tag = tagBase
+        header.isEnabled = false
+        let at = (menu.items.firstIndex { $0.isSeparatorItem } ?? menu.items.count - 1) + 1
+        menu.insertItem(header, at: at)
+        for (i, t) in titles.enumerated() {
+            let item = NSMenuItem(title: t, action: Selector(("focusVault:")), keyEquivalent: i < 9 ? "\(i + 1)" : "")
+            item.keyEquivalentModifierMask = .control
+            item.tag = tagBase + 1 + i
+            item.state = i == key ? .on : .off
+            menu.insertItem(item, at: at + 1 + i)
+        }
+        let sep = NSMenuItem.separator()
+        sep.tag = tagBase + 99
+        menu.insertItem(sep, at: at + 1 + titles.count)
+    }
 }

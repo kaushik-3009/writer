@@ -20,6 +20,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     private(set) lazy var switcher = QuickSwitcher(controller: self)
     private var backlinkWork: DispatchWorkItem?
 
+    /// Called when the window closes, so the app can forget it.
+    var onClose: ((MainWindowController) -> Void)?
+    var onBecameKey: ((MainWindowController) -> Void)?
+
     private var lastNoteKey: String { "lastNote:" + vault.root.path }
 
     static let defaultFontSize: CGFloat = 16
@@ -29,7 +33,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         return v > 0 ? CGFloat(v) : defaultFontSize
     }
 
-    init(vault: Vault) {
+    init(vault: Vault, autosaveName: String = "WriterMainWindow", cascadeFrom: NSWindow? = nil) {
         self.vault = vault
         editor = EditorViewController(fontSize: Self.fontSize)
         editor.vault = vault
@@ -38,6 +42,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
                          backing: .buffered, defer: false)
         super.init(window: w)
         w.delegate = self
+        shouldCascadeWindows = false
         w.minSize = NSSize(width: 520, height: 320)
         w.tabbingMode = .disallowed
 
@@ -70,10 +75,18 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         // Read our saved frame before AppKit does: when the saved screen size doesn't match exactly
         // (it shifts by a point as the menu bar or Dock change), AppKit recenters the window on the main
         // display. Enable autosave first (it applies AppKit's version), then put back our own.
-        let saved = Self.savedFrame()
-        w.setFrameAutosaveName("WriterMainWindow")
+        let saved = Self.savedFrame(autosaveName)
+        w.setFrameAutosaveName(autosaveName)
         if let saved {
             w.setFrame(Self.onItsScreen(saved), display: false)
+        } else if let other = cascadeFrom {
+            // Same size as the window it came from, offset down and to the right.
+            var f = other.frame
+            f.origin.x += 28
+            f.origin.y -= 28
+            if let v = other.screen?.visibleFrame, f.maxX > v.maxX { f.origin.x = max(v.minX, other.frame.minX - 28) }
+            if let v = other.screen?.visibleFrame, f.minY < v.minY { f.size.height -= v.minY - f.minY; f.origin.y = v.minY }
+            w.setFrame(Self.onItsScreen(f), display: false)
         } else {
             w.setContentSize(NSSize(width: 1100, height: 720))
             w.center()
@@ -104,8 +117,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     /// The frame AppKit autosaved ("x y w h ..."). Read directly, because `setFrameUsingName` moves a
     /// frame that hangs off its screen to the main display — e.g. from the laptop to an external monitor.
-    private static func savedFrame() -> NSRect? {
-        guard let s = UserDefaults.standard.string(forKey: "NSWindow Frame WriterMainWindow") else { return nil }
+    private static func savedFrame(_ name: String) -> NSRect? {
+        guard let s = UserDefaults.standard.string(forKey: "NSWindow Frame " + name) else { return nil }
         let n = s.split(separator: " ").compactMap { Double($0) }
         guard n.count >= 4, n[2] > 100, n[3] > 100 else { return nil }
         return NSRect(x: n[0], y: n[1], width: n[2], height: n[3])
@@ -392,8 +405,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         open(u)
     }
 
-    private lazy var graph = GraphWindowController(controller: self)
-    @objc func showGraph(_ sender: Any?) { graph.present() }
+    private var graphIfLoaded: GraphWindowController?
+    @objc func showGraph(_ sender: Any?) {
+        let g = graphIfLoaded ?? GraphWindowController(controller: self)
+        graphIfLoaded = g
+        g.present()
+    }
 
     @objc func togglePin(_ sender: Any?) {
         guard let u = editor.url else { return }
@@ -528,7 +545,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     // MARK: Window
 
-    func windowWillClose(_ notification: Notification) { editor.saveNow() }
+    func windowWillClose(_ notification: Notification) {
+        editor.saveNow()
+        graphIfLoaded?.close()
+        onClose?(self)
+    }
+    func windowDidBecomeKey(_ notification: Notification) { onBecameKey?(self) }
     func windowDidResignKey(_ notification: Notification) { editor.saveNow() }
 
     // MARK: Toolbar

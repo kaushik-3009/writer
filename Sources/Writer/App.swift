@@ -13,17 +13,27 @@ enum WriterApp {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var windowController: MainWindowController?
+    /// One window per open vault.
+    private var controllers: [MainWindowController] = []
+    private var windowController: MainWindowController? {
+        (NSApp.keyWindow?.windowController as? MainWindowController) ?? controllers.last
+    }
+    private var terminating = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = MainMenu.build()
+        VaultWindowsMenu.shared.titles = { [weak self] in self?.openVaultTitles ?? [] }
+        VaultWindowsMenu.shared.key = { [weak self] in self?.keyVaultIndex }
         DispatchQueue.global(qos: .userInitiated).async { MarkdownHighlighter.warmUp() }
         NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.windowController?.saveNow()
+            self?.controllers.forEach { $0.saveNow() }
         }
-        if let path = UserDefaults.standard.string(forKey: "vaultPath"),
-           FileManager.default.fileExists(atPath: path) {
-            open(vault: URL(fileURLWithPath: path, isDirectory: true))
+        // Reopen every vault that was open last time, each in its own window.
+        let saved = (UserDefaults.standard.stringArray(forKey: "openVaults") ?? [UserDefaults.standard.string(forKey: "vaultPath")].compactMap { $0 })
+            .filter { FileManager.default.fileExists(atPath: $0) }
+        if !saved.isEmpty {
+            for p in saved { open(vault: URL(fileURLWithPath: p, isDirectory: true)) }
+            controllers.first?.window?.makeKeyAndOrderFront(nil)
         } else {
             firstRun()
         }
@@ -33,7 +43,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        windowController?.saveNow()
+        terminating = true
+        controllers.forEach { $0.saveNow() }
         return .terminateNow
     }
 
@@ -75,6 +86,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func openVaultPanel(_ sender: Any?) { chooseVault() }
+    @objc func newWindow(_ sender: Any?) { chooseVault() }
+    /// Window ▸ vault list (⌃1…⌃9).
+    @objc func focusVault(_ sender: NSMenuItem) {
+        let i = sender.tag - VaultWindowsMenu.firstItemTag
+        guard controllers.indices.contains(i) else { return }
+        controllers[i].window?.makeKeyAndOrderFront(nil)
+    }
+    var openVaultTitles: [String] { controllers.map { $0.vault.root.lastPathComponent } }
+    var keyVaultIndex: Int? { controllers.firstIndex { $0.window?.isKeyWindow == true } }
+    private func vaultsChanged() {
+        saveOpenVaults()
+        if let m = NSApp.windowsMenu { VaultWindowsMenu.shared.rebuild(m, titles: openVaultTitles, key: keyVaultIndex) }
+    }
     @objc func showSettings(_ sender: Any?) { SettingsWindowController.shared.present() }
     @objc func openRecentVault(_ sender: NSMenuItem) {
         guard let path = sender.representedObject as? String else { return }
@@ -84,15 +108,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         open(vault: URL(fileURLWithPath: path, isDirectory: true))
     }
 
+    /// Opens `url` in its own window, or brings its window forward if it is already open.
     private func open(vault url: URL) {
-        windowController?.saveNow()
-        windowController?.close()
+        let path = url.standardizedFileURL.resolvingSymlinksInPath().path
+        if let existing = controllers.first(where: { $0.vault.root.standardizedFileURL.resolvingSymlinksInPath().path == path }) {
+            existing.window?.makeKeyAndOrderFront(nil)
+            return
+        }
         UserDefaults.standard.set(url.path, forKey: "vaultPath")
         RecentVaults.shared.add(url.path)
+        // The first window keeps the classic frame name; others remember their place per vault.
+        let usedMain = controllers.contains { $0.window?.frameAutosaveName == "WriterMainWindow" }
+        let wc = MainWindowController(vault: Vault(root: url),
+                                      autosaveName: usedMain ? "WriterVault " + url.path : "WriterMainWindow",
+                                      cascadeFrom: usedMain ? windowController?.window : nil)
+        wc.onClose = { [weak self] c in self?.closed(c) }
+        wc.onBecameKey = { c in
+            QuickCapture.shared.vaultRoot = c.vault.root
+            UserDefaults.standard.set(c.vault.root.path, forKey: "vaultPath")
+        }
+        controllers.append(wc)
+        vaultsChanged()
         QuickCapture.shared.vaultRoot = url
         QuickCapture.shared.update()
-        let wc = MainWindowController(vault: Vault(root: url))
-        windowController = wc
         wc.showWindow(nil)
+    }
+
+    private func closed(_ c: MainWindowController) {
+        // Quitting closes every window; keep the list so they all come back next time.
+        guard !terminating else { return }
+        // Closing the last window quits the app, and that vault should reopen.
+        guard controllers.count > 1 else { return }
+        controllers.removeAll { $0 === c }
+        vaultsChanged()
+    }
+
+    private func saveOpenVaults() {
+        UserDefaults.standard.set(controllers.map { $0.vault.root.path }, forKey: "openVaults")
     }
 }
