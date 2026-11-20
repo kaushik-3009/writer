@@ -101,6 +101,7 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
     private let accent = AccentPicker()
     private let translucent = NSButton(checkboxWithTitle: "Translucent sidebar and panels", target: nil, action: nil)
     private let updates = NSButton(checkboxWithTitle: "Check for updates once a day", target: nil, action: nil)
+    private let vim = NSButton(checkboxWithTitle: "Vim keys (Esc for normal mode, i to type)", target: nil, action: nil)
 
     private init() {
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 300),
@@ -118,7 +119,7 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
             b.target = self
             b.action = #selector(changed(_:))
         }
-        for c in [spell, preview, smart, capture, translucent, updates] { c.target = self; c.action = #selector(changed(_:)) }
+        for c in [spell, preview, smart, capture, translucent, updates, vim] { c.target = self; c.action = #selector(changed(_:)) }
         for f in [daily, template] {
             f.delegate = self
             f.widthAnchor.constraint(equalToConstant: 200).isActive = true
@@ -143,6 +144,7 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
             [NSGridCell.emptyContentView, preview],
             [NSGridCell.emptyContentView, spell],
             [NSGridCell.emptyContentView, smart],
+            [NSGridCell.emptyContentView, vim],
             [NSGridCell.emptyContentView, capture],
             [NSGridCell.emptyContentView, updates],
             [label("Daily notes folder:"), daily],
@@ -152,7 +154,7 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         grid.rowSpacing = 10
         grid.columnSpacing = 10
         grid.row(at: 4).topPadding = 14
-        grid.row(at: 12).topPadding = 14
+        grid.row(at: 13).topPadding = 14
         grid.translatesAutoresizingMaskIntoConstraints = false
         let root = NSView()
         root.addSubview(grid)
@@ -174,6 +176,7 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         accent.selected = Palette.accentChoice
         translucent.state = Palette.translucent ? .on : .off
         updates.state = Updater.shared.automatic ? .on : .off
+        vim.state = Vim.enabled ? .on : .off
         font.selectItem(at: Settings.FontDesign.allCases.firstIndex(of: Settings.fontDesign) ?? 0)
         spacing.selectItem(at: Settings.Spacing.allCases.firstIndex(of: Settings.spacing) ?? 0)
         width.selectItem(at: Settings.Width.allCases.firstIndex(of: Settings.width) ?? 0)
@@ -201,6 +204,7 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         case width: Settings.width = Settings.Width.allCases[width.indexOfSelectedItem]
         case spell: Settings.spellCheck = spell.state == .on
         case smart: Settings.smartTypography = smart.state == .on
+        case vim: Vim.enabled = vim.state == .on
         case capture: QuickCapture.enabled = capture.state == .on
         case preview:
             UserDefaults.standard.set(preview.state == .off, forKey: "showSyntax")

@@ -14,6 +14,35 @@ final class EditorTextView: NSTextView {
         addSubview(g)
         return g
     }()
+    /// Vim keys (Vim.swift), when turned on in Settings.
+    let vim = Vim()
+    var vimOn = false {
+        didSet {
+            guard vimOn != oldValue else { return }
+            vim.mode = vimOn ? .normal : .insert
+            if vimOn { setSelectedRange(NSRange(location: Vim.clamp(string as NSString, selectedRange().location), length: 0)) }
+            syncVimCaret()
+        }
+    }
+    var lastVimBlock: NSRect?
+
+    override func keyDown(with event: NSEvent) {
+        if vimOn, !hasMarkedText(), vimKey(event) { return }
+        super.keyDown(with: event)
+    }
+
+    override func becomeFirstResponder() -> Bool {
+        let ok = super.becomeFirstResponder()
+        if vimOn { syncVimCaret() }
+        return ok
+    }
+
+    override func resignFirstResponder() -> Bool {
+        let ok = super.resignFirstResponder()
+        if vimOn, let r = lastVimBlock { setNeedsDisplay(r.insetBy(dx: -2, dy: -2)) }
+        return ok
+    }
+
     private var foldObserver: NSObjectProtocol?
     private var pendingEdit: NSRange?
 
@@ -89,6 +118,7 @@ final class EditorTextView: NSTextView {
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         if !folds.isEmpty { drawFoldMarks(in: dirtyRect) }
+        if vimOn { drawVimBlock(in: dirtyRect) }
         guard focusMode, let keep = focusRect() else { return }
         let veil = (backgroundColor.usingColorSpace(.deviceRGB) ?? backgroundColor).withAlphaComponent(0.72)
         veil.setFill()
@@ -106,6 +136,7 @@ final class EditorTextView: NSTextView {
         let before = focusMode ? focusRect() : nil
         let ranges = folds.isEmpty ? ranges : adjustSelectionForFolds(ranges, old: selectedRange())
         super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
+        if vimOn { syncVimCaret() }
         if focusMode {
             if let before { setNeedsDisplay(before.insetBy(dx: -2, dy: -2)) }
             if let after = focusRect(), after != before { setNeedsDisplay(visibleRect) }

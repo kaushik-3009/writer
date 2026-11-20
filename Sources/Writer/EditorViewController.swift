@@ -68,6 +68,10 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         tv.typingAttributes = highlighter.theme.base
         highlighter.livePreview = !UserDefaults.standard.bool(forKey: "showSyntax")
         tv.startFolding { [weak self] in self?.highlighter.fences ?? [] }
+        tv.vim.onModeChange = { [weak self] _ in
+            self?.textView.syncVimCaret()
+            self?.updateStatus()
+        }
         highlighter.selection = { [weak self, weak tv] in
             guard let self, let tv, !self.untouched else { return NSRange(location: NSNotFound, length: 0) }
             return tv.selectedRange()
@@ -122,6 +126,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         ])
 
         textView = tv
+        tv.vimOn = Vim.enabled
         scrollView = sv
         tv.isLivePreview = { [weak self] in self?.highlighter.livePreview ?? false }
         highlighter.imageURL = { [weak self] target in
@@ -197,6 +202,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         if !keepSelection { untouched = true }
         storage.beginEditing()
         textView.folds.clear()
+        if textView.vimOn, !keepSelection { textView.vim.mode = .normal; textView.vim.pending = "" }
         storage.replaceCharacters(in: NSRange(0, storage.length), with: text)
         storage.endEditing()
         textView.undoManager?.removeAllActions()
@@ -232,6 +238,8 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         textView.isAutomaticQuoteSubstitutionEnabled = Settings.smartTypography
         textView.isAutomaticDashSubstitutionEnabled = Settings.smartTypography
         textView.maxContentWidth = Settings.width.points
+        textView.vimOn = Vim.enabled
+        updateStatus()
         highlighter.livePreview = !UserDefaults.standard.bool(forKey: "showSyntax")
         applyTheme(Theme(size: highlighter.theme.size))
     }
@@ -372,13 +380,14 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
 
     private func updateStatus() {
         guard isViewLoaded else { return }
+        let mode = textView.vimOn ? textView.vim.label + "    " : ""
         if let url, let vault {
             let minutes = max(1, Int((Double(wordCount) / 230).rounded()))
             statusBar.left.stringValue = vault.relativePath(url)
-            statusBar.right.stringValue = "\(wordCount) word\(wordCount == 1 ? "" : "s") · \(minutes) min    \(statusSuffix)"
+            statusBar.right.stringValue = mode + "\(wordCount) word\(wordCount == 1 ? "" : "s") · \(minutes) min    \(statusSuffix)"
         } else {
             statusBar.left.stringValue = ""
-            statusBar.right.stringValue = statusSuffix
+            statusBar.right.stringValue = mode + statusSuffix
         }
     }
 
