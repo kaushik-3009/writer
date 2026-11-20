@@ -89,6 +89,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         windowController?.close()
         UserDefaults.standard.set(url.path, forKey: "vaultPath")
         RecentVaults.shared.add(url.path)
+        QuickCapture.shared.vaultRoot = url
+        QuickCapture.shared.update()
         let wc = MainWindowController(vault: Vault(root: url))
         windowController = wc
         wc.showWindow(nil)

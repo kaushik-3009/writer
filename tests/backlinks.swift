@@ -55,3 +55,20 @@ func testAttachments() {
     check("attachment resolves from attachments/", v.attachment("Pic.png|200", from: note)?.lastPathComponent ?? "nil", "Pic.png")
     check("missing attachment is nil", String(v.attachment("Nope.png", from: note) == nil), "true")
 }
+
+func testCapture() {
+    let fm = FileManager.default
+    let dir = fm.temporaryDirectory.appendingPathComponent("writer-cap-\(getpid())")
+    try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? fm.removeItem(at: dir) }
+    let saved = QuickCapture.shared.vaultRoot
+    QuickCapture.shared.vaultRoot = dir
+    defer { QuickCapture.shared.vaultRoot = saved }
+    var c = DateComponents(); c.year = 2026; c.month = 1; c.day = 2; c.hour = 9; c.minute = 5
+    let when = Calendar.current.date(from: c)!
+    QuickCapture.shared.append("first idea", now: when)
+    QuickCapture.shared.append("second", now: when)
+    let text = (try? String(contentsOf: dir.appendingPathComponent(QuickCapture.noteName + ".md"), encoding: .utf8)) ?? ""
+    check("capture appends to the inbox", text,
+          "# \(QuickCapture.noteName)\n- 2026-01-02 09:05 first idea\n- 2026-01-02 09:05 second\n")
+}

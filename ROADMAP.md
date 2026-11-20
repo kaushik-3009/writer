@@ -28,7 +28,7 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.3 | YAML front matter styling | Dim the `---` block at the top of a note |
 | ✅ 0.3 | Footnote styling | `[^1]` references and definitions |
 | ✅ 0.4 | Table styling | Monospaced, quiet pipes; tables export to HTML |
-| ⬜️ | Smart typography option | Curly quotes and dashes, off by default |
+| ✅ 0.5 | Smart typography option | Curly quotes and dashes, off by default (Settings) |
 | ✅ 0.3 | Spell check toggle | In Settings | |
 | ✅ 0.4 | Inline images | `![[image.png]]` and `![](path)` render below the line in live preview |
 | ✅ 0.4 | Paste / drop images and files | Saved into `attachments/`, embedded or linked |
@@ -84,7 +84,7 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.3 | Settings window | ⌘, — font (SF, New York, Rounded, Mono), line spacing, text width, live preview, spelling |
 | ✅ 0.3 | Open recent vaults | File ▸ Open Recent Vault |
 | ✅ 0.4 | Reading time in the status | |
-| 💭 | Menu-bar quick capture with a global hotkey | |
+| ✅ 0.5 | Quick capture with a global hotkey | ⌃⌥N from any app appends to Inbox.md (enable in Settings) | |
 | 💭 | Auto-update | |
 | 💭 | Notarized releases | |
 

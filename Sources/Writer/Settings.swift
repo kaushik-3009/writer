@@ -53,6 +53,11 @@ enum Settings {
         get { Width(rawValue: d.string(forKey: "textWidth") ?? "") ?? .medium }
         set { d.set(newValue.rawValue, forKey: "textWidth"); changed() }
     }
+    /// Curly quotes and em dashes as you type. Off by default: Markdown and code want straight quotes.
+    static var smartTypography: Bool {
+        get { d.bool(forKey: "smartTypography") }
+        set { d.set(newValue, forKey: "smartTypography"); changed() }
+    }
     static var spellCheck: Bool {
         get { d.object(forKey: "spellCheck") as? Bool ?? true }
         set { d.set(newValue, forKey: "spellCheck"); changed() }
@@ -86,6 +91,8 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
     private let spacing = NSPopUpButton()
     private let width = NSPopUpButton()
     private let spell = NSButton(checkboxWithTitle: "Check spelling while typing", target: nil, action: nil)
+    private let smart = NSButton(checkboxWithTitle: "Smart quotes and dashes", target: nil, action: nil)
+    private let capture = NSButton(checkboxWithTitle: "Quick capture with ⌃⌥N from any app (to Inbox)", target: nil, action: nil)
     private let preview = NSButton(checkboxWithTitle: "Hide Markdown syntax away from the cursor", target: nil, action: nil)
     private let daily = NSTextField()
     private let template = NSTextField()
@@ -104,7 +111,7 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
             b.target = self
             b.action = #selector(changed(_:))
         }
-        for c in [spell, preview] { c.target = self; c.action = #selector(changed(_:)) }
+        for c in [spell, preview, smart, capture] { c.target = self; c.action = #selector(changed(_:)) }
         for f in [daily, template] {
             f.delegate = self
             f.widthAnchor.constraint(equalToConstant: 200).isActive = true
@@ -123,13 +130,15 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
             [label("Text width:"), width],
             [NSGridCell.emptyContentView, preview],
             [NSGridCell.emptyContentView, spell],
+            [NSGridCell.emptyContentView, smart],
+            [NSGridCell.emptyContentView, capture],
             [label("Daily notes folder:"), daily],
             [label("Daily note template:"), template],
         ])
         grid.column(at: 0).xPlacement = .trailing
         grid.rowSpacing = 10
         grid.columnSpacing = 10
-        grid.row(at: 5).topPadding = 10
+        grid.row(at: 7).topPadding = 10
         grid.translatesAutoresizingMaskIntoConstraints = false
         let root = NSView()
         root.addSubview(grid)
@@ -150,6 +159,8 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         spacing.selectItem(at: Settings.Spacing.allCases.firstIndex(of: Settings.spacing) ?? 0)
         width.selectItem(at: Settings.Width.allCases.firstIndex(of: Settings.width) ?? 0)
         spell.state = Settings.spellCheck ? .on : .off
+        smart.state = Settings.smartTypography ? .on : .off
+        capture.state = QuickCapture.enabled ? .on : .off
         preview.state = UserDefaults.standard.bool(forKey: "showSyntax") ? .off : .on
         daily.stringValue = Settings.dailyFolder
         template.stringValue = Settings.dailyTemplate
@@ -164,6 +175,8 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         case spacing: Settings.spacing = Settings.Spacing.allCases[spacing.indexOfSelectedItem]
         case width: Settings.width = Settings.Width.allCases[width.indexOfSelectedItem]
         case spell: Settings.spellCheck = spell.state == .on
+        case smart: Settings.smartTypography = smart.state == .on
+        case capture: QuickCapture.enabled = capture.state == .on
         case preview:
             UserDefaults.standard.set(preview.state == .off, forKey: "showSyntax")
             Settings.changed()

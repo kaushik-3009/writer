@@ -47,8 +47,8 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         tv.allowsUndo = true
         tv.usesFindBar = true
         tv.isIncrementalSearchingEnabled = true
-        tv.isAutomaticQuoteSubstitutionEnabled = false
-        tv.isAutomaticDashSubstitutionEnabled = false
+        tv.isAutomaticQuoteSubstitutionEnabled = Settings.smartTypography
+        tv.isAutomaticDashSubstitutionEnabled = Settings.smartTypography
         tv.isAutomaticTextReplacementEnabled = false
         tv.isAutomaticSpellingCorrectionEnabled = false
         tv.isAutomaticLinkDetectionEnabled = false
@@ -195,6 +195,8 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
 
     @objc private func settingsChanged() {
         textView.isContinuousSpellCheckingEnabled = Settings.spellCheck
+        textView.isAutomaticQuoteSubstitutionEnabled = Settings.smartTypography
+        textView.isAutomaticDashSubstitutionEnabled = Settings.smartTypography
         textView.maxContentWidth = Settings.width.points
         highlighter.livePreview = !UserDefaults.standard.bool(forKey: "showSyntax")
         applyTheme(Theme(size: highlighter.theme.size))
