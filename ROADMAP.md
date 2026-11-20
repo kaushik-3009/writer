@@ -23,10 +23,10 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.3 | Auto-pair brackets, quotes and emphasis markers | Wrap the selection when typing `*`, `_`, `` ` ``, `(`, `[` |
 | ✅ 0.3 | Paste a URL over selected text to make a link | |
 | ✅ 0.3 | Move line up / down | ⌥⌘↑ / ⌥⌘↓ |
-| ⬜️ | Focus mode | Dim every paragraph except the one you're writing |
-| ⬜️ | Typewriter scrolling | Keep the cursor line vertically centred |
-| ⬜️ | YAML front matter styling | Dim the `---` block at the top of a note |
-| ⬜️ | Footnote styling | `[^1]` references and definitions |
+| ✅ 0.3 | Focus mode | Dim every paragraph except the one you're writing (⇧⌘L) |
+| ✅ 0.3 | Typewriter scrolling | Keep the cursor line vertically centred (⇧⌘T) |
+| ✅ 0.3 | YAML front matter styling | Dim the `---` block at the top of a note |
+| ✅ 0.3 | Footnote styling | `[^1]` references and definitions |
 | ⬜️ | Table styling | Monospaced, aligned pipes |
 | ⬜️ | Smart typography option | Curly quotes and dashes, off by default |
 | ⬜️ | Spell check toggle | |

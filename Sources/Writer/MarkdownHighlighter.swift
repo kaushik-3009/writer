@@ -110,10 +110,27 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
 
     /// ICU compiles each regex on its first match (~40 ms in total), which would land on the first
     /// keystroke or note open. Run them all once at launch, off the main thread.
+    /// The `---` … `---` block at the start of a note, if there is one (searched in the first 8 KB).
+    static func frontMatter(_ ns: NSString) -> NSRange? {
+        guard ns.length >= 7, ns.hasPrefix("---\n") || ns.hasPrefix("---\r\n") else { return nil }
+        let limit = min(ns.length, 8192)
+        var search = NSRange(location: 3, length: limit - 3)
+        while true {
+            let f = ns.range(of: "\n---", options: [], range: search)
+            guard f.location != NSNotFound else { return nil }
+            let after = NSMaxRange(f)
+            if after == ns.length || ns.character(at: after) == 10 || ns.character(at: after) == 13 {
+                return NSRange(location: 0, length: min(ns.length, after + 1))
+            }
+            search = NSRange(location: after, length: limit - after)
+            if search.length <= 0 { return nil }
+        }
+    }
+
     static func warmUp() {
         let sample = "# a **b** *c* ~~d~~ ==e== `f` [[g|h]] [i](j.md) https://k.l #m\n- [x] n\n> o\n---\n"
         let r = NSRange(0, (sample as NSString).length)
-        for rx in [heading, quote, blank, hr, list, bold, italic, strike, mark, code, wiki, mdLink, autoURL, tag] {
+        for rx in [heading, quote, blank, hr, list, bold, italic, strike, mark, code, footnote, wiki, mdLink, autoURL, tag] {
             _ = rx.numberOfMatches(in: sample, range: r)
         }
     }
@@ -131,6 +148,7 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
     static let strike  = rx(#"~~(?=\S)(.+?)(?<=\S)~~"#)
     static let mark    = rx(#"==(?=\S)(.+?)(?<=\S)=="#)
     static let code    = rx(#"`[^`\n]+`"#)
+    static let footnote = rx(#"\[\^[^\]\s]+\](?!:)"#)
     static let wiki    = rx(#"!?\[\[([^\[\]\n]+)\]\]"#)
     static let mdLink  = rx(#"!?\[([^\[\]\n]*)\]\(([^()\s]+)(?:\s+"[^"\n]*")?\)"#)
     static let autoURL = rx(#"(?<![(<\w/])https?://[^\s<>()\[\]]*[^\s<>()\[\].,;:!?'"]"#)
@@ -442,6 +460,11 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
             syntax(NSRange(m.range.location, inner.location - m.range.location))
             syntax(NSRange(NSMaxRange(inner), 2))
         }
+        each(Self.footnote) { m in
+            ts.addAttributes([.foregroundColor: Theme.accent,
+                              .font: NSFont.systemFont(ofSize: (t.size * 0.75).rounded(), weight: .medium),
+                              .baselineOffset: (t.size * 0.3).rounded()], range: m.range)
+        }
         each(Self.code) { m in
             ts.addAttributes([.font: t.mono, .foregroundColor: NSColor.textColor], range: m.range)
             ts.removeAttribute(.writerLink, range: m.range)
@@ -460,6 +483,16 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
             if closed, NSMaxRange(f) > 0 {
                 let close = ns.lineRange(for: NSRange(NSMaxRange(f) - 1, 0))
                 if close.location != open.location { fenceLine(close, label: false) }
+            }
+        }
+
+        // YAML front matter at the very top: quiet, monospaced, never parsed as Markdown.
+        if r.location < 8192, let fm = Self.frontMatter(ns) {
+            let overlap = NSIntersectionRange(fm, r)
+            if overlap.length > 0 {
+                ts.setAttributes([.font: t.fenceLabel.withSize((t.size * 0.82).rounded()),
+                                  .foregroundColor: NSColor.secondaryLabelColor,
+                                  .paragraphStyle: t.base[.paragraphStyle] as Any], range: overlap)
             }
         }
 

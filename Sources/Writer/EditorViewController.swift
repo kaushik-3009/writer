@@ -109,6 +109,8 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
 
         textView = tv
         scrollView = sv
+        tv.focusMode = UserDefaults.standard.bool(forKey: "focusMode")
+        tv.typewriter = UserDefaults.standard.bool(forKey: "typewriter")
         view = root
         showEmpty(true)
     }

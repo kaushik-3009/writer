@@ -11,13 +11,92 @@ final class EditorTextView: NSTextView {
     private static let taskRx = try! NSRegularExpression(pattern: #"^([ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+)\[([ xX])\]"#)
     private static let bulletRx = try! NSRegularExpression(pattern: #"^([ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+)"#)
 
+    /// Dim everything except the paragraph being written.
+    var focusMode = false { didSet { needsDisplay = true } }
+    /// Keep the line being written vertically centred.
+    var typewriter = false { didSet { updateInsets(); centerCaret() } }
+
     // MARK: Layout — keep a readable line length, centered.
 
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
-        let side = max(28, ((newSize.width - maxContentWidth) / 2).rounded())
-        let inset = NSSize(width: side, height: 40)
+        updateInsets()
+    }
+
+    private func updateInsets() {
+        let side = max(28, ((frame.width - maxContentWidth) / 2).rounded())
+        // Typewriter mode needs room to centre the first and last lines.
+        let visible = enclosingScrollView?.contentSize.height ?? 0
+        let vertical = typewriter ? max(40, (visible / 2).rounded()) : 40
+        let inset = NSSize(width: side, height: vertical)
         if textContainerInset != inset { textContainerInset = inset }
+    }
+
+    // MARK: Focus & typewriter
+
+    /// The current paragraph's rectangle in view coordinates.
+    private func focusRect() -> NSRect? {
+        guard let lm = layoutManager, let tc = textContainer, let ts = textStorage else { return nil }
+        let ns = ts.mutableString
+        let sel = selectedRange()
+        guard sel.location <= ns.length else { return nil }
+        var para = ns.paragraphRange(for: NSRange(sel.location, 0))
+        if ns.length == 0 || (para.length == 0 && sel.location == ns.length) {
+            return lm.extraLineFragmentRect.offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
+        }
+        if para.length > 1, ns.character(at: NSMaxRange(para) - 1) == 10 { para.length -= 1 }
+        let g = lm.glyphRange(forCharacterRange: para, actualCharacterRange: nil)
+        var rect = lm.boundingRect(forGlyphRange: g, in: tc)
+        rect.origin.x = 0
+        rect.size.width = tc.size.width
+        return rect.offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y).insetBy(dx: -8, dy: -2)
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        guard focusMode, let keep = focusRect() else { return }
+        let veil = (backgroundColor.usingColorSpace(.deviceRGB) ?? backgroundColor).withAlphaComponent(0.72)
+        veil.setFill()
+        let full = bounds
+        for r in [NSRect(x: full.minX, y: full.minY, width: full.width, height: keep.minY - full.minY),
+                  NSRect(x: full.minX, y: keep.maxY, width: full.width, height: full.maxY - keep.maxY),
+                  NSRect(x: full.minX, y: keep.minY, width: keep.minX - full.minX, height: keep.height),
+                  NSRect(x: keep.maxX, y: keep.minY, width: full.maxX - keep.maxX, height: keep.height)] {
+            let d = r.intersection(dirtyRect)
+            if !d.isEmpty { d.fill(using: .sourceOver) }
+        }
+    }
+
+    override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
+        let before = focusMode ? focusRect() : nil
+        super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
+        if focusMode {
+            if let before { setNeedsDisplay(before.insetBy(dx: -2, dy: -2)) }
+            if let after = focusRect(), after != before { setNeedsDisplay(visibleRect) }
+        }
+        if typewriter, !stillSelecting, NSEvent.pressedMouseButtons == 0 { centerCaret() }
+    }
+
+    func centerCaret() {
+        guard typewriter, let lm = layoutManager, let tc = textContainer, let sv = enclosingScrollView else { return }
+        let sel = selectedRange()
+        guard sel.length == 0 else { return }
+        lm.ensureLayout(forCharacterRange: NSRange(sel.location, 0))
+        let ns = string as NSString
+        let rect: NSRect
+        if sel.location >= ns.length, lm.extraLineFragmentTextContainer != nil {
+            rect = lm.extraLineFragmentRect
+        } else {
+            let g = lm.glyphIndexForCharacter(at: min(sel.location, max(0, ns.length - 1)))
+            rect = lm.lineFragmentRect(forGlyphAt: g, effectiveRange: nil)
+        }
+        let caretY = rect.midY + textContainerOrigin.y
+        let clip = sv.contentView
+        let target = NSPoint(x: clip.bounds.origin.x, y: (caretY - clip.bounds.height / 2).rounded())
+        if abs(target.y - clip.bounds.origin.y) > 1 {
+            clip.scroll(to: target)
+            sv.reflectScrolledClipView(clip)
+        }
     }
 
     // MARK: Links
@@ -153,6 +232,8 @@ final class EditorTextView: NSTextView {
 
     override func didChangeText() {
         super.didChangeText()
+        if focusMode { setNeedsDisplay(visibleRect) }
+        if typewriter { centerCaret() }
         let sel = selectedRange()
         guard sel.length == 0, sel.location >= 2 else { return }
         if (string as NSString).substring(with: NSRange(sel.location - 2, 2)) == "[[" {

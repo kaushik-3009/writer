@@ -380,6 +380,16 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     @objc func toggleSyntax(_ sender: Any?) { editor.livePreview.toggle() }
 
+    @objc func toggleFocusMode(_ sender: Any?) {
+        editor.textView.focusMode.toggle()
+        UserDefaults.standard.set(editor.textView.focusMode, forKey: "focusMode")
+    }
+
+    @objc func toggleTypewriter(_ sender: Any?) {
+        editor.textView.typewriter.toggle()
+        UserDefaults.standard.set(editor.textView.typewriter, forKey: "typewriter")
+    }
+
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
         case #selector(goBack(_:)): return !back.isEmpty
@@ -388,6 +398,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         case #selector(toggleSyntax(_:)):
             item.state = editor.livePreview ? .off : .on
             return editor.url != nil
+        case #selector(toggleFocusMode(_:)):
+            item.state = editor.textView.focusMode ? .on : .off
+            return true
+        case #selector(toggleTypewriter(_:)):
+            item.state = editor.textView.typewriter ? .on : .off
+            return true
         case #selector(toggleBacklinks(_:)):
             item.title = backlinksItem.isCollapsed ? "Show Backlinks" : "Hide Backlinks"
             return true
