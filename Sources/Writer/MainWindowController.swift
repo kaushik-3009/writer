@@ -757,6 +757,39 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         }
     }
 
+    /// File ▸ Publish as Web Page: one standalone page with pictures embedded.
+    @objc func publishWebPage(_ sender: Any?) {
+        guard let url = editor.url else { return }
+        let md = editor.storage.string
+        let fm = FrontMatter.split(md as NSString).flatMap { FrontMatter.parse($0.body) }
+        func field(_ k: String) -> String? {
+            guard case .text(let v)? = fm?.fields.first(where: { $0.key.lowercased() == k })?.value, !v.isEmpty else { return nil }
+            return v
+        }
+        let df = DateFormatter()
+        df.locale = Locale(identifier: "en_US_POSIX")
+        df.dateFormat = "yyyy-MM-dd"
+        let date = field("date").flatMap { df.date(from: String($0.prefix(10))) }
+            ?? (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        let words = md.split { $0.isWhitespace || $0.isNewline }.count
+        currentHTML { [weak self] doc, title in
+            guard let self, let window = self.window else { return }
+            let meta = WebPage.Meta(title: field("title") ?? title, date: date, words: words, accent: WebPage.css(Palette.accent))
+            let page = WebPage.make(from: doc, meta: meta) { self.vault.attachment($0, from: url) }
+            let panel = NSSavePanel()
+            panel.nameFieldStringValue = WebPage.slug(meta.title) + ".html"
+            panel.allowedContentTypes = [.html]
+            panel.message = "One self-contained page: upload it to any static host."
+            panel.beginSheetModal(for: window) { r in
+                guard r == .OK, let u = panel.url else { return }
+                do {
+                    try page.write(to: u, atomically: true, encoding: .utf8)
+                    NSWorkspace.shared.activateFileViewerSelecting([u])
+                } catch { NSSound.beep() }
+            }
+        }
+    }
+
     @objc func copyAsHTML(_ sender: Any?) {
         currentHTML { [weak self] html, _ in self?.copy(html) }
     }
@@ -794,7 +827,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             guard let u = editor.url else { return false }
             item.title = Pins.list(for: vault).contains(u) ? "Unpin Note" : "Pin Note"
             return true
-        case #selector(jumpToHeading(_:)), #selector(printNote(_:)), #selector(exportHTML(_:)), #selector(copyAsHTML(_:)):
+        case #selector(jumpToHeading(_:)), #selector(printNote(_:)), #selector(exportHTML(_:)), #selector(copyAsHTML(_:)), #selector(publishWebPage(_:)):
             return editor.url != nil
         case #selector(toggleFocusMode(_:)):
             item.state = editor.textView.focusMode ? .on : .off

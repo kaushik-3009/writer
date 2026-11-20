@@ -61,6 +61,7 @@ enum MainMenu {
             item("Move Note to Trash…", #selector(MainWindowController.trashCurrent(_:)), "\u{8}", .command),
             .separator(),
             item("Export as HTML…", #selector(MainWindowController.exportHTML(_:)), "e", [.command, .shift]),
+            item("Publish as Web Page…", #selector(MainWindowController.publishWebPage(_:)), "e", [.command, .shift, .option]),
             item("Copy as HTML", #selector(MainWindowController.copyAsHTML(_:)), "c", [.command, .option]),
             item("Print…", #selector(MainWindowController.printNote(_:)), "p"),
             .separator(),
