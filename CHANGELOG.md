@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.3.0
+
+**Editing**
+- Tab / ⇧Tab indent and outdent list items (or every selected line).
+- Typing `*`, `_`, `` ` ``, `~`, `=`, `(`, `[` or `"` with text selected wraps it. Type `*` twice for bold.
+- `(` and `[` close themselves; typing the closer steps over it; Backspace removes an empty pair.
+- Paste a URL over selected text to make a link.
+- Move Line Up / Down (⌥⌘↑ / ⌥⌘↓).
+- Focus Mode (⇧⌘L) and Typewriter Scrolling (⇧⌘T).
+- YAML front matter and footnote references are styled.
+
+**Navigation**
+- Command Palette (⇧⌘P) runs any menu command.
+- Jump to Heading (⇧⌘J).
+- In live preview, click a rendered link to follow it. Click a #tag to search for it.
+- Random Note (⌥⇧⌘R) and Open Recent Vault.
+
+**Output**
+- Print (⌘P, with Save as PDF), Export as HTML (⇧⌘E), Copy as HTML (⌥⌘C).
+
+**Settings** (⌘,)
+- Font (San Francisco, New York, SF Rounded, SF Mono), line spacing, text width, live preview, spelling.
+- Daily notes folder and template (`Templates/Daily.md` with `{{date}}`).
+
+**Fixes**
+- Today's Note is created in `Journal/` as documented, not at the vault root.
+
 ## 0.2.0
 
 - Live preview: Markdown syntax hides except on the line being edited.
