@@ -1,3 +1,4 @@
+import UniformTypeIdentifiers
 import AppKit
 
 private extension NSToolbarItem.Identifier {
@@ -385,6 +386,58 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     @objc func toggleSyntax(_ sender: Any?) { editor.livePreview.toggle() }
 
+    // MARK: Output
+
+    private func currentHTML() -> (html: String, title: String)? {
+        guard let url = editor.url else { return nil }
+        let title = vault.title(url)
+        return (MarkdownHTML.render(editor.storage.string, title: title), title)
+    }
+
+    private static func attributed(_ html: String) -> NSAttributedString? {
+        NSAttributedString(html: Data(html.utf8), options: [.characterEncoding: String.Encoding.utf8.rawValue],
+                           documentAttributes: nil)
+    }
+
+    @objc func printNote(_ sender: Any?) {
+        guard let (html, title) = currentHTML(), let text = Self.attributed(html), let window else { return }
+        let info = NSPrintInfo.shared.copy() as! NSPrintInfo
+        info.horizontalPagination = .fit
+        info.verticalPagination = .automatic
+        info.isVerticallyCentered = false
+        info.topMargin = 54; info.bottomMargin = 54; info.leftMargin = 60; info.rightMargin = 60
+        let width = info.paperSize.width - info.leftMargin - info.rightMargin
+        let tv = NSTextView(frame: NSRect(x: 0, y: 0, width: width, height: 100))
+        tv.textStorage?.setAttributedString(text)
+        tv.sizeToFit()
+        let op = NSPrintOperation(view: tv, printInfo: info)
+        op.jobTitle = title
+        op.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)
+    }
+
+    @objc func exportHTML(_ sender: Any?) {
+        guard let (html, title) = currentHTML(), let window else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = title + ".html"
+        panel.allowedContentTypes = [.html]
+        panel.beginSheetModal(for: window) { r in
+            guard r == .OK, let u = panel.url else { return }
+            do { try html.write(to: u, atomically: true, encoding: .utf8) } catch { NSSound.beep() }
+        }
+    }
+
+    @objc func copyAsHTML(_ sender: Any?) {
+        guard let (html, _) = currentHTML() else { return }
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setString(html, forType: .html)
+        if let a = Self.attributed(html),
+           let rtf = a.rtf(from: NSRange(location: 0, length: a.length), documentAttributes: [:]) {
+            pb.setData(rtf, forType: .rtf)
+        }
+        pb.setString(editor.storage.string, forType: .string)
+    }
+
     @objc func toggleFocusMode(_ sender: Any?) {
         editor.textView.focusMode.toggle()
         UserDefaults.standard.set(editor.textView.focusMode, forKey: "focusMode")
@@ -403,7 +456,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         case #selector(toggleSyntax(_:)):
             item.state = editor.livePreview ? .off : .on
             return editor.url != nil
-        case #selector(jumpToHeading(_:)): return editor.url != nil
+        case #selector(jumpToHeading(_:)), #selector(printNote(_:)), #selector(exportHTML(_:)), #selector(copyAsHTML(_:)):
+            return editor.url != nil
         case #selector(toggleFocusMode(_:)):
             item.state = editor.textView.focusMode ? .on : .off
             return true

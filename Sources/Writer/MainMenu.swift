@@ -45,6 +45,10 @@ enum MainMenu {
             item("Reveal in Finder", #selector(MainWindowController.revealCurrent(_:)), "r", [.command, .option]),
             item("Move Note to Trash…", #selector(MainWindowController.trashCurrent(_:)), "\u{8}", .command),
             .separator(),
+            item("Export as HTML…", #selector(MainWindowController.exportHTML(_:)), "e", [.command, .shift]),
+            item("Copy as HTML", #selector(MainWindowController.copyAsHTML(_:)), "c", [.command, .option]),
+            item("Print…", #selector(MainWindowController.printNote(_:)), "p"),
+            .separator(),
             item("Open Vault…", Selector(("openVaultPanel:")), "o", [.command, .shift]),
             item("Close Window", #selector(NSWindow.performClose(_:)), "w"),
         ])

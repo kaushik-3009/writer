@@ -67,9 +67,9 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 
 | Status | Feature | Notes |
 |---|---|---|
-| ⬜️ | Print / export to PDF | ⌘P |
-| ⬜️ | Copy note as HTML / rich text | |
-| ⬜️ | Export a note to HTML | |
+| ✅ 0.3 | Print / export to PDF | ⌘P, then Save as PDF |
+| ✅ 0.3 | Copy note as HTML / rich text | ⌥⌘C | |
+| ✅ 0.3 | Export a note to HTML | ⇧⌘E | |
 | 💭 | Publish a note as a web page | |
 
 ## App & settings
