@@ -40,3 +40,18 @@ func testMove() {
     let movedDir = try? v.move(inner, into: b)
     check("folder moves", movedDir.map { v.relativePath($0) } ?? "failed", "B/Inner")
 }
+
+func testAttachments() {
+    let fm = FileManager.default
+    let dir = fm.temporaryDirectory.appendingPathComponent("writer-att-\(getpid())")
+    try? fm.createDirectory(at: dir.appendingPathComponent("Notes"), withIntermediateDirectories: true)
+    defer { try? fm.removeItem(at: dir) }
+    let v = Vault(root: dir)
+    let name = v.saveAttachment(Data([1, 2, 3]), named: "Pic", ext: "png")
+    check("attachment saved", name ?? "nil", "Pic.png")
+    check("second attachment numbered", v.saveAttachment(Data([1]), named: "Pic", ext: "png") ?? "nil", "Pic 1.png")
+    v.rescan()
+    let note = dir.appendingPathComponent("Notes/N.md")
+    check("attachment resolves from attachments/", v.attachment("Pic.png|200", from: note)?.lastPathComponent ?? "nil", "Pic.png")
+    check("missing attachment is nil", String(v.attachment("Nope.png", from: note) == nil), "true")
+}

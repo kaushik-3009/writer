@@ -95,7 +95,48 @@ final class Vault {
 
     /// Walks the vault with readdir(): d_type tells files from folders without a stat per entry,
     /// which is several times faster than FileManager's enumerator on large vaults.
+    private var attachmentCache: [String: URL] = [:]
+
+    /// Folder that pasted and dropped files go into.
+    var attachmentsFolder: URL { root.appendingPathComponent("attachments", isDirectory: true) }
+
+    /// Finds an embedded file (`![[name.png]]` or `![](path/name.png)`): next to the note, in
+    /// attachments/, at the root, then in any folder of the vault.
+    func attachment(_ raw: String, from note: URL?) -> URL? {
+        var name = raw.removingPercentEncoding ?? raw
+        if let i = name.firstIndex(where: { $0 == "|" || $0 == "#" }) { name = String(name[..<i]) }
+        name = name.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty, !name.hasPrefix("http://"), !name.hasPrefix("https://") else { return nil }
+        let key = (note?.deletingLastPathComponent().path ?? "") + "|" + name
+        if let u = attachmentCache[key] { return u }
+        let fm = FileManager.default
+        var candidates: [URL] = []
+        if name.hasPrefix("/") { candidates.append(URL(fileURLWithPath: name)) }
+        if let dir = note?.deletingLastPathComponent() { candidates.append(dir.appendingPathComponent(name)) }
+        candidates += [attachmentsFolder.appendingPathComponent(name), root.appendingPathComponent(name)]
+        if !name.contains("/") { candidates += dirs.map { $0.appendingPathComponent(name) } }
+        for c in candidates where fm.fileExists(atPath: c.path) {
+            attachmentCache[key] = c
+            return c
+        }
+        return nil
+    }
+
+    /// Saves pasted or dropped data into attachments/ and returns the file name to link to.
+    func saveAttachment(_ data: Data, named base: String, ext: String) -> String? {
+        try? FileManager.default.createDirectory(at: attachmentsFolder, withIntermediateDirectories: true)
+        let clean = Vault.sanitize(base).isEmpty ? "Attachment" : Vault.sanitize(base)
+        var name = clean + "." + ext
+        var i = 1
+        while FileManager.default.fileExists(atPath: attachmentsFolder.appendingPathComponent(name).path) {
+            name = "\(clean) \(i).\(ext)"; i += 1
+        }
+        guard FileManager.default.createFile(atPath: attachmentsFolder.appendingPathComponent(name).path, contents: data) else { return nil }
+        return name
+    }
+
     func rescan() {
+        attachmentCache = [:]
         var filePaths: [String] = [], dirPaths: [String] = []
         var stack = [root.path]
         while let dir = stack.popLast() {

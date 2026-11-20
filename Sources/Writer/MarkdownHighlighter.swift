@@ -95,6 +95,8 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
     var selection: (() -> NSRange)?
     /// Live preview: hide Markdown syntax away from the cursor. Off = show all syntax, dimmed.
     var livePreview = true
+    /// Resolves an image link's target to a file, for inline images in live preview.
+    var imageURL: ((String) -> URL?)?
 
     private var markers: [Int] = []        // line starts of fence lines, ascending
     private var markerTicks: [Bool] = []   // true for ``` , false for ~~~
@@ -491,6 +493,30 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
             ts.removeAttribute(.writerHidden, range: m.range)
             ts.addAttribute(.writerCodeSpan, value: true, range: NSRange(m.range.location + 1, m.range.length - 2))
             ends(m, 1)
+        }
+        // Inline images (live preview, off the cursor line): the link text is hidden and the
+        // paragraph gets room below it, where the layout manager draws the picture.
+        if livePreview, let resolve = imageURL, sub.contains("![") {
+            var extra: [Int: CGFloat] = [:]   // paragraph start → space to add
+            func image(_ m: NSTextCheckingResult, _ target: String) {
+                guard ns.character(at: m.range.location) == 33, !isActive(m.range),   // "!"
+                      ImageCache.imageExtensions.contains(((target.components(separatedBy: "|")[0]) as NSString).pathExtension.lowercased()),
+                      let u = resolve(target), let size = ImageCache.displaySize(u) else { return }
+                ts.addAttributes([.writerHidden: true, .writerImage: u], range: m.range)
+                ts.removeAttribute(.writerLink, range: m.range)
+                let p = ns.paragraphRange(for: NSRange(m.range.location, 0)).location
+                extra[p, default: 0] += size.height + 14
+            }
+            each(Self.wiki) { m in image(m, ns.substring(with: m.range(at: 1))) }
+            each(Self.mdLink) { m in image(m, ns.substring(with: m.range(at: 2))) }
+            for (p, add) in extra {
+                let para = NSIntersectionRange(ns.paragraphRange(for: NSRange(p, 0)), r)
+                guard para.length > 0 else { continue }
+                let style = ((ts.attribute(.paragraphStyle, at: para.location, effectiveRange: nil) as? NSParagraphStyle)
+                             ?? NSParagraphStyle.default).mutableCopy() as! NSMutableParagraphStyle
+                style.paragraphSpacing += add
+                ts.addAttribute(.paragraphStyle, value: style, range: para)
+            }
         }
         for (i, f) in fences.enumerated() {
             let overlap = NSIntersectionRange(f, r)

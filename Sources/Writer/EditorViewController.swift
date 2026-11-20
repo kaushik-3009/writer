@@ -11,6 +11,8 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     private var statusFade: DispatchWorkItem?
 
     private(set) var url: URL?
+    /// The vault the open note belongs to (for images and attachments).
+    weak var vault: Vault?
     private(set) var dirty = false
     private(set) var wordCount = 0
     private var savedText = ""
@@ -111,6 +113,13 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         textView = tv
         scrollView = sv
         tv.isLivePreview = { [weak self] in self?.highlighter.livePreview ?? false }
+        highlighter.imageURL = { [weak self] target in
+            guard let self, let vault = self.vault else { return nil }
+            return vault.attachment(target, from: self.url)
+        }
+        tv.saveAttachment = { [weak self] data, base, ext in
+            self?.vault?.saveAttachment(data, named: base, ext: ext)
+        }
         tv.focusMode = UserDefaults.standard.bool(forKey: "focusMode")
         NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged),
                                                name: .writerSettingsChanged, object: nil)

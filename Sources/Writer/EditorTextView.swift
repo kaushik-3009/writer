@@ -401,10 +401,55 @@ final class EditorTextView: NSTextView {
         super.deleteBackward(sender)
     }
 
+    /// Saves pasted or dropped file data into the vault; returns the name to link to.
+    var saveAttachment: ((Data, String, String) -> String?)?
+    /// Where Paste reads from (tests use a private pasteboard).
+    var pasteboard: NSPasteboard = .general
+
+    private static func imageData(from pb: NSPasteboard) -> Data? {
+        if let png = pb.data(forType: .png) { return png }
+        if let tiff = pb.data(forType: .tiff), let rep = NSBitmapImageRep(data: tiff) {
+            return rep.representation(using: .png, properties: [:])
+        }
+        return nil
+    }
+
+    /// Copies files into attachments/ and inserts embeds (images) or links (other files).
+    private func insertAttachments(_ urls: [URL], at range: NSRange) -> Bool {
+        guard let save = saveAttachment else { return false }
+        var parts: [String] = []
+        for u in urls {
+            guard let data = try? Data(contentsOf: u) else { continue }
+            let ext = u.pathExtension.lowercased()
+            guard let name = save(data, u.deletingPathExtension().lastPathComponent, ext) else { continue }
+            parts.append(ImageCache.imageExtensions.contains(ext) ? "![[\(name)]]" : "[[\(name)]]")
+        }
+        guard !parts.isEmpty else { return false }
+        replace(range, with: parts.joined(separator: "\n"))
+        return true
+    }
+
+    private func pastedImageName() -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyyMMdd-HHmmss"
+        return "Pasted image " + f.string(from: Date())
+    }
+
     /// Pasting a URL over selected text turns the selection into a Markdown link.
+    /// Pasting an image or copied image files saves them into attachments/ and embeds them.
     override func paste(_ sender: Any?) {
+        let pb = pasteboard
+        if let files = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
+           !files.isEmpty, files.allSatisfy({ ImageCache.imageExtensions.contains($0.pathExtension.lowercased()) }),
+           insertAttachments(files, at: selectedRange()) { return }
+        if pb.string(forType: .string) == nil, let data = Self.imageData(from: pb),
+           let name = saveAttachment?(data, pastedImageName(), "png") {
+            replace(selectedRange(), with: "![[\(name)]]")
+            return
+        }
         let r = selectedRange()
-        if r.length > 0, let raw = NSPasteboard.general.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines),
+        if r.length > 0, let raw = pb.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines),
            !raw.contains(" "), !raw.contains("\n"), let u = URL(string: raw), let scheme = u.scheme?.lowercased(),
            ["http", "https", "mailto"].contains(scheme) {
             let label = (string as NSString).substring(with: r)
@@ -413,7 +458,21 @@ final class EditorTextView: NSTextView {
                 return
             }
         }
-        super.paste(sender)
+        if pb === NSPasteboard.general { super.paste(sender) } else { _ = readSelection(from: pb) }
+    }
+
+    // MARK: Dropping files
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let pb = sender.draggingPasteboard
+        if (sender.draggingSource as AnyObject?) !== self,
+           let files = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
+           !files.isEmpty {
+            let at = characterIndexForInsertion(at: convert(sender.draggingLocation, from: nil))
+            window?.makeFirstResponder(self)
+            if insertAttachments(files, at: NSRange(location: at, length: 0)) { return true }
+        }
+        return super.performDragOperation(sender)
     }
 
     // MARK: Moving lines

@@ -95,17 +95,30 @@ do {
 // MARK: Paste URL over selection
 
 do {
-    let pb = NSPasteboard.general
-    let saved = pb.string(forType: .string)
+    let pb = NSPasteboard(name: .init("writer-tests-\(getpid())"))
     pb.clearContents(); pb.setString("https://example.com/a", forType: .string)
     let tv = editor("read «this» now")
+    tv.pasteboard = pb
     tv.paste(nil)
     check("paste URL over selection links it", show(tv), "read [this](https://example.com/a)| now")
     pb.clearContents(); pb.setString("plain words", forType: .string)
     let p2 = editor("read «this» now")
+    p2.pasteboard = pb
     p2.paste(nil)
     check("paste text replaces normally", show(p2), "read plain words| now")
-    pb.clearContents(); if let saved { pb.setString(saved, forType: .string) }
+
+    // Pasting an image saves it and embeds it.
+    var saved: (Int, String, String)?
+    let img = NSImage(size: NSSize(width: 4, height: 4))
+    img.lockFocus(); NSColor.red.setFill(); NSRect(x: 0, y: 0, width: 4, height: 4).fill(); img.unlockFocus()
+    pb.clearContents(); pb.setData(img.tiffRepresentation!, forType: .tiff)
+    let p3 = editor("see |")
+    p3.pasteboard = pb
+    p3.saveAttachment = { data, base, ext in saved = (data.count, base, ext); return "shot.png" }
+    p3.paste(nil)
+    check("paste image embeds it", show(p3), "see ![[shot.png]]|")
+    check("pasted image saved as png", saved?.2 ?? "none", "png")
+    pb.releaseGlobally()
 }
 
 // MARK: Move lines
@@ -145,6 +158,7 @@ testDaily()
 testHighlighterBits()
 testBacklinks()
 testMove()
+testAttachments()
 
 print(failures == 0 ? "✓ \(count) checks passed" : "\(failures) of \(count) checks failed")
 exit(failures == 0 ? 0 : 1)

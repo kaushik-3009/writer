@@ -32,6 +32,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     init(vault: Vault) {
         self.vault = vault
         editor = EditorViewController(fontSize: Self.fontSize)
+        editor.vault = vault
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 720),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                          backing: .buffered, defer: false)

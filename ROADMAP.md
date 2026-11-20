@@ -30,8 +30,8 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.4 | Table styling | Monospaced, quiet pipes; tables export to HTML |
 | ⬜️ | Smart typography option | Curly quotes and dashes, off by default |
 | ✅ 0.3 | Spell check toggle | In Settings | |
-| 💭 | Inline images | Render `![[image.png]]` and `![](path)` in the editor |
-| 💭 | Paste / drop images | Save into `attachments/` and insert a link |
+| ✅ 0.4 | Inline images | `![[image.png]]` and `![](path)` render below the line in live preview |
+| ✅ 0.4 | Paste / drop images and files | Saved into `attachments/`, embedded or linked |
 | 💭 | Heading folding | |
 | 💭 | Math (`$…$`) rendering | |
 | 💭 | Vim keybindings | |

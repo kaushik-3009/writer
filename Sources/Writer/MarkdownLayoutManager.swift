@@ -19,7 +19,8 @@ extension NSAttributedString.Key {
     static let writerMark = NSAttributedString.Key("WriterMark")
 
     static let writerKeys: [NSAttributedString.Key] = [.writerHidden, .writerCheckbox, .writerBullet, .writerRule,
-                                                       .writerQuote, .writerCodeBlock, .writerCodeSpan, .writerMark, .writerLink]
+                                                       .writerQuote, .writerCodeBlock, .writerCodeSpan, .writerMark, .writerLink,
+                                                       .writerImage]
 }
 
 /// TextKit 1 layout manager for live preview: hides syntax characters as zero-width glyphs,
@@ -175,6 +176,32 @@ final class MarkdownLayoutManager: NSLayoutManager, NSLayoutManagerDelegate {
             let dot = NSRect(x: box.midX + origin.x - d / 2, y: cy - d / 2, width: d, height: d)
             NSColor.secondaryLabelColor.setFill()
             NSBezierPath(ovalIn: dot).fill()
+        }
+
+        // Inline images, stacked below the paragraph that links them (space reserved by the highlighter).
+        if let ts = textStorage {
+            let ns = ts.mutableString
+            var drawn = Set<Int>()
+            each(.writerImage, in: chars) { _, r in
+                let para = ns.paragraphRange(for: NSRange(location: r.location, length: 0))
+                guard drawn.insert(para.location).inserted else { return }
+                let last = max(para.location, NSMaxRange(para) - 1)
+                let g = glyphIndexForCharacter(at: last)
+                let frag = lineFragmentRect(forGlyphAt: g, effectiveRange: nil)
+                let used = lineFragmentUsedRect(forGlyphAt: g, effectiveRange: nil)
+                var y = used.maxY + 6 + origin.y
+                ts.enumerateAttribute(.writerImage, in: para) { v, _, _ in
+                    guard let url = v as? URL, let size = ImageCache.displaySize(url) else { return }
+                    let rect = NSRect(x: frag.minX + tc.lineFragmentPadding + origin.x, y: y, width: size.width, height: size.height)
+                    if let img = ImageCache.thumbnail(url, size: size) {
+                        NSGraphicsContext.saveGraphicsState()
+                        NSBezierPath(roundedRect: rect, xRadius: 6, yRadius: 6).addClip()
+                        img.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+                        NSGraphicsContext.restoreGraphicsState()
+                    }
+                    y += size.height + 14
+                }
+            }
         }
 
         each(.writerRule, in: chars) { _, r in
