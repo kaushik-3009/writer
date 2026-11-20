@@ -64,7 +64,9 @@ Notes are plain Markdown files in a folder you choose. Sync them with iCloud, Dr
 | **Real checkboxes** | `- [ ]` tasks become clickable checkboxes. Toggle one with a click or **⌘↩**. |
 | **Wiki links** | Type `[[` to link notes, with autocomplete. Click a rendered link to follow it. Links to notes that don't exist yet create them. |
 | **Tabs** | Keep several notes open: **⌘T** new tab, **⌘W** close, **⌃Tab** to switch, **⌘-click** in the sidebar for a new tab. Tabs come back at launch. |
-| **Side panel** | Backlinks (**⇧⌘B**), an outline of the note (**⌥⌘O**) and the graph (**⇧⌘G**) live in one panel on the right. Backlinks include *unlinked mentions* of the note's title. |
+| **Side panel** | Properties (**⌥⌘I**), backlinks (**⇧⌘B**), an outline of the note (**⌥⌘O**) and the graph (**⇧⌘G**) live in one panel on the right. Backlinks include *unlinked mentions* of the note's title. |
+| **Properties** | A note's front matter shown as fields: edit tags, aliases, dates and anything else, add or remove properties, and undo like any edit. YAML Writer can't safely rewrite is shown read-only. |
+| **Templates** | **⌥⌘N** creates a note from any file in `Templates/`, filling in `{{title}}`, `{{date}}`, `{{time}}`, `{{longdate}}` and `{{date:YYYY-MM-DD}}`-style formats. |
 | **Math & diagrams** | `$inline$` and `$$block$$` LaTeX, and ` ```mermaid ` fences, render in place. Click one to edit its source. They carry over to HTML and PDF export. |
 | **HTML** | Inline tags like `<kbd>` and blocks like `<details>` pass through to export; in the editor they're shown quietly. |
 | **Multiple vaults** | **⇧⌘O** opens another vault in its own window. **⌃1**–**⌃9** switch between them, and they all reopen at launch. |
@@ -79,7 +81,7 @@ Notes are plain Markdown files in a folder you choose. Sync them with iCloud, Dr
 | **Focus & typewriter** | **⇧⌘L** dims everything but the paragraph you're writing. **⇧⌘T** keeps your line centred. |
 | **Smart editing** | Lists continue, Tab indents them, brackets close themselves, a selection wraps in `*` `_` `` ` `` `==`, and a URL pasted over text becomes a link. Move lines with **⌥⌘↑/↓**. |
 | **Print & export** | Print or save as PDF (**⌘P**), export HTML (**⇧⌘E**), or copy as rich text (**⌥⌘C**). |
-| **Make it yours** | Settings (**⌘,**): San Francisco, New York, SF Rounded or SF Mono; line spacing; text width; optional smart quotes. Follows light and dark mode. |
+| **Make it yours** | Settings (**⌘,**): four themes (Graphite, Midnight, Paper, Ink), any accent colour, light, dark or follow the system, and an optional translucent sidebar. San Francisco, New York, SF Rounded or SF Mono; line spacing; text width; optional smart quotes. |
 | **Organise** | Drag notes and folders around the sidebar, sort by name or date, rename with automatic link updates. |
 | **Huge notes** | Multi-megabyte files open in milliseconds and are styled in the background, visible text first. |
 
@@ -125,7 +127,8 @@ Other build modes:
 | Settings | **⌘,** | | Random note | **⌥⇧⌘R** |
 | Graph | **⇧⌘G** | | Pin note | **⌥⌘P** |
 | Quick capture (any app) | **⌃⌥N** | | Switch vault window | **⌃1**–**⌃9** |
-| Open vault in new window | **⇧⌘O** | | | |
+| Open vault in new window | **⇧⌘O** | | Properties | **⌥⌘I** |
+| New note from template | **⌥⌘N** | | | |
 
 ## Performance
 
@@ -145,7 +148,7 @@ Measured on an Apple Silicon MacBook with a 10,000-note test vault:
 
 ## How it works
 
-Writer is about 6,400 lines of Swift. The only third-party code is MathJax and Mermaid (bundled JavaScript, used to draw formulas and diagrams).
+Writer is about 7,100 lines of Swift. The only third-party code is MathJax and Mermaid (bundled JavaScript, used to draw formulas and diagrams).
 
 - **Editor:** TextKit 1 with a custom `NSLayoutManager`. Syntax characters are never removed from the text. In live preview they are laid out at zero width, and the layout manager draws checkboxes, bullets, rules, quote bars and code backgrounds itself, so the file on disk is always plain Markdown.
 - **Highlighting:** restyling is incremental, one paragraph at a time. Code fences are tracked across edits instead of rescanned. Very large documents are styled in slices, with the visible text first.
@@ -163,6 +166,9 @@ Sources/Writer/
 ├── QuickSwitcher.swift          ⌘O, vault search, outline, command palette
 ├── Chrome.swift                 tab strip and status bar
 ├── Inspector.swift              side panel: backlinks, outline, graph
+├── Properties.swift             front matter model and the Properties pane
+├── Templates.swift              note templates and fill-ins
+├── Appearance.swift             themes, accent colour, translucency
 ├── BacklinksViewController.swift linked and unlinked mentions
 ├── MarkdownHTML.swift           Markdown → HTML for print and export
 ├── Images.swift                 inline image thumbnails

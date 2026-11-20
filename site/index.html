@@ -6,7 +6,7 @@
 <title>Writer — a tiny, native Markdown notebook for Mac</title>
 <meta name="description" content="Writer is a native macOS Markdown notebook: live preview, tabs, backlinks, an outline and a link graph, LaTeX math and Mermaid diagrams, in a download under 3 MB. Your notes stay plain files in a folder you own.">
 <meta property="og:title" content="Writer — a tiny, native Markdown notebook for Mac">
-<meta property="og:description" content="Live preview, tabs, backlinks, graph, math and diagrams. Opens in about 0.3 seconds. Your notes are just files.">
+<meta property="og:description" content="Live preview, tabs, properties, templates, backlinks, graph, math and diagrams. Opens in about 0.3 seconds. Your notes are just files.">
 <meta property="og:image" content="/img/hero-dark.jpg">
 <meta name="theme-color" content="#0f1013" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
@@ -241,7 +241,7 @@ footer a { color: var(--muted); text-decoration: none; }
 
 <nav>
   <div class="wrap">
-    <a class="brand" href="#"><img src="/icon.png" alt="">Writer <span class="v">0.7</span></a>
+    <a class="brand" href="#"><img src="/icon.png" alt="">Writer <span class="v">0.8</span></a>
     <div class="links">
       <a class="hide-sm" href="#workspace">Workspace</a>
       <a class="hide-sm" href="#math">Math &amp; diagrams</a>
@@ -255,7 +255,7 @@ footer a { color: var(--muted); text-decoration: none; }
 <header class="hero">
   <div class="wrap">
     <div class="hero-text">
-      <a class="pill" href="#workspace"><b>0.7</b>Tabs, a side panel and a new look</a>
+      <a class="pill" href="#features"><b>0.8</b>Properties, templates and themes</a>
       <h1>Write in plain text. <span class="dim">Read a page.</span></h1>
       <p class="lede">A native Markdown notebook for the Mac. It opens in a blink, stays out of your way, and keeps every note as a file you own.</p>
       <div class="cta">
@@ -295,10 +295,11 @@ footer a { color: var(--muted); text-decoration: none; }
   <section id="workspace" class="reveal">
     <div class="split flip">
       <div>
-        <div class="kicker">New in 0.7</div>
+        <div class="kicker">The side panel</div>
         <h2>Everything about a note, beside it.</h2>
-        <p class="sub">The side panel holds three views of the note you're writing. Switch with a click, or jump straight to one from the keyboard. Nothing opens in a separate window.</p>
+        <p class="sub">The side panel holds four views of the note you're writing. Switch with a click, or jump straight to one from the keyboard. Nothing opens in a separate window.</p>
         <ul class="checks">
+          <li><b>Properties</b> <kbd>⌥⌘I</kbd>: the note's front matter as fields you can edit, add and remove</li>
           <li><b>Backlinks</b> <kbd>⇧⌘B</kbd>: every note that links here, plus mentions you haven't linked yet</li>
           <li><b>Outline</b> <kbd>⌥⌘O</kbd>: the headings of this note, following your cursor</li>
           <li><b>Graph</b> <kbd>⇧⌘G</kbd>: this note's neighbourhood, or your whole vault</li>
@@ -430,6 +431,21 @@ graph LR
         <h4>Print &amp; export</h4>
         <p>PDF, HTML or rich text, with your formulas and diagrams included.</p>
       </div>
+      <div class="cell">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+        <h4>Properties</h4>
+        <p>Front matter as tidy fields in the side panel. Edit tags, aliases and dates without touching YAML.</p>
+      </div>
+      <div class="cell">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></svg>
+        <h4>Templates</h4>
+        <p><kbd>⌥⌘N</kbd> starts a note from any template, with the title, date and time filled in.</p>
+      </div>
+      <div class="cell">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18" fill="currentColor" stroke="none" opacity=".25"/></svg>
+        <h4>Themes</h4>
+        <p>Graphite, Midnight, Paper or Ink, any accent colour, and an optional translucent sidebar.</p>
+      </div>
     </div>
   </section>
 
@@ -495,6 +511,8 @@ graph LR
       <div><span>Bold / Italic</span><span><kbd>⌘B</kbd> <kbd>⌘I</kbd></span></div>
       <div><span>Graph</span><kbd>⇧⌘G</kbd></div>
       <div><span>Insert link</span><kbd>⌘K</kbd></div>
+      <div><span>Properties</span><kbd>⌥⌘I</kbd></div>
+      <div><span>New note from template</span><kbd>⌥⌘N</kbd></div>
       <div><span>Switch vault window</span><kbd>⌃1</kbd></div>
     </div>
   </section>

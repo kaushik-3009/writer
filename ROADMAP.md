@@ -60,6 +60,8 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.4 | Drag and drop notes between folders | |
 | ✅ 0.4 | Sidebar sort options | Name, modified date (right-click the sidebar) |
 | ✅ 0.3 | Daily note template | `Templates/Daily.md` with `{{date}}`, `{{longdate}}`; folder configurable |
+| ✅ 0.8 | Note templates | ⌥⌘N, with `{{title}}`, `{{date}}`, `{{time}}`, `{{date:FORMAT}}` |
+| ✅ 0.8 | Properties pane | Front matter as editable fields in the side panel |
 | ✅ 0.3 | Random note | ⌥⇧⌘R | |
 | ✅ 0.6 | Multiple windows | One window per vault, reopened at launch, ⌃1–⌃9 to switch |
 | ✅ 0.7 | Tabs within a vault window | ⌘T, ⌘W, ⌃Tab; remembered per vault |
@@ -86,6 +88,7 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.2 | Fading word count | Replaced by the status bar in 0.7 |
 | ✅ 0.7 | Status bar | Path, words, reading time, vault |
 | ✅ 0.7 | Graphite theme | Opaque sidebar and panels, compact toolbar, icons and counts |
+| ✅ 0.8 | Themes and accent colour | Graphite, Midnight, Paper, Ink; any accent; light/dark override; translucent sidebar |
 | ✅ 0.2 | App icon | |
 | ✅ 0.3 | Settings window | ⌘, — font (SF, New York, Rounded, Mono), line spacing, text width, live preview, spelling |
 | ✅ 0.3 | Open recent vaults | File ▸ Open Recent Vault |

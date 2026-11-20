@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+- **Properties**: a new side-panel pane (⌥⌘I) shows a note's front matter as fields. Edit values, add and remove properties; tags, aliases and cssclasses are lists. Changes are written back to the note as one undoable edit. Front matter Writer can't safely rewrite is shown read-only.
+- **Templates**: File ▸ New Note from Template (⌥⌘N) creates a note from any file in `Templates/`. Fill-ins: `{{title}}`, `{{date}}`, `{{time}}`, `{{longdate}}`, and `{{date:FORMAT}}` / `{{time:FORMAT}}` with Obsidian-style formats like `YYYY-MM-DD`. Daily notes use the same fill-ins. With no templates yet, Writer offers to create a sample.
+- **Appearance settings**: four themes (Graphite, Midnight, Paper, Ink), an accent colour (or the system's), light, dark or follow the system, and an optional translucent sidebar and panels. Everything applies instantly.
+- **Roomier side panel**: larger icon tabs in a segmented switcher, with the pane's name as a header.
+
 ## 0.7.0
 
 - **Tabs**: keep several notes open in one window. ⌘T opens a new tab, ⌘W closes one, ⌃Tab or ⇧⌘] / ⇧⌘[ switch, and ⌘-click in the sidebar opens a note in a new tab. Tabs are remembered per vault and follow renames, moves and deletions. Close Window is now ⇧⌘W.
