@@ -20,3 +20,23 @@ func testBacklinks() {
           r.filter { !$0.linked }.map { $0.url.lastPathComponent }.joined(separator: ","), "Mentions.md")
     check("unlinked counts only whole words", String(r.filter { !$0.linked }.count), "1")
 }
+
+func testMove() {
+    let fm = FileManager.default
+    let dir = fm.temporaryDirectory.appendingPathComponent("writer-mv-\(getpid())")
+    try? fm.createDirectory(at: dir.appendingPathComponent("A/Inner"), withIntermediateDirectories: true)
+    try? fm.createDirectory(at: dir.appendingPathComponent("B"), withIntermediateDirectories: true)
+    defer { try? fm.removeItem(at: dir) }
+    try? "x".write(to: dir.appendingPathComponent("Note.md"), atomically: true, encoding: .utf8)
+    try? "y".write(to: dir.appendingPathComponent("B/Note.md"), atomically: true, encoding: .utf8)
+    let v = Vault(root: dir)
+    let note = v.files.first { v.relativePath($0) == "Note.md" }!
+    let b = v.dirs.first { v.relativePath($0) == "B" }!
+    let moved = try? v.move(note, into: b)
+    check("move renames on collision", moved.map { v.relativePath($0) } ?? "failed", "B/Note 1.md")
+    let a = v.dirs.first { v.relativePath($0) == "A" }!
+    let inner = v.dirs.first { v.relativePath($0) == "A/Inner" }!
+    check("folder can't move into itself", String((try? v.move(a, into: inner)) == nil), "true")
+    let movedDir = try? v.move(inner, into: b)
+    check("folder moves", movedDir.map { v.relativePath($0) } ?? "failed", "B/Inner")
+}

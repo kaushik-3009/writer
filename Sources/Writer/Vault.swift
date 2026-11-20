@@ -255,6 +255,25 @@ final class Vault {
         return dest
     }
 
+    /// Moves a note or folder into `folder`, keeping its name (adding a number if it's taken).
+    func move(_ url: URL, into folder: URL) throws -> URL {
+        let isDir = url.hasDirectoryPath
+        guard folder.path != url.deletingLastPathComponent().path else { return url }
+        guard !(isDir && (folder.path == url.path || folder.path.hasPrefix(url.path + "/"))) else {
+            throw CocoaError(.fileWriteNoPermission)   // a folder can't go inside itself
+        }
+        let base = isDir ? url.lastPathComponent : url.deletingPathExtension().lastPathComponent
+        let ext = isDir ? "" : "." + url.pathExtension
+        var dest = folder.appendingPathComponent(base + ext, isDirectory: isDir)
+        var i = 1
+        while FileManager.default.fileExists(atPath: dest.path) {
+            dest = folder.appendingPathComponent("\(base) \(i)" + ext, isDirectory: isDir); i += 1
+        }
+        try FileManager.default.moveItem(at: url, to: dest)
+        rescan()
+        return isDir ? dest : fileURL(dest.path)
+    }
+
     /// Rewrites `[[old]]`, `[[old|alias]]`, `[[old#heading]]` to point at `new`. Returns files changed.
     @discardableResult
     func updateLinks(from old: String, to new: String) -> Int {

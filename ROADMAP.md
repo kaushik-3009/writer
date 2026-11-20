@@ -55,8 +55,8 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.1 | Recent notes first in Quick Open | |
 | ✅ 0.3 | Command palette | ⇧⌘P: every menu command, searchable |
 | ✅ 0.4 | Unlinked mentions in backlinks | Notes that mention the title without linking it |
-| ⬜️ | Drag and drop notes between folders | |
-| ⬜️ | Sidebar sort options | Name, modified date |
+| ✅ 0.4 | Drag and drop notes between folders | |
+| ✅ 0.4 | Sidebar sort options | Name, modified date (right-click the sidebar) |
 | ✅ 0.3 | Daily note template | `Templates/Daily.md` with `{{date}}`, `{{longdate}}`; folder configurable |
 | ✅ 0.3 | Random note | ⌥⇧⌘R | |
 | 💭 | Tabs / multiple windows | |

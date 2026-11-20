@@ -31,6 +31,9 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         let menu = NSMenu()
         menu.delegate = self
         outline.menu = menu
+        outline.registerForDraggedTypes([.fileURL])
+        outline.setDraggingSourceOperationMask(.move, forLocal: true)
+        outline.draggingDestinationFeedbackStyle = .sourceList
 
         let scroll = NSScrollView()
         scroll.documentView = outline
@@ -64,12 +67,72 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         suppressSelection = false
     }
 
+    /// Sidebar order: by name, or most recently modified first (folders always by name, on top).
+    static var sortByDate: Bool {
+        get { UserDefaults.standard.bool(forKey: "sidebarSortByDate") }
+        set { UserDefaults.standard.set(newValue, forKey: "sidebarSortByDate") }
+    }
+
     private func sortTree(_ n: FileNode) {
+        var mtimes: [String: TimeInterval] = [:]
+        if Self.sortByDate {
+            for c in n.children where !c.isDir {
+                var st = stat()
+                if stat(c.url.path, &st) == 0 { mtimes[c.url.path] = TimeInterval(st.st_mtimespec.tv_sec) }
+            }
+        }
         n.children.sort {
             if $0.isDir != $1.isDir { return $0.isDir }
+            if !$0.isDir, Self.sortByDate {
+                let a = mtimes[$0.url.path] ?? 0, b = mtimes[$1.url.path] ?? 0
+                if a != b { return a > b }
+            }
             return $0.name.localizedStandardCompare($1.name) == .orderedAscending
         }
         n.children.forEach { if $0.isDir { sortTree($0) } }
+    }
+
+    @objc func sortByName(_ sender: Any?) { Self.sortByDate = false; reload() }
+    @objc func sortByModified(_ sender: Any?) { Self.sortByDate = true; reload() }
+
+    // MARK: Drag and drop
+
+    func outlineView(_ ov: NSOutlineView, pasteboardWriterForItem item: Any) -> NSPasteboardWriting? {
+        (item as? FileNode)?.url as NSURL?
+    }
+
+    private func dragged(_ info: NSDraggingInfo) -> [URL] {
+        (info.draggingPasteboard.readObjects(forClasses: [NSURL.self]) as? [URL]) ?? []
+    }
+
+    func outlineView(_ ov: NSOutlineView, validateDrop info: NSDraggingInfo, proposedItem item: Any?,
+                     proposedChildIndex index: Int) -> NSDragOperation {
+        guard let v = controller?.vault, (info.draggingSource as? NSOutlineView) === outline else { return [] }
+        var target = (item as? FileNode) ?? root
+        if !target.isDir {   // dropping onto a note means its folder
+            target = (outline.parent(forItem: target) as? FileNode) ?? root
+        }
+        // Always drop "on" the folder: the tree is sorted, positions within it mean nothing.
+        ov.setDropItem(target === root ? nil : target, dropChildIndex: NSOutlineViewDropOnItemIndex)
+        return dropOK(info, target, v)
+    }
+
+    private func dropOK(_ info: NSDraggingInfo, _ target: FileNode, _ v: Vault) -> NSDragOperation {
+        let folder = target === root ? v.root : target.url
+        for u in dragged(info) {
+            if u.deletingLastPathComponent().standardizedFileURL.path == folder.standardizedFileURL.path { return [] }
+            if u.hasDirectoryPath, folder.path == u.path || folder.path.hasPrefix(u.path + "/") { return [] }
+        }
+        return .move
+    }
+
+    func outlineView(_ ov: NSOutlineView, acceptDrop info: NSDraggingInfo, item: Any?, childIndex index: Int) -> Bool {
+        guard let c = controller else { return false }
+        let folder = (item as? FileNode)?.url ?? c.vault.root
+        let urls = dragged(info)
+        guard !urls.isEmpty else { return false }
+        for u in urls { c.move(u, into: folder) }
+        return true
     }
 
     private func expandedPaths(_ n: FileNode) -> Set<String> {
@@ -190,6 +253,13 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         }
         add("New Note", #selector(ctxNewNote))
         add("New Folder", #selector(ctxNewFolder))
+        menu.addItem(.separator())
+        let byName = menu.addItem(withTitle: "Sort by Name", action: #selector(sortByName(_:)), keyEquivalent: "")
+        byName.target = self
+        byName.state = Self.sortByDate ? .off : .on
+        let byDate = menu.addItem(withTitle: "Sort by Date Modified", action: #selector(sortByModified(_:)), keyEquivalent: "")
+        byDate.target = self
+        byDate.state = Self.sortByDate ? .on : .off
         guard contextNode != nil else { return }
         menu.addItem(.separator())
         add("Rename…", #selector(ctxRename))

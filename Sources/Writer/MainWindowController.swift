@@ -288,24 +288,40 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
                 if !isDir, self.vault.title(dest) != current {
                     self.vault.updateLinks(from: current, to: self.vault.title(dest))
                 }
-                if let cur = self.editor.url, cur.path == url.path || cur.path.hasPrefix(url.path + "/") {
-                    self.editor.retarget(self.vault.fileURL(dest.path + cur.path.dropFirst(url.path.count)))
-                }
-                let fix: (URL) -> URL = { u in
-                    u.path == url.path || u.path.hasPrefix(url.path + "/")
-                        ? self.vault.fileURL(dest.path + u.path.dropFirst(url.path.count)) : u
-                }
-                self.recent = self.recent.map(fix)
-                self.back = self.back.map(fix)
-                self.forward = self.forward.map(fix)
-                self.sidebar.reload()
-                self.editor.reloadFromDiskIfNeeded()
-                self.updateTitle()
-                if let u = self.editor.url { UserDefaults.standard.set(u.path, forKey: self.lastNoteKey) }
+                self.didMove(url, to: dest)
             } catch {
                 self.presentError(error)
             }
         }
+    }
+
+    /// Moves a note or folder into another folder (sidebar drag and drop).
+    func move(_ url: URL, into folder: URL) {
+        editor.saveNow()
+        do {
+            let dest = try vault.move(url, into: folder)
+            didMove(url, to: dest)
+        } catch {
+            presentError(error)
+        }
+    }
+
+    /// After a rename or move: follow the open note, fix history, refresh the sidebar.
+    private func didMove(_ url: URL, to dest: URL) {
+        if let cur = editor.url, cur.path == url.path || cur.path.hasPrefix(url.path + "/") {
+            editor.retarget(vault.fileURL(dest.path + cur.path.dropFirst(url.path.count)))
+        }
+        let fix: (URL) -> URL = { [vault] u in
+            u.path == url.path || u.path.hasPrefix(url.path + "/")
+                ? vault.fileURL(dest.path + u.path.dropFirst(url.path.count)) : u
+        }
+        recent = recent.map(fix)
+        back = back.map(fix)
+        forward = forward.map(fix)
+        sidebar.reload()
+        editor.reloadFromDiskIfNeeded()
+        updateTitle()
+        if let u = editor.url { UserDefaults.standard.set(u.path, forKey: lastNoteKey) }
     }
 
     func confirmTrash(_ url: URL) {
