@@ -64,8 +64,7 @@ final class TabStrip: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        Palette.chrome.setFill()
-        bounds.fill()
+        if !Palette.translucent { Palette.chrome.setFill(); bounds.fill() }
         Palette.border.setFill()
         NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).fill()
     }
@@ -132,7 +131,7 @@ private final class TabItem: NSView {
         if isActive {
             Palette.editor.setFill()
             bounds.fill()   // also covers the strip's bottom hairline, so the tab joins the editor
-            NSColor.controlAccentColor.setFill()
+            Palette.accent.setFill()
             NSRect(x: 0, y: 0, width: bounds.width, height: 2).fill()
         } else if hovering {
             Palette.selection.setFill()
@@ -186,8 +185,7 @@ final class StatusBar: NSView {
     override var isFlipped: Bool { true }
     override var wantsUpdateLayer: Bool { false }
     override func draw(_ dirtyRect: NSRect) {
-        Palette.chrome.setFill()
-        bounds.fill()
+        if !Palette.translucent { Palette.chrome.setFill(); bounds.fill() }
         Palette.border.setFill()
         NSRect(x: 0, y: 0, width: bounds.width, height: 1).fill()
     }

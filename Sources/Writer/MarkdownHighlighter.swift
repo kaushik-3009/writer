@@ -32,8 +32,8 @@ final class Theme {
         app.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(white: 1, alpha: 0.22) : NSColor(white: 0, alpha: 0.18)
     }
     static let syntax = NSColor.tertiaryLabelColor
-    static let accent = NSColor.controlAccentColor
-    static let link = NSColor.linkColor
+    static let accent = Palette.accent
+    static let link = Palette.link
 
     init(size: CGFloat) {
         self.size = size

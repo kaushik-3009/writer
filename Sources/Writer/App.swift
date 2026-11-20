@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var terminating = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Palette.applyMode()
         NSApp.mainMenu = MainMenu.build()
         VaultWindowsMenu.shared.titles = { [weak self] in self?.openVaultTitles ?? [] }
         VaultWindowsMenu.shared.key = { [weak self] in self?.keyVaultIndex }

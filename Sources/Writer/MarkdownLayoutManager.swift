@@ -248,7 +248,7 @@ final class MarkdownLayoutManager: NSLayoutManager, NSLayoutManagerDelegate {
     static func drawCheckbox(in rect: NSRect, checked: Bool) {
         let path = NSBezierPath(roundedRect: rect.insetBy(dx: 0.75, dy: 0.75), xRadius: 4, yRadius: 4)
         if checked {
-            NSColor.controlAccentColor.setFill()
+            Palette.accent.setFill()
             path.fill()
             let tick = NSBezierPath()
             tick.move(to: NSPoint(x: rect.minX + rect.width * 0.26, y: rect.minY + rect.height * 0.52))

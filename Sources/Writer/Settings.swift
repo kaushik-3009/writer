@@ -96,6 +96,10 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
     private let preview = NSButton(checkboxWithTitle: "Hide Markdown syntax away from the cursor", target: nil, action: nil)
     private let daily = NSTextField()
     private let template = NSTextField()
+    private let mode = NSPopUpButton()
+    private let theme = NSPopUpButton()
+    private let accent = AccentPicker()
+    private let translucent = NSButton(checkboxWithTitle: "Translucent sidebar and panels", target: nil, action: nil)
 
     private init() {
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 300),
@@ -104,14 +108,16 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         w.isReleasedWhenClosed = false
         super.init(window: w)
 
-        for (b, cases) in [(font, Settings.FontDesign.allCases.map(\.title)),
+        for (b, cases) in [(mode, Palette.Mode.allCases.map(\.title)),
+                           (theme, Palette.Theme.allCases.map(\.title)),
+                           (font, Settings.FontDesign.allCases.map(\.title)),
                            (spacing, Settings.Spacing.allCases.map(\.title)),
                            (width, Settings.Width.allCases.map(\.title))] {
             b.addItems(withTitles: cases)
             b.target = self
             b.action = #selector(changed(_:))
         }
-        for c in [spell, preview, smart, capture] { c.target = self; c.action = #selector(changed(_:)) }
+        for c in [spell, preview, smart, capture, translucent] { c.target = self; c.action = #selector(changed(_:)) }
         for f in [daily, template] {
             f.delegate = self
             f.widthAnchor.constraint(equalToConstant: 200).isActive = true
@@ -124,7 +130,12 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
             l.alignment = .right
             return l
         }
+        accent.onPick = { Palette.accentChoice = $0 }
         let grid = NSGridView(views: [
+            [label("Appearance:"), mode],
+            [label("Theme:"), theme],
+            [label("Accent:"), accent],
+            [NSGridCell.emptyContentView, translucent],
             [label("Font:"), font],
             [label("Line spacing:"), spacing],
             [label("Text width:"), width],
@@ -138,7 +149,8 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         grid.column(at: 0).xPlacement = .trailing
         grid.rowSpacing = 10
         grid.columnSpacing = 10
-        grid.row(at: 7).topPadding = 10
+        grid.row(at: 4).topPadding = 14
+        grid.row(at: 11).topPadding = 14
         grid.translatesAutoresizingMaskIntoConstraints = false
         let root = NSView()
         root.addSubview(grid)
@@ -155,6 +167,10 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
     required init?(coder: NSCoder) { fatalError() }
 
     func present() {
+        mode.selectItem(at: Palette.Mode.allCases.firstIndex(of: Palette.mode) ?? 0)
+        theme.selectItem(at: Palette.Theme.allCases.firstIndex(of: Palette.theme) ?? 0)
+        accent.selected = Palette.accentChoice
+        translucent.state = Palette.translucent ? .on : .off
         font.selectItem(at: Settings.FontDesign.allCases.firstIndex(of: Settings.fontDesign) ?? 0)
         spacing.selectItem(at: Settings.Spacing.allCases.firstIndex(of: Settings.spacing) ?? 0)
         width.selectItem(at: Settings.Width.allCases.firstIndex(of: Settings.width) ?? 0)
@@ -171,6 +187,9 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
 
     @objc private func changed(_ sender: Any?) {
         switch sender as? NSObject {
+        case mode: Palette.mode = Palette.Mode.allCases[mode.indexOfSelectedItem]
+        case theme: Palette.theme = Palette.Theme.allCases[theme.indexOfSelectedItem]
+        case translucent: Palette.translucent = translucent.state == .on
         case font: Settings.fontDesign = Settings.FontDesign.allCases[font.indexOfSelectedItem]
         case spacing: Settings.spacing = Settings.Spacing.allCases[spacing.indexOfSelectedItem]
         case width: Settings.width = Settings.Width.allCases[width.indexOfSelectedItem]
@@ -188,6 +207,63 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         let clean = { (s: String) in s.trimmingCharacters(in: CharacterSet(charactersIn: "/ ")) }
         if (obj.object as? NSTextField) === daily { Settings.dailyFolder = clean(daily.stringValue) }
         if (obj.object as? NSTextField) === template { Settings.dailyTemplate = clean(template.stringValue) }
+    }
+}
+
+/// A row of colour swatches for the accent; the first follows the system accent.
+final class AccentPicker: NSView {
+    var onPick: ((Palette.Accent) -> Void)?
+    var selected: Palette.Accent = .system { didSet { needsDisplay = true } }
+    private let size: CGFloat = 18, gap: CGFloat = 8
+
+    override var intrinsicContentSize: NSSize {
+        NSSize(width: CGFloat(Palette.Accent.allCases.count) * (size + gap) - gap + 4, height: size + 4)
+    }
+    override var isFlipped: Bool { true }
+
+    private func rect(_ i: Int) -> NSRect { NSRect(x: 2 + CGFloat(i) * (size + gap), y: 2, width: size, height: size) }
+
+    override func draw(_ dirtyRect: NSRect) {
+        for (i, a) in Palette.Accent.allCases.enumerated() {
+            let r = rect(i)
+            let dot = NSBezierPath(ovalIn: r)
+            if a == .system {
+                // Half the system accent, half grey: "whatever macOS uses".
+                NSColor.controlAccentColor.setFill(); dot.fill()
+                NSGraphicsContext.saveGraphicsState()
+                dot.addClip()
+                NSColor.systemGray.setFill()
+                NSRect(x: r.midX, y: r.minY, width: r.width / 2, height: r.height).fill()
+                NSGraphicsContext.restoreGraphicsState()
+            } else {
+                a.base.setFill(); dot.fill()
+            }
+            NSColor.black.withAlphaComponent(0.12).setStroke()
+            dot.lineWidth = 0.5
+            dot.stroke()
+            if a == selected {
+                let inner = NSBezierPath(ovalIn: r.insetBy(dx: 6, dy: 6))
+                NSColor.white.setFill(); inner.fill()
+            }
+        }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        for (i, a) in Palette.Accent.allCases.enumerated() where rect(i).insetBy(dx: -gap / 2, dy: -4).contains(p) {
+            selected = a
+            onPick?(a)
+        }
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseMoved, .activeAlways, .inVisibleRect], owner: self))
+    }
+    override func mouseMoved(with event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        toolTip = Palette.Accent.allCases.enumerated().first { rect($0.offset).contains(p) }?.element.title
     }
 }
 

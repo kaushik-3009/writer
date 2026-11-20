@@ -6,6 +6,7 @@ final class InspectorViewController: NSViewController {
         case backlinks, outline, graph
         var title: String { ["Backlinks", "Outline", "Graph"][rawValue] }
         var symbol: String { ["link", "list.bullet.indent", "point.3.connected.trianglepath.dotted"][rawValue] }
+        var shortcut: String { ["⇧⌘B", "⌥⌘O", "⇧⌘G"][rawValue] }
     }
 
     let backlinks = BacklinksViewController()
@@ -14,53 +15,63 @@ final class InspectorViewController: NSViewController {
     private let tabs = NSStackView()
     private var buttons: [NSButton] = []
     private let container = NSView()
+    private let paneTitle = NSTextField(labelWithString: "")
+    private var panes: [NSViewController] { [backlinks, outline, graph] }
     var onChange: ((Pane) -> Void)?
 
     private(set) var pane: Pane = Pane(rawValue: UserDefaults.standard.integer(forKey: "inspectorPane")) ?? .backlinks
 
     override func loadView() {
-        let v = SurfaceView(Palette.panel)
+        let v = SurfaceView(Palette.panel, blurs: true)
         v.onAppearance = { [weak self] in self?.styleButtons() }
 
+        // A segmented track of roomy icon buttons, then the pane's name as a section header.
+        let track = SurfaceView(Palette.selection)
+        track.layer?.cornerRadius = 8
         tabs.orientation = .horizontal
         tabs.spacing = 2
         tabs.distribution = .fillEqually
+        tabs.edgeInsets = NSEdgeInsets(top: 3, left: 3, bottom: 3, right: 3)
         for p in Pane.allCases {
-            let b = NSButton(title: p.title, target: self, action: #selector(pick(_:)))
+            let b = NSButton(image: NSImage(systemSymbolName: p.symbol, accessibilityDescription: p.title)!
+                                .withSymbolConfiguration(.init(pointSize: 14, weight: .regular))!,
+                             target: self, action: #selector(pick(_:)))
             b.tag = p.rawValue
             b.isBordered = false
-            b.font = .systemFont(ofSize: 11.5, weight: .medium)
-            b.image = NSImage(systemSymbolName: p.symbol, accessibilityDescription: p.title)?
-                .withSymbolConfiguration(.init(pointSize: 11, weight: .medium))
-            b.imagePosition = .imageLeading
-            b.imageHugsTitle = true
+            b.imagePosition = .imageOnly
+            b.imageScaling = .scaleNone
             b.wantsLayer = true
             b.layer?.cornerRadius = 6
-            b.toolTip = p.title
+            b.toolTip = p.title + (p.shortcut.isEmpty ? "" : "  " + p.shortcut)
+            b.setAccessibilityLabel(p.title)
             buttons.append(b)
             tabs.addArrangedSubview(b)
         }
-        let rule = NSBox()
-        rule.boxType = .separator
-        for s in [tabs, rule, container] as [NSView] {
+        paneTitle.font = .systemFont(ofSize: 11, weight: .semibold)
+        paneTitle.textColor = .secondaryLabelColor
+        for s in [track, tabs, paneTitle, container] as [NSView] {
             s.translatesAutoresizingMaskIntoConstraints = false
             v.addSubview(s)
         }
         NSLayoutConstraint.activate([
-            tabs.topAnchor.constraint(equalTo: v.safeAreaLayoutGuide.topAnchor, constant: 8),
-            tabs.leadingAnchor.constraint(equalTo: v.leadingAnchor, constant: 8),
-            tabs.trailingAnchor.constraint(equalTo: v.trailingAnchor, constant: -8),
-            tabs.heightAnchor.constraint(equalToConstant: 26),
-            rule.topAnchor.constraint(equalTo: tabs.bottomAnchor, constant: 8),
-            rule.leadingAnchor.constraint(equalTo: v.leadingAnchor),
-            rule.trailingAnchor.constraint(equalTo: v.trailingAnchor),
-            container.topAnchor.constraint(equalTo: rule.bottomAnchor),
+            track.topAnchor.constraint(equalTo: v.safeAreaLayoutGuide.topAnchor, constant: 10),
+            track.leadingAnchor.constraint(equalTo: v.leadingAnchor, constant: 12),
+            track.trailingAnchor.constraint(equalTo: v.trailingAnchor, constant: -12),
+            track.heightAnchor.constraint(equalToConstant: 34),
+            tabs.topAnchor.constraint(equalTo: track.topAnchor),
+            tabs.bottomAnchor.constraint(equalTo: track.bottomAnchor),
+            tabs.leadingAnchor.constraint(equalTo: track.leadingAnchor),
+            tabs.trailingAnchor.constraint(equalTo: track.trailingAnchor),
+            paneTitle.topAnchor.constraint(equalTo: track.bottomAnchor, constant: 16),
+            paneTitle.leadingAnchor.constraint(equalTo: v.leadingAnchor, constant: 16),
+            paneTitle.trailingAnchor.constraint(lessThanOrEqualTo: v.trailingAnchor, constant: -16),
+            container.topAnchor.constraint(equalTo: paneTitle.bottomAnchor, constant: 6),
             container.leadingAnchor.constraint(equalTo: v.leadingAnchor),
             container.trailingAnchor.constraint(equalTo: v.trailingAnchor),
             container.bottomAnchor.constraint(equalTo: v.bottomAnchor),
         ])
         view = v
-        for c in [backlinks, outline, graph] as [NSViewController] { addChild(c) }
+        for c in panes { addChild(c) }
         show(pane)
     }
 
@@ -73,7 +84,7 @@ final class InspectorViewController: NSViewController {
         pane = p
         UserDefaults.standard.set(p.rawValue, forKey: "inspectorPane")
         container.subviews.forEach { $0.removeFromSuperview() }
-        let child = [backlinks, outline, graph][p.rawValue] as NSViewController
+        let child = panes[p.rawValue]
         let cv = child.view
         cv.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(cv)
@@ -88,16 +99,16 @@ final class InspectorViewController: NSViewController {
     }
 
     private func styleButtons() {
+        paneTitle.stringValue = pane.title.uppercased()
         view.effectiveAppearance.performAsCurrentDrawingAppearance {
-        for b in buttons {
-            let on = b.tag == pane.rawValue
-            b.contentTintColor = on ? .labelColor : .secondaryLabelColor
-            b.layer?.backgroundColor = on ? Palette.selection.cgColor : NSColor.clear.cgColor
-            b.attributedTitle = NSAttributedString(string: b.title, attributes: [
-                .font: NSFont.systemFont(ofSize: 11.5, weight: on ? .semibold : .medium),
-                .foregroundColor: on ? NSColor.labelColor : NSColor.secondaryLabelColor,
-            ])
-        }
+            for b in buttons {
+                let on = b.tag == pane.rawValue
+                b.contentTintColor = on ? Palette.accent : .secondaryLabelColor
+                b.layer?.backgroundColor = on ? Palette.editor.cgColor : NSColor.clear.cgColor
+                b.layer?.shadowOpacity = on ? 0.12 : 0
+                b.layer?.shadowRadius = 1.5
+                b.layer?.shadowOffset = CGSize(width: 0, height: -0.5)
+            }
         }
     }
 }
@@ -290,49 +301,5 @@ final class GraphPanel: NSViewController {
                 self.status.stringValue = "\(sub.nodes.count) notes · \(sub.edges.count) links"
             }
         }
-    }
-}
-
-/// Writer's own surface colours, so the window reads as one tool rather than stock panels.
-enum Palette {
-    static func dyn(_ light: UInt32, _ dark: UInt32) -> NSColor {
-        NSColor(name: nil) { app in
-            let hex = app.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
-            return NSColor(srgbRed: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255,
-                           blue: CGFloat(hex & 255) / 255, alpha: 1)
-        }
-    }
-    /// The writing surface.
-    static let editor = dyn(0xFFFFFF, 0x18191D)
-    /// Sidebar, tab strip, status bar and side panel.
-    static let chrome = dyn(0xF5F5F7, 0x1F2025)
-    static let panel = chrome
-    /// Hairlines between areas.
-    static let border = dyn(0xE3E3E8, 0x2C2D33)
-    /// Selected rows and the active tab marker.
-    static let selection = NSColor(name: nil) { app in
-        app.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor.white.withAlphaComponent(0.08) : NSColor.black.withAlphaComponent(0.06)
-    }
-}
-
-/// A plain view filled with a (dynamic) colour that follows light and dark mode.
-final class SurfaceView: NSView {
-    var color: NSColor { didSet { needsDisplay = true } }
-    var onAppearance: (() -> Void)?
-    init(_ color: NSColor) {
-        self.color = color
-        super.init(frame: .zero)
-        wantsLayer = true
-    }
-    required init?(coder: NSCoder) { fatalError() }
-    override var wantsUpdateLayer: Bool { true }
-    override func updateLayer() {
-        effectiveAppearance.performAsCurrentDrawingAppearance { layer?.backgroundColor = color.cgColor }
-    }
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        needsDisplay = true
-        onAppearance?()
     }
 }

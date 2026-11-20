@@ -58,7 +58,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         headerCount.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
         headerCount.textColor = .tertiaryLabelColor
 
-        let root = SurfaceView(Palette.chrome)
+        let root = SurfaceView(Palette.chrome, blurs: true)
         let rule = SurfaceView(Palette.border)
         for v in [header, headerCount, scroll, rule] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false

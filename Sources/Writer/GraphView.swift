@@ -162,8 +162,7 @@ final class GraphView: NSView {
     private func radius(_ i: Int) -> CGFloat { min(9, 2.5 + sqrt(CGFloat(graph.degree[i])) * 1.4) * max(0.6, min(1.6, scale)) }
 
     override func draw(_ dirtyRect: NSRect) {
-        Palette.panel.setFill()
-        dirtyRect.fill()
+        if !Palette.translucent { Palette.panel.setFill(); dirtyRect.fill() }
         guard !points.isEmpty else { return }
         let lit: Set<Int> = hover.map { Set([$0] + neighbors[$0]) } ?? []
         let edges = NSBezierPath()
@@ -175,7 +174,7 @@ final class GraphView: NSView {
         NSColor.labelColor.withAlphaComponent(hover == nil ? 0.13 : 0.06).setStroke()
         edges.lineWidth = 1
         edges.stroke()
-        NSColor.controlAccentColor.withAlphaComponent(0.7).setStroke()
+        Palette.accent.withAlphaComponent(0.7).setStroke()
         hot.lineWidth = 1.5
         hot.stroke()
 
@@ -186,7 +185,7 @@ final class GraphView: NSView {
             guard dirtyRect.insetBy(dx: -120, dy: -20).contains(c) else { continue }
             let isCurrent = graph.nodes[i].path == current?.path
             let dim = hover != nil && !lit.contains(i)
-            let color: NSColor = isCurrent || i == hover ? .controlAccentColor
+            let color: NSColor = isCurrent || i == hover ? Palette.accent
                 : NSColor.secondaryLabelColor.withAlphaComponent(dim ? 0.25 : 0.85)
             color.setFill()
             NSBezierPath(ovalIn: NSRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)).fill()

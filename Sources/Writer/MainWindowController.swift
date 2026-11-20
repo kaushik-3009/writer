@@ -65,7 +65,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         let editorItem = NSSplitViewItem(viewController: editor)
         editorItem.minimumThickness = 320
         inspectorItem = NSSplitViewItem(inspectorWithViewController: inspector)
-        inspectorItem.minimumThickness = 220
+        inspectorItem.minimumThickness = 240
         inspectorItem.maximumThickness = 520
         inspectorItem.canCollapse = true
         inspectorItem.isCollapsed = !UserDefaults.standard.bool(forKey: "showBacklinks")
