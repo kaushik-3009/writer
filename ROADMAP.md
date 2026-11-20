@@ -36,7 +36,7 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.6 | Math rendering | `$…$` inline and `$$…$$` blocks, MathJax bundled, rendered in place |
 | ✅ 0.6 | Mermaid diagrams | ` ```mermaid ` fences rendered in place and in export |
 | ✅ 0.6 | Inline HTML | Tags kept in export, shown quietly in the editor |
-| 💭 | Vim keybindings | |
+| ✅ 0.10 | Vim keybindings | Opt-in: modes, motions, operators, text objects, block caret |
 
 ## Navigation & organisation
 
@@ -76,7 +76,7 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.3 | Print / export to PDF | ⌘P, then Save as PDF |
 | ✅ 0.3 | Copy note as HTML / rich text | ⌥⌘C | |
 | ✅ 0.3 | Export a note to HTML | ⇧⌘E | |
-| 💭 | Publish a note as a web page | |
+| ✅ 0.10 | Publish a note as a web page | ⌥⇧⌘E, one self-contained file |
 
 ## App & settings
 
@@ -94,7 +94,7 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.3 | Open recent vaults | File ▸ Open Recent Vault |
 | ✅ 0.4 | Reading time in the status | |
 | ✅ 0.5 | Quick capture with a global hotkey | ⌃⌥N from any app appends to Inbox.md (enable in Settings) | |
-| 💭 | Auto-update | |
+| ✅ 0.10 | Auto-update | Check for Updates, installs in place; daily check opt-in |
 | 💭 | Notarized releases | |
 
 ## Performance budget

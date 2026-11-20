@@ -13,7 +13,7 @@ Opens instantly. Stays out of the way. Your notes are just files.
   <img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-111?style=flat-square&logo=apple&logoColor=white">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-AppKit-F05138?style=flat-square&logo=swift&logoColor=white">
   <img alt="Download size" src="https://img.shields.io/badge/download-under%203%20MB-5B5CF0?style=flat-square">
-  <img alt="Network" src="https://img.shields.io/badge/network-none-22c55e?style=flat-square">
+  <img alt="Network" src="https://img.shields.io/badge/network-opt--in%20updates%20only-22c55e?style=flat-square">
 </p>
 
 <picture>
@@ -82,6 +82,9 @@ Notes are plain Markdown files in a folder you choose. Sync them with iCloud, Dr
 | **Focus & typewriter** | **⇧⌘L** dims everything but the paragraph you're writing. **⇧⌘T** keeps your line centred. |
 | **Smart editing** | Lists continue, Tab indents them, brackets close themselves, a selection wraps in `*` `_` `` ` `` `==`, and a URL pasted over text becomes a link. Move lines with **⌥⌘↑/↓**. |
 | **Print & export** | Print or save as PDF (**⌘P**), export HTML (**⇧⌘E**), or copy as rich text (**⌥⌘C**). |
+| **Publish** | **⌥⇧⌘E** saves a note as one self-contained web page, pictures embedded, light and dark, ready for any static host. |
+| **Vim keys** | Optional (Settings): normal, insert and visual modes, counts, `hjkl w b e 0 ^ $ gg G { }`, `d c y` with motions and `iw`/`aw`, `dd yy p u ⌃R`, `/ n N`. A block caret and the mode in the status bar. |
+| **Updates** | Writer ▸ Check for Updates installs a new version in place and relaunches. A daily check is opt-in; otherwise Writer never touches the network. |
 | **Make it yours** | Settings (**⌘,**): four themes (Graphite, Midnight, Paper, Ink), any accent colour, light, dark or follow the system, and an optional translucent sidebar. San Francisco, New York, SF Rounded or SF Mono; line spacing; text width; optional smart quotes. |
 | **Organise** | Drag notes and folders around the sidebar, sort by name or date, rename with automatic link updates. |
 | **Huge notes** | Multi-megabyte files open in milliseconds and are styled in the background, visible text first. |
@@ -130,6 +133,7 @@ Other build modes:
 | Quick capture (any app) | **⌃⌥N** | | Switch vault window | **⌃1**–**⌃9** |
 | Open vault in new window | **⇧⌘O** | | Properties | **⌥⌘I** |
 | New note from template | **⌥⌘N** | | Fold / unfold section | **⌥⌘[** / **⌥⌘]** |
+| Publish as web page | **⌥⇧⌘E** | | Export HTML | **⇧⌘E** |
 
 ## Performance
 

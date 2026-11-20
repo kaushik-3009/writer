@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0
+
+- **Vim keys**, off by default (Settings ▸ Vim keys). Normal, insert, visual and visual-line modes with counts; motions `h j k l w b e ge 0 ^ $ gg G { }`; `i a I A o O`; `x X r ~ J D C s S Y p P u ⌃R`; operators `d c y > <` with any motion, doubled for whole lines, or with `iw` / `aw`; `/` opens Find and `n` / `N` step through matches. Normal mode shows a block caret, and the status bar shows the mode. Yanks stay inside Writer; the clipboard is untouched. ⌘ shortcuts work in every mode.
+- **Publish as Web Page** (File ▸ ⌥⇧⌘E): one self-contained HTML file in your accent colour that follows the reader's light or dark mode. Pictures are embedded, links to other notes become plain text, and a date and reading time go under the title.
+- **Check for Updates** (Writer menu): downloads the new version, checks it, replaces this copy (the old one goes to the Trash) and relaunches. Turn on a daily check in Settings. Writer makes no network requests otherwise.
+
 ## 0.9.0
 
 - **Heading folding**: collapse a section under its heading. Hover a heading and click the chevron in the margin, or use Format ▸ Fold Section (⌥⌘[) and Unfold Section (⌥⌘]). Fold All Headings (⌥⇧⌘[) and Unfold All (⌥⇧⌘]) work on the whole note. A folded heading shows a "•••" marker; click it to open the section again.
