@@ -4,148 +4,165 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Writer — a tiny, native Markdown notebook for Mac</title>
-<meta name="description" content="Writer is a native macOS Markdown notebook. Under 1 MB, opens instantly, 0% idle CPU. Your notes stay plain files in a folder you own.">
+<meta name="description" content="Writer is a native macOS Markdown notebook: live preview, wiki links, LaTeX math, Mermaid diagrams and a link graph, in a download under 3 MB. Your notes stay plain files in a folder you own.">
 <meta property="og:title" content="Writer — a tiny, native Markdown notebook for Mac">
-<meta property="og:description" content="Under 1 MB. Opens instantly. Your notes are just files.">
-<meta property="og:image" content="/img/screenshot-dark.png">
-<meta name="theme-color" content="#0b0b0e" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#fbfbfc" media="(prefers-color-scheme: light)">
+<meta property="og:description" content="Live preview, math, diagrams and backlinks. Opens in about 0.3 seconds. Your notes are just files.">
+<meta property="og:image" content="/img/hero-dark.png">
+<meta name="theme-color" content="#09090d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <link rel="icon" href="/icon.png">
 <link rel="apple-touch-icon" href="/icon.png">
 <style>
 :root {
-  --bg: #fbfbfc;
-  --bg-2: #f2f2f5;
+  --bg: #fbfbfd;
+  --bg-2: #f1f1f6;
   --card: #ffffff;
-  --text: #0d0d12;
-  --muted: #5d5f6b;
-  --faint: #8d8f9a;
-  --line: rgba(10, 10, 20, 0.08);
-  --accent: #5b6ef5;
-  --accent-2: #8aa2ff;
-  --glow: rgba(91, 110, 245, 0.22);
-  --chip: rgba(10, 10, 20, 0.05);
+  --text: #0c0c14;
+  --muted: #5a5c6b;
+  --faint: #8b8d9a;
+  --line: rgba(12, 12, 30, 0.08);
+  --accent: #5b5cf0;
+  --accent-2: #8b7dff;
+  --accent-3: #3fb6ff;
+  --glow: rgba(91, 92, 240, 0.20);
+  --chip: rgba(12, 12, 30, 0.05);
   --mark: rgba(255, 214, 51, 0.45);
-  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 12px 40px rgba(20, 20, 40, .08);
+  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 16px 48px rgba(30, 24, 90, .10);
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0b0b0e;
-    --bg-2: #121217;
-    --card: #15151b;
-    --text: #f2f2f5;
-    --muted: #a2a4b0;
-    --faint: #6d6f7b;
+    --bg: #09090d;
+    --bg-2: #111118;
+    --card: #13131b;
+    --text: #f3f3f7;
+    --muted: #a3a5b4;
+    --faint: #6c6e7c;
     --line: rgba(255, 255, 255, 0.08);
-    --glow: rgba(91, 110, 245, 0.28);
+    --glow: rgba(110, 100, 255, 0.30);
     --chip: rgba(255, 255, 255, 0.07);
     --mark: rgba(255, 214, 51, 0.24);
-    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 20px 60px rgba(0,0,0,.45);
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 24px 70px rgba(0,0,0,.5);
   }
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
+  margin: 0; background: var(--bg); color: var(--text);
   font: 16px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
 }
 a { color: inherit; }
-.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+code { font: 0.9em ui-monospace, "SF Mono", Menlo, monospace; background: var(--chip); padding: 1px 5px; border-radius: 5px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+/* Backdrop: a soft indigo aurora behind the hero */
+.aurora { position: absolute; inset: 0 0 auto 0; height: 980px; z-index: -1; overflow: hidden; pointer-events: none; }
+.aurora::before, .aurora::after { content: ""; position: absolute; border-radius: 50%; filter: blur(90px); }
+.aurora::before { width: 720px; height: 520px; left: 50%; top: -220px; transform: translateX(-75%); background: var(--accent); opacity: .22; }
+.aurora::after { width: 620px; height: 460px; left: 50%; top: -160px; transform: translateX(-5%); background: var(--accent-3); opacity: .14; }
+.grain {
+  position: absolute; inset: 0;
+  background-image: radial-gradient(var(--line) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 30%, transparent 75%);
+}
 
 /* Nav */
 nav {
   position: sticky; top: 0; z-index: 10;
-  backdrop-filter: saturate(180%) blur(16px);
-  -webkit-backdrop-filter: saturate(180%) blur(16px);
-  background: color-mix(in srgb, var(--bg) 75%, transparent);
+  backdrop-filter: saturate(180%) blur(18px); -webkit-backdrop-filter: saturate(180%) blur(18px);
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
   border-bottom: 1px solid var(--line);
 }
-nav .wrap { display: flex; align-items: center; height: 56px; gap: 24px; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; letter-spacing: -0.01em; }
-.brand img { width: 26px; height: 26px; }
-nav .links { margin-left: auto; display: flex; gap: 22px; align-items: center; font-size: 14px; }
+nav .wrap { display: flex; align-items: center; height: 58px; gap: 24px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; text-decoration: none; letter-spacing: -0.01em; font-size: 17px; }
+.brand img { width: 28px; height: 28px; }
+nav .links { margin-left: auto; display: flex; gap: 24px; align-items: center; font-size: 14px; }
 nav .links a { text-decoration: none; color: var(--muted); }
 nav .links a:hover { color: var(--text); }
-@media (max-width: 640px) { nav .links a.hide-sm { display: none; } }
+@media (max-width: 720px) { nav .links a.hide-sm { display: none; } }
 
 /* Buttons */
 .btn {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 11px 20px; border-radius: 999px;
-  font-weight: 600; font-size: 15px; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 999px;
+  font-weight: 600; font-size: 15px; text-decoration: none; white-space: nowrap;
   transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
 }
-.btn-primary { background: var(--text); color: var(--bg); }
-.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px var(--glow); }
-.btn-ghost { color: var(--text); border: 1px solid var(--line); background: var(--card); }
+nav .links a.btn-primary, .btn-primary { background: var(--text); color: var(--bg); }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 10px 30px var(--glow); }
+.btn-ghost { color: var(--text); border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 70%, transparent); }
 .btn-ghost:hover { transform: translateY(-1px); }
-.btn-sm { padding: 7px 14px; font-size: 13px; }
+.btn-sm { padding: 7px 15px; font-size: 13px; }
 
 /* Hero */
-.hero { text-align: center; padding: 88px 0 40px; position: relative; }
-.hero .icon { width: 96px; height: 96px; filter: drop-shadow(0 16px 30px var(--glow)); }
+.hero { text-align: center; padding-top: 84px; position: relative; }
+.hero .icon { width: 108px; height: 108px; filter: drop-shadow(0 18px 34px var(--glow)); }
 .eyebrow {
-  display: inline-block; margin: 22px 0 18px; padding: 5px 12px; border-radius: 999px;
-  border: 1px solid var(--line); background: var(--card);
-  font-size: 13px; color: var(--muted);
+  display: inline-flex; gap: 8px; align-items: center; margin: 22px 0 20px; padding: 5px 14px 5px 6px; border-radius: 999px;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 80%, transparent);
+  font-size: 13px; color: var(--muted); text-decoration: none;
 }
-.eyebrow b { color: var(--accent); font-weight: 600; }
+.eyebrow b { background: var(--accent); color: #fff; font-weight: 600; font-size: 11px; padding: 2px 8px; border-radius: 999px; letter-spacing: .02em; }
 h1 {
-  font-size: clamp(40px, 7vw, 72px); line-height: 1.02; letter-spacing: -0.045em;
-  margin: 0 auto 20px; max-width: 14ch; font-weight: 700;
+  font-size: clamp(42px, 7.4vw, 80px); line-height: 1; letter-spacing: -0.05em;
+  margin: 0 auto 22px; max-width: 13ch; font-weight: 750;
 }
-h1 .grad {
-  background: linear-gradient(120deg, var(--accent) 10%, var(--accent-2) 90%);
+.grad {
+  background: linear-gradient(110deg, var(--accent) 0%, var(--accent-2) 45%, var(--accent-3) 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.lede { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 40ch; margin: 0 auto 32px; }
+.lede { font-size: clamp(17px, 2.2vw, 21px); color: var(--muted); max-width: 42ch; margin: 0 auto 34px; line-height: 1.5; }
 .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-.fine { margin-top: 14px; font-size: 13px; color: var(--faint); }
+.fine { margin-top: 16px; font-size: 13px; color: var(--faint); }
 
-/* Screenshot */
-.shot { position: relative; margin: 56px auto 0; max-width: 1040px; }
+/* Screenshots: light or dark to match the reader */
+.shot { position: relative; margin: 60px auto 0; max-width: 1060px; }
 .shot::before {
-  content: ""; position: absolute; inset: 8% 10% -4%; z-index: -1;
-  background: radial-gradient(closest-side, var(--glow), transparent);
-  filter: blur(40px);
+  content: ""; position: absolute; inset: 10% 8% -2%; z-index: -1;
+  background: radial-gradient(closest-side, var(--glow), transparent); filter: blur(50px);
 }
 .shot img { width: 100%; height: auto; display: block; }
-.shot .light { display: block; }
-.shot .dark { display: none; }
-@media (prefers-color-scheme: dark) { .shot .light { display: none; } .shot .dark { display: block; } }
+.only-dark { display: none !important; }
+@media (prefers-color-scheme: dark) { .only-light { display: none !important; } .only-dark { display: block !important; } }
 
-/* Stats */
-.stats {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
-  margin: 72px 0 0; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: var(--line);
-}
-.stat { background: var(--card); padding: 28px 24px; }
-.stat .n { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.stat .l { color: var(--muted); font-size: 14px; }
-@media (max-width: 760px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+/* At a glance */
+.glance { margin: 84px auto 0; max-width: 880px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 48px; text-align: left; }
+@media (max-width: 720px) { .glance { grid-template-columns: 1fr; } }
+.glance div { padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 17px; }
+.glance b { font-weight: 600; margin-right: 8px; }
+.glance span { color: var(--muted); }
 
 /* Sections */
-section { padding: 96px 0 0; }
+section { padding: 120px 0 0; }
 .kicker { color: var(--accent); font-weight: 600; font-size: 14px; letter-spacing: .02em; }
-h2 { font-size: clamp(30px, 4.4vw, 44px); letter-spacing: -0.035em; line-height: 1.1; margin: 8px 0 14px; }
-.sub { color: var(--muted); font-size: 18px; max-width: 52ch; margin: 0 0 40px; }
+h2 { font-size: clamp(32px, 4.6vw, 50px); letter-spacing: -0.04em; line-height: 1.05; margin: 10px 0 16px; font-weight: 720; }
+.sub { color: var(--muted); font-size: 18px; max-width: 54ch; margin: 0 0 44px; line-height: 1.55; }
+.center { text-align: center; }
+.center .sub { margin-left: auto; margin-right: auto; }
 
-/* Live preview demo */
-.demo {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: stretch;
-}
-@media (max-width: 760px) { .demo { grid-template-columns: 1fr; } }
+/* Split rows */
+.split { display: grid; grid-template-columns: 1fr 1.15fr; gap: 56px; align-items: center; }
+.split.flip { grid-template-columns: 1.15fr 1fr; }
+.split.flip > :first-child { order: 2; }
+@media (max-width: 880px) { .split, .split.flip { grid-template-columns: 1fr; gap: 32px; } .split.flip > :first-child { order: 0; } }
+.split .sub { margin-bottom: 24px; }
+
 .pane {
-  background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 28px 30px;
-  box-shadow: var(--shadow); min-height: 300px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 26px 28px;
+  box-shadow: var(--shadow); min-width: 0;
 }
 .pane .tag { font-size: 12px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 14px; }
-.raw { font: 14px/1.85 ui-monospace, "SF Mono", Menlo, monospace; color: var(--muted); white-space: pre-wrap; margin: 0; }
-.raw .s { color: var(--faint); opacity: .7; }
+.raw { font: 14px/1.85 ui-monospace, "SF Mono", Menlo, monospace; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.raw .s { color: var(--faint); opacity: .75; }
+.raw .k { color: var(--accent); }
+.figure-pane { padding: 0; overflow: hidden; }
+.figure-pane img { width: 100%; height: auto; display: block; }
+.stack { display: grid; gap: 16px; min-width: 0; }
+
+/* Live preview demo */
+.demo { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 760px) { .demo { grid-template-columns: 1fr; } }
 .rendered { font-size: 16px; line-height: 1.75; }
 .rendered h3 { margin: 0 0 8px; font-size: 24px; letter-spacing: -0.02em; }
 .rendered p { margin: 0 0 12px; }
@@ -154,7 +171,7 @@ h2 { font-size: clamp(30px, 4.4vw, 44px); letter-spacing: -0.035em; line-height:
 .rendered .md { color: var(--faint); display: none; font-weight: 400; font-style: normal; }
 .rendered .line:hover .md { display: inline; }
 .rendered mark { background: var(--mark); color: inherit; border-radius: 4px; padding: 0 3px; }
-.rendered code { background: var(--chip); border-radius: 4px; padding: 1px 5px; font: 13.5px ui-monospace, "SF Mono", Menlo, monospace; }
+.rendered code { font-size: 13.5px; }
 .rendered .wl { color: var(--accent); }
 .task { display: flex; align-items: center; gap: 10px; }
 .box { width: 17px; height: 17px; border-radius: 5px; border: 1.6px solid var(--faint); flex: none; display: grid; place-items: center; cursor: pointer; }
@@ -163,80 +180,89 @@ h2 { font-size: clamp(30px, 4.4vw, 44px); letter-spacing: -0.035em; line-height:
 .task.done span:last-child { text-decoration: line-through; color: var(--faint); }
 .hint { font-size: 13px; color: var(--faint); margin-top: 16px; }
 
-/* Feature grid */
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-@media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 580px) { .grid { grid-template-columns: 1fr; } }
+/* Feature cards */
+.bento { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+@media (max-width: 900px) { .bento { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 580px) { .bento { grid-template-columns: 1fr; } }
 .card {
-  background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px;
-  transition: transform .2s ease, box-shadow .2s ease;
+  background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 26px;
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
 }
-.card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--accent) 30%, var(--line)); }
 .card .ic {
-  width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center;
-  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); margin-bottom: 16px;
+  width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 20%, transparent), color-mix(in srgb, var(--accent-3) 14%, transparent));
+  color: var(--accent); margin-bottom: 18px;
 }
 .card .ic svg { width: 20px; height: 20px; }
 .card h4 { margin: 0 0 6px; font-size: 17px; letter-spacing: -0.01em; }
 .card p { margin: 0; color: var(--muted); font-size: 15px; }
 kbd {
   font: 12px/1 -apple-system, system-ui, sans-serif; padding: 3px 6px; border-radius: 6px;
-  border: 1px solid var(--line); background: var(--bg-2); color: var(--text); white-space: nowrap;
+  border: 1px solid var(--line); border-bottom-width: 2px; background: var(--bg-2); color: var(--text); white-space: nowrap;
 }
 
-/* Files section */
-.files { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; }
-@media (max-width: 860px) { .files { grid-template-columns: 1fr; } }
+/* Stats */
+.stats {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; border: 1px solid var(--line);
+  border-radius: 22px; overflow: hidden; background: var(--line);
+}
+.stat { background: var(--card); padding: 30px 26px; }
+.stat .n { font-size: 38px; font-weight: 720; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.stat .l { color: var(--muted); font-size: 14px; }
+@media (max-width: 760px) { .stats { grid-template-columns: repeat(2, 1fr); } .stat .n { font-size: 30px; } }
+
+/* Files */
 .tree {
-  background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px 26px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 24px 28px;
   font: 14px/2 ui-monospace, "SF Mono", Menlo, monospace; color: var(--muted); box-shadow: var(--shadow);
 }
 .tree .d { color: var(--text); }
 .checks { list-style: none; padding: 0; margin: 0; }
-.checks li { padding: 10px 0 10px 30px; position: relative; border-bottom: 1px solid var(--line); color: var(--muted); }
+.checks li { padding: 11px 0 11px 30px; position: relative; border-bottom: 1px solid var(--line); color: var(--muted); }
 .checks li b { color: var(--text); font-weight: 600; }
 .checks li::before {
-  content: ""; position: absolute; left: 0; top: 15px; width: 16px; height: 16px; border-radius: 50%;
+  content: ""; position: absolute; left: 0; top: 16px; width: 16px; height: 16px; border-radius: 50%;
   background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 .checks li::after {
-  content: ""; position: absolute; left: 5px; top: 19px; width: 6px; height: 3px;
+  content: ""; position: absolute; left: 5px; top: 20px; width: 6px; height: 3px;
   border: 2px solid var(--accent); border-top: 0; border-right: 0; transform: rotate(-45deg);
 }
 
 /* Shortcuts */
-.keys { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 40px; }
+.keys { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 48px; }
 @media (max-width: 640px) { .keys { grid-template-columns: 1fr; } }
-.keys div { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.keys div { display: flex; justify-content: space-between; align-items: center; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 15px; gap: 12px; }
 .keys span { color: var(--muted); }
 
-/* Final CTA */
+/* Final call to action */
 .final {
-  margin: 110px 0 0; padding: 64px 32px; text-align: center; border-radius: 28px;
-  background:
-    radial-gradient(600px 240px at 50% 0%, var(--glow), transparent),
-    var(--card);
+  margin: 130px 0 0; padding: 72px 32px; text-align: center; border-radius: 32px; position: relative; overflow: hidden;
+  background: radial-gradient(640px 260px at 50% 0%, var(--glow), transparent), var(--card);
   border: 1px solid var(--line);
 }
-.final img { width: 72px; height: 72px; }
+.final img { width: 84px; height: 84px; filter: drop-shadow(0 14px 28px var(--glow)); }
 .final h2 { margin-top: 18px; }
 footer { padding: 48px 0 56px; color: var(--faint); font-size: 14px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 footer a { color: var(--muted); text-decoration: none; }
 
-.reveal { opacity: 0; transform: translateY(14px); transition: opacity .7s ease, transform .7s ease; }
+.reveal { opacity: 0; transform: translateY(16px); transition: opacity .8s ease, transform .8s ease; }
 .reveal.in { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
+<div class="aurora"><div class="grain"></div></div>
 
 <nav>
   <div class="wrap">
     <a class="brand" href="#"><img src="/icon.png" alt="">Writer</a>
     <div class="links">
+      <a class="hide-sm" href="#preview">Live preview</a>
+      <a class="hide-sm" href="#math">Math &amp; diagrams</a>
       <a class="hide-sm" href="#features">Features</a>
       <a class="hide-sm" href="#speed">Speed</a>
-      <a class="hide-sm" href="#shortcuts">Shortcuts</a>
       <a class="btn btn-primary btn-sm" href="/download/Writer.zip" download>Download</a>
     </div>
   </div>
@@ -244,9 +270,9 @@ footer a { color: var(--muted); text-decoration: none; }
 
 <header class="hero wrap">
   <img class="icon" src="/icon.png" alt="Writer app icon">
-  <div><span class="eyebrow"><b>New</b> &nbsp;Version 0.5: graph view, pinned notes, quick capture</span></div>
-  <h1>Notes that open <span class="grad">before you think.</span></h1>
-  <p class="lede">A tiny, native Markdown notebook for Mac. Under 1&nbsp;MB, no account, no lock-in. Your notes are just files.</p>
+  <div><a class="eyebrow" href="#math"><b>NEW</b>0.6: math, diagrams, multiple windows</a></div>
+  <h1>Write in plain text. <span class="grad">Read a page.</span></h1>
+  <p class="lede">A native Markdown notebook for the Mac. It opens in a blink, gets out of your way, and keeps every note as a file you own.</p>
   <div class="cta">
     <a class="btn btn-primary" href="/download/Writer.zip" download>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.27-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.66 1.37-.58.67-1.1 1.76-.96 2.8 1.01.08 2.05-.52 2.68-1.28z"/></svg>
@@ -254,27 +280,30 @@ footer a { color: var(--muted); text-decoration: none; }
     </a>
     <a class="btn btn-ghost" href="#features">See what's inside</a>
   </div>
-  <p class="fine">macOS 13 or later · Apple Silicon &amp; Intel · Free</p>
+  <p class="fine">Free · macOS 13 or later · Apple Silicon &amp; Intel · Under a 3 MB download</p>
 
   <div class="shot reveal">
-    <img class="light" src="/img/screenshot-light.png" alt="Writer in light mode, showing a note with checkboxes, bullets, a quote and a code block" width="2200" height="1448">
-    <img class="dark" src="/img/screenshot-dark.png" alt="Writer in dark mode, showing a note with checkboxes, bullets, a quote and a code block" width="2200" height="1483">
+    <img class="only-light" src="/img/hero-light.png" alt="Writer in light mode: a note with a rendered formula, inline math, a Mermaid diagram, links, a tag and checkboxes" width="1412" height="952">
+    <img class="only-dark" src="/img/hero-dark.png" alt="Writer in dark mode: a note with a rendered formula, inline math, a Mermaid diagram, links, a tag and checkboxes" width="1412" height="952">
   </div>
 
-  <div class="stats reveal" id="speed">
-    <div class="stat"><div class="n">&lt;1 MB</div><div class="l">The whole app</div></div>
-    <div class="stat"><div class="n">~1 ms</div><div class="l">Per keystroke, even in a 5 MB note</div></div>
-    <div class="stat"><div class="n">60 ms</div><div class="l">Search 10,000 notes</div></div>
-    <div class="stat"><div class="n">0%</div><div class="l">CPU when you're not typing</div></div>
+  <div class="glance reveal">
+    <div><b>Private</b><span>notes never leave your Mac</span></div>
+    <div><b>Instant</b><span>launches in about 0.3 seconds</span></div>
+    <div><b>Light</b><span>about 40 MB of memory, 0% CPU at rest</span></div>
+    <div><b>Rich Markdown</b><span>LaTeX, Mermaid, tables and HTML</span></div>
+    <div><b>Many vaults</b><span>one window each, <kbd>⌃1</kbd>–<kbd>⌃9</kbd> to switch</span></div>
+    <div><b>Front matter</b><span>YAML metadata kept and styled</span></div>
   </div>
 </header>
 
 <main class="wrap">
-
-  <section class="reveal">
-    <div class="kicker">Live preview</div>
-    <h2>Markdown that gets out of your way.</h2>
-    <p class="sub">Syntax hides itself everywhere except the line you're editing. You write plain text and read a clean page, and the file on disk stays plain Markdown.</p>
+  <section id="preview" class="reveal">
+    <div class="center">
+      <div class="kicker">Live preview</div>
+      <h2>Markdown that steps aside.</h2>
+      <p class="sub">Syntax hides everywhere except the line you're editing. You write plain text and read a clean page, and the file on disk stays plain Markdown.</p>
+    </div>
     <div class="demo">
       <div class="pane">
         <div class="tag">On disk</div>
@@ -298,60 +327,72 @@ Ship the <span class="s">**</span>first build<span class="s">**</span> and the
     </div>
   </section>
 
-  <section id="features" class="reveal">
-    <div class="kicker">Everything you need</div>
-    <h2>Small app. Real features.</h2>
-    <p class="sub">Writer covers what a daily notes app needs, and it does it with native code instead of a bundled browser.</p>
-    <div class="grid">
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>
-        <h4>Wiki links &amp; backlinks</h4>
-        <p>Type <kbd>[[</kbd> to link notes, with autocomplete. See every note that links back with <kbd>⇧⌘B</kbd>.</p>
+  <section id="math" class="reveal">
+    <div class="split">
+      <div>
+        <div class="kicker">New in 0.6</div>
+        <h2>Math and diagrams, right in the note.</h2>
+        <p class="sub">Write <code>$e^{i\pi}$</code> inline, <code>$$</code> blocks for display math, or a <code>```mermaid</code> fence for flowcharts, sequences and timelines. They render in place and turn back into source when you click them.</p>
+        <ul class="checks">
+          <li><b>MathJax and Mermaid built in</b>: works offline, nothing to set up</li>
+          <li><b>Costs nothing at rest</b>: the renderer starts only when needed, then shuts down</li>
+          <li><b>Exports cleanly</b>: formulas and diagrams carry over to HTML and PDF</li>
+        </ul>
       </div>
+      <div class="stack">
+        <div class="pane">
+          <div class="tag">You type</div>
+<pre class="raw"><span class="k">$$</span>
+A = P\left(1 + \frac{r}{n}\right)^{nt}
+<span class="k">$$</span>
+
+<span class="k">```mermaid</span>
+graph LR
+  Save --&gt; Invest --&gt; Wait --&gt; Save
+<span class="k">```</span></pre>
+        </div>
+        <div class="pane figure-pane">
+          <img class="only-light" src="/img/math-light.png" alt="The formula and diagram as Writer renders them" width="640" height="260">
+          <img class="only-dark" src="/img/math-dark.png" alt="The formula and diagram as Writer renders them" width="640" height="260">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <div class="split flip">
+      <div>
+        <div class="kicker">Connected notes</div>
+        <h2>See how your ideas link up.</h2>
+        <p class="sub">Type <code>[[</code> to link a note. Backlinks show every note that points here, plus mentions you haven't linked yet. The graph (<kbd>⇧⌘G</kbd>) draws the whole web, or just the neighbourhood of the note you're in.</p>
+        <ul class="checks">
+          <li><b>Rename safely</b>: every link to a note updates with it</li>
+          <li><b>Thousands of notes</b>: the layout runs off the main thread</li>
+          <li><b>Click a dot</b> to open that note</li>
+        </ul>
+      </div>
+      <div class="shot" style="margin:0">
+        <img src="/img/graph.png" alt="Writer's graph view: 55 notes in clusters for writing, reading, projects, learning, life and work" width="932" height="732">
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="reveal">
+    <div class="center">
+      <div class="kicker">Everything you need</div>
+      <h2>Small app. Real features.</h2>
+      <p class="sub">What a daily notebook needs, built with native code instead of a bundled browser.</p>
+    </div>
+    <div class="bento">
       <div class="card">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div>
         <h4>Instant search</h4>
-        <p>Fuzzy-find any note with <kbd>⌘O</kbd>. Search inside every note with <kbd>⇧⌘F</kbd>, in parallel, as you type.</p>
+        <p>Fuzzy-find any note with <kbd>⌘O</kbd>. Search inside all of them with <kbd>⇧⌘F</kbd>, as you type.</p>
       </div>
       <div class="card">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
         <h4>Daily notes</h4>
-        <p><kbd>⌘D</kbd> opens today's page in your journal, ready for whatever the day brings.</p>
-      </div>
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/></svg></div>
-        <h4>Real checkboxes</h4>
-        <p>Tasks render as checkboxes you can click. Lists continue when you press Return.</p>
-      </div>
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
-        <h4>Works with Obsidian</h4>
-        <p>Open any existing vault as-is. Rename a note and every link to it is updated.</p>
-      </div>
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></div>
-        <h4>Inline images</h4>
-        <p>Paste or drop a picture and it's saved next to your notes and shown right in the text.</p>
-      </div>
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M3 12h3M18 12h3M12 3v3M12 18v3"/></svg></div>
-        <h4>Focus mode</h4>
-        <p><kbd>⇧⌘L</kbd> dims everything but the paragraph you're writing. Typewriter scrolling keeps your line centred.</p>
-      </div>
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-5-6-5"/><path d="M12 19h8"/></svg></div>
-        <h4>Command palette</h4>
-        <p><kbd>⇧⌘P</kbd> runs any command by name. <kbd>⇧⌘J</kbd> jumps to any heading in the note.</p>
-      </div>
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></div>
-        <h4>Light &amp; dark</h4>
-        <p>Follows your system appearance and accent colour. Quiet, native, and at home on macOS.</p>
-      </div>
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8.2 7.1 15.6 7.6M7 8.3l2.2 7.3M16.6 10l-4.8 6.3"/></svg></div>
-        <h4>Graph view</h4>
-        <p><kbd>⇧⌘G</kbd> shows how your notes connect, around the current note or across the whole vault.</p>
+        <p><kbd>⌘D</kbd> opens today's page in your journal, filled from your own template.</p>
       </div>
       <div class="card">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg></div>
@@ -359,19 +400,58 @@ Ship the <span class="s">**</span>first build<span class="s">**</span> and the
         <p><kbd>⌃⌥N</kbd> from any app jots a thought into your inbox without switching windows.</p>
       </div>
       <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="14" height="12" rx="2"/><path d="M8 20h12a2 2 0 0 0 2-2V8"/></svg></div>
+        <h4>Multiple vaults</h4>
+        <p>Open each vault in its own window. They all come back next time you launch.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></div>
+        <h4>Inline images</h4>
+        <p>Paste or drop a picture: it's saved next to your notes and shown right in the text.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M3 12h3M18 12h3M12 3v3M12 18v3"/></svg></div>
+        <h4>Focus mode</h4>
+        <p><kbd>⇧⌘L</kbd> dims all but the paragraph you're writing. Typewriter scrolling keeps your line centred.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-5-6-5"/><path d="M12 19h8"/></svg></div>
+        <h4>Command palette</h4>
+        <p><kbd>⇧⌘P</kbd> runs any command by name. <kbd>⇧⌘J</kbd> jumps to any heading.</p>
+      </div>
+      <div class="card">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 3h6l-1 6 4 4H6l4-4z"/></svg></div>
         <h4>Pinned notes</h4>
         <p>Keep the notes you use every day at the top of the sidebar with <kbd>⌥⌘P</kbd>.</p>
       </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg></div>
+        <h4>Print &amp; export</h4>
+        <p>PDF, HTML or rich text, with your formulas and diagrams included.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="speed" class="reveal">
+    <div class="center">
+      <div class="kicker">Fast, measured</div>
+      <h2>Built to stay out of the way.</h2>
+      <p class="sub">Numbers from an Apple Silicon MacBook with a 10,000-note test vault.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="n">&lt;3 MB</div><div class="l">Download, math and diagrams included</div></div>
+      <div class="stat"><div class="n">~1 ms</div><div class="l">Per keystroke, even in a 5 MB note</div></div>
+      <div class="stat"><div class="n">60 ms</div><div class="l">To search 10,000 notes</div></div>
+      <div class="stat"><div class="n">0%</div><div class="l">CPU when you're not typing</div></div>
     </div>
   </section>
 
   <section class="reveal">
-    <div class="files">
+    <div class="split">
       <div>
         <div class="kicker">Your files, your rules</div>
-        <h2>No database. No account. No export.</h2>
-        <p class="sub">Every note is a <code>.md</code> file in a folder you choose. Writer watches it for changes, so you can edit in any app, sync with anything, and version with git.</p>
+        <h2>No database. No account. No export step.</h2>
+        <p class="sub">Every note is a <code>.md</code> file in a folder you choose, and Obsidian vaults open as they are. Writer watches the folder, so you can edit in any app, sync with anything and keep it in git.</p>
         <ul class="checks">
           <li><b>Plain Markdown</b>, readable forever</li>
           <li><b>Sync your way</b> with iCloud Drive, Dropbox or git</li>
@@ -386,6 +466,8 @@ Ship the <span class="s">**</span>first build<span class="s">**</span> and the
         <div>│&nbsp;&nbsp;&nbsp;└── 2026-11-20.md</div>
         <div>├── <span class="d">Projects/</span></div>
         <div>│&nbsp;&nbsp;&nbsp;└── Writer launch.md</div>
+        <div>├── <span class="d">attachments/</span></div>
+        <div>│&nbsp;&nbsp;&nbsp;└── whiteboard.png</div>
         <div>├── Ideas.md</div>
         <div>└── Inbox.md</div>
       </div>
@@ -393,21 +475,23 @@ Ship the <span class="s">**</span>first build<span class="s">**</span> and the
   </section>
 
   <section id="shortcuts" class="reveal">
-    <div class="kicker">Keyboard first</div>
-    <h2>Never reach for the mouse.</h2>
-    <p class="sub">Every action has a shortcut that feels like it belongs on a Mac.</p>
+    <div class="center">
+      <div class="kicker">Keyboard first</div>
+      <h2>Never reach for the mouse.</h2>
+      <p class="sub">Every action has a shortcut that feels at home on a Mac.</p>
+    </div>
     <div class="keys">
       <div><span>Quick Open or create</span><kbd>⌘O</kbd></div>
-      <div><span>Bold / Italic</span><kbd>⌘B</kbd> <kbd>⌘I</kbd></div>
+      <div><span>Bold / Italic</span><span><kbd>⌘B</kbd> <kbd>⌘I</kbd></span></div>
       <div><span>Search all notes</span><kbd>⇧⌘F</kbd></div>
       <div><span>Highlight</span><kbd>⇧⌘H</kbd></div>
       <div><span>Today's note</span><kbd>⌘D</kbd></div>
       <div><span>Insert link</span><kbd>⌘K</kbd></div>
       <div><span>Backlinks</span><kbd>⇧⌘B</kbd></div>
       <div><span>Toggle checkbox</span><kbd>⌘↩</kbd></div>
-      <div><span>Back / Forward</span><kbd>⌘[</kbd> <kbd>⌘]</kbd></div>
-      <div><span>Show Markdown syntax</span><kbd>⌘/</kbd></div>
+      <div><span>Graph</span><kbd>⇧⌘G</kbd></div>
       <div><span>Command palette</span><kbd>⇧⌘P</kbd></div>
+      <div><span>Switch vault window</span><kbd>⌃1</kbd></div>
       <div><span>Focus mode</span><kbd>⇧⌘L</kbd></div>
     </div>
   </section>
@@ -415,11 +499,11 @@ Ship the <span class="s">**</span>first build<span class="s">**</span> and the
   <div class="final reveal">
     <img src="/icon.png" alt="">
     <h2>Start writing in a second.</h2>
-    <p class="sub" style="margin: 0 auto 28px">Download Writer, pick a folder, and type.</p>
+    <p class="sub" style="margin: 0 auto 30px">Download Writer, pick a folder, and type.</p>
     <div class="cta">
       <a class="btn btn-primary" href="/download/Writer.zip" download>Download for Mac</a>
     </div>
-    <p class="fine">Not notarized yet. On first launch, right-click Writer.app and choose Open.</p>
+    <p class="fine">Not notarized yet. The first time, right-click Writer.app and choose Open.</p>
   </div>
 
   <footer>
