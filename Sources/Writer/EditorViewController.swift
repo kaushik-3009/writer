@@ -308,7 +308,8 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     }
 
     private func updateStatus() {
-        status.stringValue = "\(wordCount) word\(wordCount == 1 ? "" : "s")"
+        let minutes = max(1, Int((Double(wordCount) / 230).rounded()))
+        status.stringValue = "\(wordCount) word\(wordCount == 1 ? "" : "s") · \(minutes) min read"
     }
 
     private func showStatus() {

@@ -130,7 +130,7 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
     static func warmUp() {
         let sample = "# a **b** *c* ~~d~~ ==e== `f` [[g|h]] [i](j.md) https://k.l #m\n- [x] n\n> o\n---\n"
         let r = NSRange(0, (sample as NSString).length)
-        for rx in [heading, quote, blank, hr, list, bold, italic, strike, mark, code, footnote, wiki, mdLink, autoURL, tag] {
+        for rx in [heading, quote, blank, hr, list, bold, italic, strike, mark, code, table, tableRule, footnote, wiki, mdLink, autoURL, tag] {
             _ = rx.numberOfMatches(in: sample, range: r)
         }
     }
@@ -148,6 +148,8 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
     static let strike  = rx(#"~~(?=\S)(.+?)(?<=\S)~~"#)
     static let mark    = rx(#"==(?=\S)(.+?)(?<=\S)=="#)
     static let code    = rx(#"`[^`\n]+`"#)
+    static let table   = rx(#"^[ \t]*\|.*\|[ \t]*$"#, .anchorsMatchLines)
+    static let tableRule = rx(#"^[ \t]*\|[ \t]*:?-{3,}:?[ \t]*(\|[ \t]*:?-{3,}:?[ \t]*)*\|?[ \t]*$"#, .anchorsMatchLines)
     static let footnote = rx(#"\[\^[^\]\s]+\](?!:)"#)
     static let wiki    = rx(#"!?\[\[([^\[\]\n]+)\]\]"#)
     static let mdLink  = rx(#"!?\[([^\[\]\n]*)\]\(([^()\s]+)(?:\s+"[^"\n]*")?\)"#)
@@ -461,6 +463,21 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
             ts.addAttribute(.foregroundColor, value: Theme.accent, range: shown)
             syntax(NSRange(m.range.location, inner.location - m.range.location))
             syntax(NSRange(NSMaxRange(inner), 2))
+        }
+        // Tables: monospaced so columns line up; pipes and the header rule are quiet.
+        each(Self.table) { m in
+            ts.addAttribute(.font, value: t.mono, range: m.range)
+            let line = ns.substring(with: m.range) as NSString
+            var i = 0
+            while i < line.length {
+                if line.character(at: i) == 124 {   // |
+                    ts.addAttribute(.foregroundColor, value: syn, range: NSRange(m.range.location + i, 1))
+                }
+                i += 1
+            }
+        }
+        each(Self.tableRule) { m in
+            ts.addAttributes([.font: t.mono, .foregroundColor: syn], range: m.range)
         }
         each(Self.footnote) { m in
             ts.addAttributes([.foregroundColor: Theme.accent,

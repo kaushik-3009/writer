@@ -79,6 +79,25 @@ enum MarkdownHTML {
                 i += 1
                 continue
             }
+            // Table: a header row, a |---| rule, then rows.
+            if trimmed.hasPrefix("|"), i + 1 < lines.count,
+               MarkdownHighlighter.tableRule.firstMatch(in: lines[i + 1], range: NSRange(location: 0, length: (lines[i + 1] as NSString).length)) != nil {
+                flushAll()
+                func cells(_ l: String) -> [String] {
+                    var t = l.trimmingCharacters(in: .whitespaces)
+                    if t.hasPrefix("|") { t.removeFirst() }
+                    if t.hasSuffix("|") { t.removeLast() }
+                    return t.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) }
+                }
+                var html = "<table><thead><tr>" + cells(line).map { "<th>\(inline($0))</th>" }.joined() + "</tr></thead><tbody>"
+                i += 2
+                while i < lines.count, lines[i].trimmingCharacters(in: .whitespaces).hasPrefix("|") {
+                    html += "<tr>" + cells(lines[i]).map { "<td>\(inline($0))</td>" }.joined() + "</tr>"
+                    i += 1
+                }
+                out.append(html + "</tbody></table>")
+                continue
+            }
             // List item
             if let m = first(#"^([ \t]*)([-*+]|\d{1,9}[.)])[ \t]+(?:\[([ xX])\][ \t]+)?(.*)$"#, line) {
                 flushPara(); flushQuote()
@@ -195,6 +214,9 @@ enum MarkdownHTML {
             li.task { list-style: none; margin-left: -1.3em; }
             hr { border: 0; border-top: 1px solid #ddd; margin: 2em 0; }
             img { max-width: 100%; }
+            table { border-collapse: collapse; margin: 1em 0; }
+            th, td { border: 1px solid #ddd; padding: 6px 10px; text-align: left; }
+            th { background: #f7f7f9; }
             </style></head><body>
             \(body)
             </body></html>
