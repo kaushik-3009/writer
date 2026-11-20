@@ -7,6 +7,8 @@
 **A tiny, native Markdown notebook for macOS.**<br>
 Opens instantly. Stays out of the way. Your notes are just files.
 
+**[writer-mac.vercel.app](https://writer-mac.vercel.app)** · [Download](https://writer-mac.vercel.app/download/Writer.zip) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
+
 <p>
   <img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-111?style=flat-square&logo=apple&logoColor=white">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-AppKit-F05138?style=flat-square&logo=swift&logoColor=white">
@@ -141,6 +143,16 @@ Sources/Writer/
 ├── BacklinksViewController.swift
 └── Vault.swift                  scanning, search, backlinks
 ```
+
+## Website
+
+The landing page lives in [`site/`](site): one static HTML file with no build step. To deploy it:
+
+```bash
+cd site && npx vercel deploy --prod
+```
+
+To publish a new download, run `./build.sh dist` and copy the zip to `site/download/Writer.zip`.
 
 ## Roadmap
 

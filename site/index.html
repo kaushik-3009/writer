@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Writer — a tiny, native Markdown notebook for Mac</title>
+<meta name="description" content="Writer is a native macOS Markdown notebook. Under 1 MB, opens instantly, 0% idle CPU. Your notes stay plain files in a folder you own.">
+<meta property="og:title" content="Writer — a tiny, native Markdown notebook for Mac">
+<meta property="og:description" content="Under 1 MB. Opens instantly. Your notes are just files.">
+<meta property="og:image" content="/img/screenshot-dark.png">
+<meta name="theme-color" content="#0b0b0e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbfbfc" media="(prefers-color-scheme: light)">
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<style>
+:root {
+  --bg: #fbfbfc;
+  --bg-2: #f2f2f5;
+  --card: #ffffff;
+  --text: #0d0d12;
+  --muted: #5d5f6b;
+  --faint: #8d8f9a;
+  --line: rgba(10, 10, 20, 0.08);
+  --accent: #5b6ef5;
+  --accent-2: #8aa2ff;
+  --glow: rgba(91, 110, 245, 0.22);
+  --chip: rgba(10, 10, 20, 0.05);
+  --mark: rgba(255, 214, 51, 0.45);
+  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 12px 40px rgba(20, 20, 40, .08);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0b0e;
+    --bg-2: #121217;
+    --card: #15151b;
+    --text: #f2f2f5;
+    --muted: #a2a4b0;
+    --faint: #6d6f7b;
+    --line: rgba(255, 255, 255, 0.08);
+    --glow: rgba(91, 110, 245, 0.28);
+    --chip: rgba(255, 255, 255, 0.07);
+    --mark: rgba(255, 214, 51, 0.24);
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 20px 60px rgba(0,0,0,.45);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+a { color: inherit; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+/* Nav */
+nav {
+  position: sticky; top: 0; z-index: 10;
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  background: color-mix(in srgb, var(--bg) 75%, transparent);
+  border-bottom: 1px solid var(--line);
+}
+nav .wrap { display: flex; align-items: center; height: 56px; gap: 24px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; letter-spacing: -0.01em; }
+.brand img { width: 26px; height: 26px; }
+nav .links { margin-left: auto; display: flex; gap: 22px; align-items: center; font-size: 14px; }
+nav .links a { text-decoration: none; color: var(--muted); }
+nav .links a:hover { color: var(--text); }
+@media (max-width: 640px) { nav .links a.hide-sm { display: none; } }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 20px; border-radius: 999px;
+  font-weight: 600; font-size: 15px; text-decoration: none;
+  transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.btn-primary { background: var(--text); color: var(--bg); }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px var(--glow); }
+.btn-ghost { color: var(--text); border: 1px solid var(--line); background: var(--card); }
+.btn-ghost:hover { transform: translateY(-1px); }
+.btn-sm { padding: 7px 14px; font-size: 13px; }
+
+/* Hero */
+.hero { text-align: center; padding: 88px 0 40px; position: relative; }
+.hero .icon { width: 96px; height: 96px; filter: drop-shadow(0 16px 30px var(--glow)); }
+.eyebrow {
+  display: inline-block; margin: 22px 0 18px; padding: 5px 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card);
+  font-size: 13px; color: var(--muted);
+}
+.eyebrow b { color: var(--accent); font-weight: 600; }
+h1 {
+  font-size: clamp(40px, 7vw, 72px); line-height: 1.02; letter-spacing: -0.045em;
+  margin: 0 auto 20px; max-width: 14ch; font-weight: 700;
+}
+h1 .grad {
+  background: linear-gradient(120deg, var(--accent) 10%, var(--accent-2) 90%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.lede { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 40ch; margin: 0 auto 32px; }
+.cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.fine { margin-top: 14px; font-size: 13px; color: var(--faint); }
+
+/* Screenshot */
+.shot { position: relative; margin: 56px auto 0; max-width: 1040px; }
+.shot::before {
+  content: ""; position: absolute; inset: 8% 10% -4%; z-index: -1;
+  background: radial-gradient(closest-side, var(--glow), transparent);
+  filter: blur(40px);
+}
+.shot img { width: 100%; height: auto; display: block; }
+.shot .light { display: block; }
+.shot .dark { display: none; }
+@media (prefers-color-scheme: dark) { .shot .light { display: none; } .shot .dark { display: block; } }
+
+/* Stats */
+.stats {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+  margin: 72px 0 0; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: var(--line);
+}
+.stat { background: var(--card); padding: 28px 24px; }
+.stat .n { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.stat .l { color: var(--muted); font-size: 14px; }
+@media (max-width: 760px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+
+/* Sections */
+section { padding: 96px 0 0; }
+.kicker { color: var(--accent); font-weight: 600; font-size: 14px; letter-spacing: .02em; }
+h2 { font-size: clamp(30px, 4.4vw, 44px); letter-spacing: -0.035em; line-height: 1.1; margin: 8px 0 14px; }
+.sub { color: var(--muted); font-size: 18px; max-width: 52ch; margin: 0 0 40px; }
+
+/* Live preview demo */
+.demo {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: stretch;
+}
+@media (max-width: 760px) { .demo { grid-template-columns: 1fr; } }
+.pane {
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 28px 30px;
+  box-shadow: var(--shadow); min-height: 300px;
+}
+.pane .tag { font-size: 12px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 14px; }
+.raw { font: 14px/1.85 ui-monospace, "SF Mono", Menlo, monospace; color: var(--muted); white-space: pre-wrap; margin: 0; }
+.raw .s { color: var(--faint); opacity: .7; }
+.rendered { font-size: 16px; line-height: 1.75; }
+.rendered h3 { margin: 0 0 8px; font-size: 24px; letter-spacing: -0.02em; }
+.rendered p { margin: 0 0 12px; }
+.rendered .line { position: relative; border-radius: 6px; margin: 0 -8px; padding: 0 8px; transition: background .15s; }
+.rendered .line:hover { background: var(--chip); }
+.rendered .md { color: var(--faint); display: none; font-weight: 400; font-style: normal; }
+.rendered .line:hover .md { display: inline; }
+.rendered mark { background: var(--mark); color: inherit; border-radius: 4px; padding: 0 3px; }
+.rendered code { background: var(--chip); border-radius: 4px; padding: 1px 5px; font: 13.5px ui-monospace, "SF Mono", Menlo, monospace; }
+.rendered .wl { color: var(--accent); }
+.task { display: flex; align-items: center; gap: 10px; }
+.box { width: 17px; height: 17px; border-radius: 5px; border: 1.6px solid var(--faint); flex: none; display: grid; place-items: center; cursor: pointer; }
+.box.on { background: var(--accent); border-color: var(--accent); }
+.box.on::after { content: ""; width: 8px; height: 4px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
+.task.done span:last-child { text-decoration: line-through; color: var(--faint); }
+.hint { font-size: 13px; color: var(--faint); margin-top: 16px; }
+
+/* Feature grid */
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+@media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 580px) { .grid { grid-template-columns: 1fr; } }
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.card .ic {
+  width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); margin-bottom: 16px;
+}
+.card .ic svg { width: 20px; height: 20px; }
+.card h4 { margin: 0 0 6px; font-size: 17px; letter-spacing: -0.01em; }
+.card p { margin: 0; color: var(--muted); font-size: 15px; }
+kbd {
+  font: 12px/1 -apple-system, system-ui, sans-serif; padding: 3px 6px; border-radius: 6px;
+  border: 1px solid var(--line); background: var(--bg-2); color: var(--text); white-space: nowrap;
+}
+
+/* Files section */
+.files { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; }
+@media (max-width: 860px) { .files { grid-template-columns: 1fr; } }
+.tree {
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px 26px;
+  font: 14px/2 ui-monospace, "SF Mono", Menlo, monospace; color: var(--muted); box-shadow: var(--shadow);
+}
+.tree .d { color: var(--text); }
+.checks { list-style: none; padding: 0; margin: 0; }
+.checks li { padding: 10px 0 10px 30px; position: relative; border-bottom: 1px solid var(--line); color: var(--muted); }
+.checks li b { color: var(--text); font-weight: 600; }
+.checks li::before {
+  content: ""; position: absolute; left: 0; top: 15px; width: 16px; height: 16px; border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.checks li::after {
+  content: ""; position: absolute; left: 5px; top: 19px; width: 6px; height: 3px;
+  border: 2px solid var(--accent); border-top: 0; border-right: 0; transform: rotate(-45deg);
+}
+
+/* Shortcuts */
+.keys { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 40px; }
+@media (max-width: 640px) { .keys { grid-template-columns: 1fr; } }
+.keys div { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.keys span { color: var(--muted); }
+
+/* Final CTA */
+.final {
+  margin: 110px 0 0; padding: 64px 32px; text-align: center; border-radius: 28px;
+  background:
+    radial-gradient(600px 240px at 50% 0%, var(--glow), transparent),
+    var(--card);
+  border: 1px solid var(--line);
+}
+.final img { width: 72px; height: 72px; }
+.final h2 { margin-top: 18px; }
+footer { padding: 48px 0 56px; color: var(--faint); font-size: 14px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+footer a { color: var(--muted); text-decoration: none; }
+
+.reveal { opacity: 0; transform: translateY(14px); transition: opacity .7s ease, transform .7s ease; }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="/icon.png" alt="">Writer</a>
+    <div class="links">
+      <a class="hide-sm" href="#features">Features</a>
+      <a class="hide-sm" href="#speed">Speed</a>
+      <a class="hide-sm" href="#shortcuts">Shortcuts</a>
+      <a class="btn btn-primary btn-sm" href="/download/Writer.zip" download>Download</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero wrap">
+  <img class="icon" src="/icon.png" alt="Writer app icon">
+  <div><span class="eyebrow"><b>New</b> &nbsp;Version 0.2 with live preview</span></div>
+  <h1>Notes that open <span class="grad">before you think.</span></h1>
+  <p class="lede">A tiny, native Markdown notebook for Mac. Under 1&nbsp;MB, no account, no lock-in. Your notes are just files.</p>
+  <div class="cta">
+    <a class="btn btn-primary" href="/download/Writer.zip" download>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.27-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.66 1.37-.58.67-1.1 1.76-.96 2.8 1.01.08 2.05-.52 2.68-1.28z"/></svg>
+      Download for Mac
+    </a>
+    <a class="btn btn-ghost" href="#features">See what's inside</a>
+  </div>
+  <p class="fine">macOS 13 or later · Apple Silicon &amp; Intel · Free</p>
+
+  <div class="shot reveal">
+    <img class="light" src="/img/screenshot-light.png" alt="Writer in light mode, showing a note with checkboxes, bullets, a quote and a code block" width="2200" height="1448">
+    <img class="dark" src="/img/screenshot-dark.png" alt="Writer in dark mode, showing a note with checkboxes, bullets, a quote and a code block" width="2200" height="1483">
+  </div>
+
+  <div class="stats reveal" id="speed">
+    <div class="stat"><div class="n">&lt;1 MB</div><div class="l">The whole app</div></div>
+    <div class="stat"><div class="n">~1 ms</div><div class="l">Per keystroke, even in a 5 MB note</div></div>
+    <div class="stat"><div class="n">60 ms</div><div class="l">Search 10,000 notes</div></div>
+    <div class="stat"><div class="n">0%</div><div class="l">CPU when you're not typing</div></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="reveal">
+    <div class="kicker">Live preview</div>
+    <h2>Markdown that gets out of your way.</h2>
+    <p class="sub">Syntax hides itself everywhere except the line you're editing. You write plain text and read a clean page, and the file on disk stays plain Markdown.</p>
+    <div class="demo">
+      <div class="pane">
+        <div class="tag">On disk</div>
+<pre class="raw"><span class="s">## </span>Launch plan
+Ship the <span class="s">**</span>first build<span class="s">**</span> and the
+<span class="s">==</span>landing page<span class="s">==</span>. See <span class="s">[[</span>Ideas<span class="s">]]</span>.
+
+<span class="s">- [x] </span>Live preview
+<span class="s">- [ ] </span>Tell friends
+<span class="s">- [ ] </span>Run <span class="s">`</span>./build.sh dist<span class="s">`</span></pre>
+      </div>
+      <div class="pane rendered">
+        <div class="tag">In Writer</div>
+        <h3 class="line"><span class="md">## </span>Launch plan</h3>
+        <p class="line">Ship the <b><span class="md">**</span>first build<span class="md">**</span></b> and the <mark><span class="md">==</span>landing page<span class="md">==</span></mark>. See <span class="wl"><span class="md">[[</span>Ideas<span class="md">]]</span></span>.</p>
+        <div class="task done line"><span class="box on" role="checkbox" aria-checked="true" tabindex="0"></span><span>Live preview</span></div>
+        <div class="task line"><span class="box" role="checkbox" aria-checked="false" tabindex="0"></span><span>Tell friends</span></div>
+        <div class="task line"><span class="box" role="checkbox" aria-checked="false" tabindex="0"></span><span>Run <code>./build.sh dist</code></span></div>
+        <div class="hint">Hover a line to reveal its syntax. Click a box to check it off.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="reveal">
+    <div class="kicker">Everything you need</div>
+    <h2>Small app. Real features.</h2>
+    <p class="sub">Writer covers what a daily notes app needs, and it does it with native code instead of a bundled browser.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>
+        <h4>Wiki links &amp; backlinks</h4>
+        <p>Type <kbd>[[</kbd> to link notes, with autocomplete. See every note that links back with <kbd>⇧⌘B</kbd>.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div>
+        <h4>Instant search</h4>
+        <p>Fuzzy-find any note with <kbd>⌘O</kbd>. Search inside every note with <kbd>⇧⌘F</kbd>, in parallel, as you type.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+        <h4>Daily notes</h4>
+        <p><kbd>⌘D</kbd> opens today's page in your journal, ready for whatever the day brings.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/></svg></div>
+        <h4>Real checkboxes</h4>
+        <p>Tasks render as checkboxes you can click. Lists continue when you press Return.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+        <h4>Works with Obsidian</h4>
+        <p>Open any existing vault as-is. Rename a note and every link to it is updated.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></div>
+        <h4>Light &amp; dark</h4>
+        <p>Follows your system appearance and accent colour. Quiet, native, and at home on macOS.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <div class="files">
+      <div>
+        <div class="kicker">Your files, your rules</div>
+        <h2>No database. No account. No export.</h2>
+        <p class="sub">Every note is a <code>.md</code> file in a folder you choose. Writer watches it for changes, so you can edit in any app, sync with anything, and version with git.</p>
+        <ul class="checks">
+          <li><b>Plain Markdown</b>, readable forever</li>
+          <li><b>Sync your way</b> with iCloud Drive, Dropbox or git</li>
+          <li><b>Live reload</b> when files change on disk</li>
+          <li><b>Private</b>: no telemetry, no network access</li>
+        </ul>
+      </div>
+      <div class="tree">
+        <div class="d">~/Documents/Notes/</div>
+        <div>├── <span class="d">Journal/</span></div>
+        <div>│&nbsp;&nbsp;&nbsp;├── 2026-11-19.md</div>
+        <div>│&nbsp;&nbsp;&nbsp;└── 2026-11-20.md</div>
+        <div>├── <span class="d">Projects/</span></div>
+        <div>│&nbsp;&nbsp;&nbsp;└── Writer launch.md</div>
+        <div>├── Ideas.md</div>
+        <div>└── Inbox.md</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="shortcuts" class="reveal">
+    <div class="kicker">Keyboard first</div>
+    <h2>Never reach for the mouse.</h2>
+    <p class="sub">Every action has a shortcut that feels like it belongs on a Mac.</p>
+    <div class="keys">
+      <div><span>Quick Open or create</span><kbd>⌘O</kbd></div>
+      <div><span>Bold / Italic</span><kbd>⌘B</kbd> <kbd>⌘I</kbd></div>
+      <div><span>Search all notes</span><kbd>⇧⌘F</kbd></div>
+      <div><span>Highlight</span><kbd>⇧⌘H</kbd></div>
+      <div><span>Today's note</span><kbd>⌘D</kbd></div>
+      <div><span>Insert link</span><kbd>⌘K</kbd></div>
+      <div><span>Backlinks</span><kbd>⇧⌘B</kbd></div>
+      <div><span>Toggle checkbox</span><kbd>⌘↩</kbd></div>
+      <div><span>Back / Forward</span><kbd>⌘[</kbd> <kbd>⌘]</kbd></div>
+      <div><span>Show Markdown syntax</span><kbd>⌘/</kbd></div>
+    </div>
+  </section>
+
+  <div class="final reveal">
+    <img src="/icon.png" alt="">
+    <h2>Start writing in a second.</h2>
+    <p class="sub" style="margin: 0 auto 28px">Download Writer, pick a folder, and type.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="/download/Writer.zip" download>Download for Mac</a>
+    </div>
+    <p class="fine">Not notarized yet. On first launch, right-click Writer.app and choose Open.</p>
+  </div>
+
+  <footer>
+    <span>Writer · Made for the Mac</span>
+    <span><a href="#features">Features</a> &nbsp;·&nbsp; <a href="#shortcuts">Shortcuts</a></span>
+  </footer>
+</main>
+
+<script>
+  // Fade sections in as they scroll into view.
+  const io = new IntersectionObserver((es) => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  }), { rootMargin: '0px 0px -8% 0px' });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  // Clickable checkboxes in the live-preview demo.
+  document.querySelectorAll('.box').forEach(b => {
+    const toggle = () => {
+      const on = b.classList.toggle('on');
+      b.setAttribute('aria-checked', on);
+      b.closest('.task').classList.toggle('done', on);
+    };
+    b.addEventListener('click', toggle);
+    b.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); } });
+  });
+</script>
+</body>
+</html>
