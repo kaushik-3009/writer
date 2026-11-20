@@ -5,7 +5,7 @@ import AppKit
 final class EditorTextView: NSTextView {
     var noteNames: () -> [String] = { [] }
     var onFollowLink: (String) -> Void = { _ in }
-    var maxContentWidth: CGFloat = 760
+    var maxContentWidth: CGFloat = 700
 
     private static let listRx = try! NSRegularExpression(pattern: #"^([ \t]*)([-*+]|(\d{1,9})([.)]))([ \t]+)(\[[ xX]\][ \t]+)?"#)
     private static let taskRx = try! NSRegularExpression(pattern: #"^([ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+)\[([ xX])\]"#)
@@ -16,7 +16,7 @@ final class EditorTextView: NSTextView {
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
         let side = max(28, ((newSize.width - maxContentWidth) / 2).rounded())
-        let inset = NSSize(width: side, height: 32)
+        let inset = NSSize(width: side, height: 40)
         if textContainerInset != inset { textContainerInset = inset }
     }
 
@@ -39,7 +39,37 @@ final class EditorTextView: NSTextView {
             onFollowLink(t)
             return
         }
+        if !event.modifierFlags.contains(.shift), event.clickCount == 1, let box = checkbox(at: event) {
+            toggleBox(box)
+            return
+        }
         super.mouseDown(with: event)
+    }
+
+    // MARK: Checkboxes (drawn by MarkdownLayoutManager in live preview)
+
+    /// The "[ ]" under the mouse, if a drawn checkbox is there.
+    private func checkbox(at event: NSEvent) -> NSRange? {
+        guard let lm = layoutManager, let tc = textContainer, let ts = textStorage, ts.length > 0 else { return nil }
+        var p = convert(event.locationInWindow, from: nil)
+        p.x -= textContainerOrigin.x
+        p.y -= textContainerOrigin.y
+        let g = lm.glyphIndex(for: p, in: tc, fractionOfDistanceThroughGlyph: nil)
+        let ci = lm.characterIndexForGlyph(at: g)
+        guard ci < ts.length else { return nil }
+        var box = NSRange(0, 0)
+        let line = (ts.string as NSString).lineRange(for: NSRange(ci, 0))
+        guard ts.attribute(.writerCheckbox, at: ci, longestEffectiveRange: &box, in: line) != nil, box.length == 3 else { return nil }
+        let rect = lm.boundingRect(forGlyphRange: lm.glyphRange(forCharacterRange: box, actualCharacterRange: nil), in: tc)
+        return rect.insetBy(dx: -4, dy: -3).contains(p) ? box : nil
+    }
+
+    private func toggleBox(_ box: NSRange) {
+        let mark = NSRange(box.location + 1, 1)
+        let checked = (string as NSString).substring(with: mark) != " "
+        let sel = selectedRange()
+        replace(mark, with: checked ? " " : "x")
+        setSelectedRange(sel)
     }
 
     override func flagsChanged(with event: NSEvent) {

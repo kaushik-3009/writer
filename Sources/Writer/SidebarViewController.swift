@@ -22,7 +22,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         outline.headerView = nil
         outline.style = .sourceList
         outline.floatsGroupRows = false
-        outline.indentationPerLevel = 12
+        outline.indentationPerLevel = 14
         outline.autoresizesOutlineColumn = false
         outline.dataSource = self
         outline.delegate = self
@@ -120,32 +120,48 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
 
     func outlineView(_ ov: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
         guard let node = item as? FileNode else { return nil }
-        let id = NSUserInterfaceItemIdentifier("cell")
-        let cell = (ov.makeView(withIdentifier: id, owner: self) as? NSTableCellView) ?? makeCell(id)
+        let id = NSUserInterfaceItemIdentifier(node.isDir ? "folder" : "note")
+        let cell = (ov.makeView(withIdentifier: id, owner: self) as? NSTableCellView) ?? makeCell(id, folder: node.isDir)
         cell.textField?.stringValue = node.name
-        cell.imageView?.image = NSImage(systemSymbolName: node.isDir ? "folder" : "doc.text", accessibilityDescription: nil)
-        cell.imageView?.contentTintColor = node.isDir ? .controlAccentColor : .secondaryLabelColor
+        cell.toolTip = node.name
         return cell
     }
 
-    private func makeCell(_ id: NSUserInterfaceItemIdentifier) -> NSTableCellView {
+    func outlineView(_ ov: NSOutlineView, heightOfRowByItem item: Any) -> CGFloat { 26 }
+
+    /// Folders get a quiet folder icon; notes are just their names, like Notes and Bear.
+    private func makeCell(_ id: NSUserInterfaceItemIdentifier, folder: Bool) -> NSTableCellView {
         let cell = NSTableCellView()
         cell.identifier = id
-        let img = NSImageView()
-        img.symbolConfiguration = .init(pointSize: 12, weight: .regular)
         let tf = NSTextField(labelWithString: "")
-        tf.lineBreakMode = .byTruncatingMiddle
-        [img, tf].forEach { $0.translatesAutoresizingMaskIntoConstraints = false; cell.addSubview($0) }
-        cell.imageView = img
+        tf.lineBreakMode = .byTruncatingTail
+        tf.font = .systemFont(ofSize: 13, weight: folder ? .medium : .regular)
+        tf.textColor = folder ? .secondaryLabelColor : .labelColor
+        tf.translatesAutoresizingMaskIntoConstraints = false
+        tf.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        cell.addSubview(tf)
         cell.textField = tf
-        NSLayoutConstraint.activate([
-            img.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2),
-            img.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
-            img.widthAnchor.constraint(equalToConstant: 16),
-            tf.leadingAnchor.constraint(equalTo: img.trailingAnchor, constant: 6),
-            tf.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -4),
+        var cs = [
+            tf.trailingAnchor.constraint(lessThanOrEqualTo: cell.trailingAnchor, constant: -6),
             tf.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
-        ])
+        ]
+        if folder {
+            let img = NSImageView(image: NSImage(systemSymbolName: "folder", accessibilityDescription: "Folder")!)
+            img.symbolConfiguration = .init(pointSize: 12, weight: .regular)
+            img.contentTintColor = .tertiaryLabelColor
+            img.translatesAutoresizingMaskIntoConstraints = false
+            cell.addSubview(img)
+            cell.imageView = img
+            cs += [
+                img.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2),
+                img.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+                img.widthAnchor.constraint(equalToConstant: 16),
+                tf.leadingAnchor.constraint(equalTo: img.trailingAnchor, constant: 6),
+            ]
+        } else {
+            cs.append(tf.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 4))
+        }
+        NSLayoutConstraint.activate(cs)
         return cell
     }
 

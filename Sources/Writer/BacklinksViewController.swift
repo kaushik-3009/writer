@@ -2,14 +2,22 @@ import AppKit
 
 final class BacklinksViewController: NSViewController, NSTableViewDataSource, NSTableViewDelegate {
     var onOpen: ((URL, NSRange) -> Void)?
-    private var items: [Vault.Match] = []
-    private let header = NSTextField(labelWithString: "BACKLINKS")
-    private let empty = NSTextField(labelWithString: "No other notes link here.")
+
+    /// One row per linking note: its first mention, plus how many there are.
+    private struct Row {
+        let url: URL
+        let range: NSRange
+        let snippet: NSAttributedString
+        let count: Int
+    }
+    private var rows: [Row] = []
+    private let header = NSTextField(labelWithString: "Linked mentions")
+    private let empty = NSTextField(wrappingLabelWithString: "No other notes link here yet.")
     private let table = NSTableView()
 
     override func loadView() {
         let v = NSView()
-        header.font = .systemFont(ofSize: 11, weight: .semibold)
+        header.font = .systemFont(ofSize: 12, weight: .semibold)
         header.textColor = .secondaryLabelColor
         empty.font = .systemFont(ofSize: 12)
         empty.textColor = .tertiaryLabelColor
@@ -18,7 +26,7 @@ final class BacklinksViewController: NSViewController, NSTableViewDataSource, NS
         table.addTableColumn(col)
         table.headerView = nil
         table.style = .inset
-        table.rowHeight = 52
+        table.usesAutomaticRowHeights = true
         table.backgroundColor = .clear
         table.dataSource = self
         table.delegate = self
@@ -36,11 +44,12 @@ final class BacklinksViewController: NSViewController, NSTableViewDataSource, NS
             v.addSubview(s)
         }
         NSLayoutConstraint.activate([
-            header.topAnchor.constraint(equalTo: v.safeAreaLayoutGuide.topAnchor, constant: 10),
-            header.leadingAnchor.constraint(equalTo: v.leadingAnchor, constant: 16),
-            empty.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 10),
+            header.topAnchor.constraint(equalTo: v.safeAreaLayoutGuide.topAnchor, constant: 12),
+            header.leadingAnchor.constraint(equalTo: v.leadingAnchor, constant: 18),
+            empty.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 8),
             empty.leadingAnchor.constraint(equalTo: header.leadingAnchor),
-            scroll.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 4),
+            empty.trailingAnchor.constraint(equalTo: v.trailingAnchor, constant: -18),
+            scroll.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 6),
             scroll.leadingAnchor.constraint(equalTo: v.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: v.trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: v.bottomAnchor),
@@ -48,29 +57,66 @@ final class BacklinksViewController: NSViewController, NSTableViewDataSource, NS
         view = v
     }
 
-    func show(_ matches: [Vault.Match]) {
-        items = matches
-        let files = Set(matches.map(\.url.path)).count
-        header.stringValue = files == 0 ? "BACKLINKS" : "BACKLINKS · \(files)"
-        empty.isHidden = !matches.isEmpty
+    private static let wikiRx = try! NSRegularExpression(pattern: #"!?\[\[([^\[\]|\n]*\|)?([^\[\]\n]+)\]\]"#)
+    private static let noiseRx = try! NSRegularExpression(pattern: #"\*\*|__|==|~~|`|^#{1,6} |^\s*[-*+] (\[[ xX]\] )?"#,
+                                                          options: .anchorsMatchLines)
+
+    /// The snippet as you'd read it in the note: link brackets and emphasis markers removed,
+    /// mentions of this note highlighted.
+    private static func readable(_ snippet: String, name: String) -> NSAttributedString {
+        var s = snippet as NSString
+        for m in wikiRx.matches(in: s as String, range: NSRange(location: 0, length: s.length)).reversed() {
+            s = s.replacingCharacters(in: m.range, with: s.substring(with: m.range(at: 2))) as NSString
+        }
+        s = noiseRx.stringByReplacingMatches(in: s as String, range: NSRange(location: 0, length: s.length),
+                                             withTemplate: "") as NSString
+        let out = NSMutableAttributedString(string: s as String, attributes: [
+            .font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.secondaryLabelColor])
+        if !name.isEmpty {
+            var r = NSRange(location: 0, length: s.length)
+            while true {
+                let f = s.range(of: name, options: .caseInsensitive, range: r)
+                if f.location == NSNotFound { break }
+                out.addAttributes([.foregroundColor: NSColor.labelColor,
+                                   .font: NSFont.systemFont(ofSize: 12, weight: .semibold)], range: f)
+                r = NSRange(location: NSMaxRange(f), length: s.length - NSMaxRange(f))
+            }
+        }
+        return out
+    }
+
+    func show(_ matches: [Vault.Match], linkingTo name: String) {
+        var order: [String] = []
+        var groups: [String: [Vault.Match]] = [:]
+        for m in matches {
+            if groups[m.url.path] == nil { order.append(m.url.path) }
+            groups[m.url.path, default: []].append(m)
+        }
+        rows = order.map { path in
+            let g = groups[path]!
+            return Row(url: g[0].url, range: g[0].range, snippet: Self.readable(g[0].snippet, name: name), count: g.count)
+        }
+        header.stringValue = rows.isEmpty ? "Linked mentions" : "Linked mentions  \(rows.count)"
+        empty.isHidden = !rows.isEmpty
         table.reloadData()
     }
 
-    func numberOfRows(in tableView: NSTableView) -> Int { items.count }
+    func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
 
     func tableView(_ tv: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         let id = NSUserInterfaceItemIdentifier("bl")
-        let cell = (tv.makeView(withIdentifier: id, owner: self) as? TwoLineCell) ?? TwoLineCell(id: id, titleSize: 12, detailLines: 2)
-        let m = items[row]
-        cell.title.stringValue = m.url.deletingPathExtension().lastPathComponent
-        cell.detail.stringValue = m.snippet
+        let cell = (tv.makeView(withIdentifier: id, owner: self) as? TwoLineCell) ?? TwoLineCell(id: id, titleSize: 13, detailLines: 3)
+        let r = rows[row]
+        let title = r.url.deletingPathExtension().lastPathComponent
+        cell.title.stringValue = r.count > 1 ? "\(title)  ·  \(r.count)" : title
+        cell.detail.attributedStringValue = r.snippet
         return cell
     }
 
     @objc private func clicked() {
-        guard items.indices.contains(table.clickedRow) else { return }
-        let m = items[table.clickedRow]
-        onOpen?(m.url, m.range)
+        guard rows.indices.contains(table.clickedRow) else { return }
+        let r = rows[table.clickedRow]
+        onOpen?(r.url, r.range)
     }
 }
 
@@ -86,7 +132,7 @@ final class TwoLineCell: NSTableCellView {
         title.lineBreakMode = .byTruncatingTail
         detail.font = .systemFont(ofSize: titleSize - 1)
         detail.textColor = .secondaryLabelColor
-        detail.lineBreakMode = .byTruncatingTail
+        detail.lineBreakMode = .byWordWrapping
         detail.maximumNumberOfLines = detailLines
         detail.cell?.truncatesLastVisibleLine = true
         textField = title
@@ -96,12 +142,13 @@ final class TwoLineCell: NSTableCellView {
             addSubview(f)
         }
         NSLayoutConstraint.activate([
-            title.topAnchor.constraint(equalTo: topAnchor, constant: 4),
+            title.topAnchor.constraint(equalTo: topAnchor, constant: 6),
             title.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
             title.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -6),
-            detail.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 1),
+            detail.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 2),
             detail.leadingAnchor.constraint(equalTo: title.leadingAnchor),
             detail.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
+            detail.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -6),
         ])
     }
     required init?(coder: NSCoder) { fatalError() }

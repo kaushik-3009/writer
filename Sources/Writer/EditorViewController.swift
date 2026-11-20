@@ -6,6 +6,9 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     private(set) var textView: EditorTextView!
     private var scrollView: NSScrollView!
     private let placeholder = NSTextField(labelWithString: "No note open\n\n⌘O  find or create a note\n⌘N  new note")
+    /// Word count: faint, bottom-right, visible only while you type.
+    private let status = NSTextField(labelWithString: "")
+    private var statusFade: DispatchWorkItem?
 
     private(set) var url: URL?
     private(set) var dirty = false
@@ -28,7 +31,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
 
         // Explicit TextKit 1 stack: predictable, fast, low-memory for plain text.
         storage.delegate = highlighter
-        let lm = NSLayoutManager()
+        let lm = MarkdownLayoutManager()
         lm.allowsNonContiguousLayout = true
         storage.addLayoutManager(lm)
         let tc = NSTextContainer(size: NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
@@ -55,6 +58,16 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         tv.backgroundColor = .textBackgroundColor
         tv.insertionPointColor = .controlAccentColor
         tv.typingAttributes = highlighter.theme.base
+        highlighter.livePreview = !UserDefaults.standard.bool(forKey: "showSyntax")
+        highlighter.selection = { [weak self, weak tv] in
+            guard let self, let tv, !self.untouched else { return NSRange(location: NSNotFound, length: 0) }
+            return tv.selectedRange()
+        }
+        highlighter.visibleRange = { [weak tv] in
+            guard let tv, let lm = tv.layoutManager, let tc = tv.textContainer else { return nil }
+            let glyphs = lm.glyphRange(forBoundingRect: tv.visibleRect, in: tc)
+            return lm.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+        }
         tv.isVerticallyResizable = true
         tv.isHorizontallyResizable = false
         tv.autoresizingMask = [.width]
@@ -77,6 +90,12 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         placeholder.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(placeholder)
 
+        status.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+        status.textColor = .tertiaryLabelColor
+        status.alphaValue = 0
+        status.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(status)
+
         NSLayoutConstraint.activate([
             sv.topAnchor.constraint(equalTo: root.topAnchor),
             sv.bottomAnchor.constraint(equalTo: root.bottomAnchor),
@@ -84,6 +103,8 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
             sv.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             placeholder.centerXAnchor.constraint(equalTo: root.centerXAnchor),
             placeholder.centerYAnchor.constraint(equalTo: root.centerYAnchor),
+            status.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -16),
+            status.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -10),
         ])
 
         textView = tv
@@ -113,6 +134,8 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         showEmpty(false)
         view.window?.makeFirstResponder(textView)
         wordCount = Self.countWords(text)
+        updateStatus()
+        status.alphaValue = 0
         return true
     }
 
@@ -135,10 +158,14 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     private func setText(_ text: String, keepSelection: Bool) {
         let sel = textView.selectedRange()
         let visible = scrollView.contentView.bounds.origin
+        settingText = true
+        defer { settingText = false }
+        if !keepSelection { untouched = true }
         storage.beginEditing()
         storage.replaceCharacters(in: NSRange(0, storage.length), with: text)
         storage.endEditing()
         textView.undoManager?.removeAllActions()
+        activeLines = (-1, -1)
         if keepSelection {
             let len = storage.length
             textView.setSelectedRange(NSRange(min(sel.location, len), 0))
@@ -155,6 +182,52 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         highlighter.theme = theme
         textView.typingAttributes = theme.base
         highlighter.highlightAll(storage)
+    }
+
+    var livePreview: Bool {
+        get { highlighter.livePreview }
+        set {
+            highlighter.livePreview = newValue
+            UserDefaults.standard.set(!newValue, forKey: "showSyntax")
+            highlighter.highlightAll(storage)
+        }
+    }
+
+    // MARK: Live preview
+
+    /// True from opening a note until the first click or keystroke: the note shows fully rendered,
+    /// even the line holding the cursor.
+    private var untouched = false
+    private var settingText = false
+
+    /// First and last paragraph start of the selection the last time we restyled for it.
+    private var activeLines = (first: -1, last: -1)
+
+    /// Lines show raw Markdown only while the cursor is on them: when the selection moves to other
+    /// lines, restyle the lines it left and the lines it entered.
+    func textViewDidChangeSelection(_ notification: Notification) {
+        guard highlighter.livePreview, !settingText else { return }
+        untouched = false
+        let ns = storage.mutableString
+        let sel = textView.selectedRange()
+        guard sel.location <= ns.length else { return }
+        let first = ns.paragraphRange(for: NSRange(sel.location, 0)).location
+        let last = ns.paragraphRange(for: NSRange(min(NSMaxRange(sel), ns.length), 0)).location
+        guard first != activeLines.first || last != activeLines.last else { return }
+        let old = activeLines
+        activeLines = (first, last)
+        var ranges = [NSRange(first, max(0, last - first))]
+        if old.first >= 0 { ranges.append(NSRange(old.first, max(0, old.last - old.first))) }
+        highlighter.refresh(storage, ranges)
+    }
+
+    /// Hidden-syntax and drawing attributes belong to existing text; never carry them into typed text.
+    func textView(_ textView: NSTextView, shouldChangeTypingAttributes old: [String: Any],
+                  toAttributes new: [NSAttributedString.Key: Any]) -> [NSAttributedString.Key: Any] {
+        var a = new
+        NSAttributedString.Key.writerKeys.forEach { a[$0] = nil }
+        if (a[.foregroundColor] as? NSColor) == NSColor.clear { a[.foregroundColor] = NSColor.textColor }
+        return a
     }
 
     // MARK: Navigation within the note
@@ -178,6 +251,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
 
     func textDidChange(_ notification: Notification) {
         dirty = true
+        showStatus()
         saveWork?.cancel()
         let work = DispatchWorkItem { [weak self] in self?.saveNow() }
         saveWork = work
@@ -195,6 +269,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
             savedMTime = Self.mtime(url)
             dirty = false
             wordCount = Self.countWords(text)
+            updateStatus()
             onSaved?()
         } catch {
             NSLog("Writer: failed to save \(url.path): \(error)")
@@ -217,6 +292,22 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
             wordCount = Self.countWords(disk)
             onSaved?()
         }
+    }
+
+    private func updateStatus() {
+        status.stringValue = "\(wordCount) word\(wordCount == 1 ? "" : "s")"
+    }
+
+    private func showStatus() {
+        statusFade?.cancel()
+        if status.alphaValue < 1 {
+            NSAnimationContext.runAnimationGroup { $0.duration = 0.15; status.animator().alphaValue = 1 }
+        }
+        let fade = DispatchWorkItem { [weak self] in
+            NSAnimationContext.runAnimationGroup { $0.duration = 0.6; self?.status.animator().alphaValue = 0 }
+        }
+        statusFade = fade
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5, execute: fade)
     }
 
     private static func mtime(_ url: URL) -> Date? {

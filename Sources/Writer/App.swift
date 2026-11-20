@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = MainMenu.build()
+        DispatchQueue.global(qos: .userInitiated).async { MarkdownHighlighter.warmUp() }
         NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
             self?.windowController?.saveNow()
         }
@@ -169,6 +170,7 @@ enum MainMenu {
 
         submenu("View", [
             item("Toggle Sidebar", #selector(NSSplitViewController.toggleSidebar(_:)), "s", [.command, .control]),
+            item("Show Markdown Syntax", #selector(MainWindowController.toggleSyntax(_:)), "/"),
             item("Show Backlinks", #selector(MainWindowController.toggleBacklinks(_:)), "b", [.command, .shift]),
             .separator(),
             item("Back", #selector(MainWindowController.goBack(_:)), "["),

@@ -21,9 +21,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     private var lastNoteKey: String { "lastNote:" + vault.root.path }
 
+    static let defaultFontSize: CGFloat = 16
+
     static var fontSize: CGFloat {
         let v = UserDefaults.standard.double(forKey: "fontSize")
-        return v > 0 ? CGFloat(v) : 15
+        return v > 0 ? CGFloat(v) : defaultFontSize
     }
 
     init(vault: Vault) {
@@ -39,7 +41,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
         sidebar.controller = self
         let sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebar)
-        sidebarItem.minimumThickness = 170
+        sidebarItem.minimumThickness = 180
         sidebarItem.maximumThickness = 420
         let editorItem = NSSplitViewItem(viewController: editor)
         editorItem.minimumThickness = 320
@@ -49,7 +51,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         backlinksItem.canCollapse = true
         backlinksItem.isCollapsed = !UserDefaults.standard.bool(forKey: "showBacklinks")
         [sidebarItem, editorItem, backlinksItem].forEach(split.addSplitViewItem)
-        split.splitView.autosaveName = "WriterSplit"
+        let splitKey = "WriterSplit2"
+        let firstRun = UserDefaults.standard.object(forKey: "NSSplitView Subview Frames " + splitKey) == nil
+        split.splitView.autosaveName = splitKey
         w.contentViewController = split
 
         let tb = NSToolbar(identifier: "main")
@@ -57,18 +61,31 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         tb.displayMode = .iconOnly
         w.toolbar = tb
         w.toolbarStyle = .unified
+        // Minimal chrome: no title text, and the editor runs up under the toolbar.
+        w.titleVisibility = .hidden
+        w.titlebarAppearsTransparent = true
 
-        if !w.setFrameUsingName("WriterMainWindow") {
+        // Read our saved frame before AppKit does: when the saved screen size doesn't match exactly
+        // (it shifts by a point as the menu bar or Dock change), AppKit recenters the window on the main
+        // display. Enable autosave first (it applies AppKit's version), then put back our own.
+        let saved = Self.savedFrame()
+        w.setFrameAutosaveName("WriterMainWindow")
+        if let saved {
+            w.setFrame(Self.onItsScreen(saved), display: false)
+        } else {
             w.setContentSize(NSSize(width: 1100, height: 720))
             w.center()
         }
-        w.setFrameAutosaveName("WriterMainWindow")
 
         _ = editor.view
+        if firstRun {
+            w.layoutIfNeeded()
+            split.splitView.setPosition(250, ofDividerAt: 0)
+        }
         editor.textView.noteNames = { [weak self] in self?.vault.titles ?? [] }
         editor.textView.onFollowLink = { [weak self] in self?.followLink($0) }
         editor.onSaved = { [weak self] in self?.updateTitle() }
-        editor.onClosed = { [weak self] in self?.updateTitle(); self?.backlinks.show([]) }
+        editor.onClosed = { [weak self] in self?.updateTitle(); self?.backlinks.show([], linkingTo: "") }
         backlinks.onOpen = { [weak self] url, range in self?.open(url, reveal: range) }
         vault.onChange = { [weak self] structural in self?.vaultChanged(structural) }
 
@@ -82,6 +99,31 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    /// The frame AppKit autosaved ("x y w h ..."). Read directly, because `setFrameUsingName` moves a
+    /// frame that hangs off its screen to the main display — e.g. from the laptop to an external monitor.
+    private static func savedFrame() -> NSRect? {
+        guard let s = UserDefaults.standard.string(forKey: "NSWindow Frame WriterMainWindow") else { return nil }
+        let n = s.split(separator: " ").compactMap { Double($0) }
+        guard n.count >= 4, n[2] > 100, n[3] > 100 else { return nil }
+        return NSRect(x: n[0], y: n[1], width: n[2], height: n[3])
+    }
+
+    /// Fits `f` fully onto the screen it overlaps most, so the window reopens where it was.
+    private static func onItsScreen(_ f: NSRect) -> NSRect {
+        func overlap(_ s: NSScreen) -> CGFloat {
+            let i = s.visibleFrame.intersection(f)
+            return i.isNull ? 0 : i.width * i.height
+        }
+        guard let screen = NSScreen.screens.max(by: { overlap($0) < overlap($1) }), overlap(screen) > 0,
+              let v = Optional(screen.visibleFrame) else { return f }
+        var r = f
+        r.size.width = min(r.width, v.width)
+        r.size.height = min(r.height, v.height)
+        r.origin.x = min(max(r.minX, v.minX), v.maxX - r.width)
+        r.origin.y = min(max(r.minY, v.minY), v.maxY - r.height)
+        return r
+    }
 
     // MARK: Opening notes
 
@@ -189,7 +231,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         let work = DispatchWorkItem { [weak self] in
             self?.vault.backlinks(to: url) { [weak self] matches in
                 guard let self, self.editor.url?.path == url.path else { return }
-                self.backlinks.show(matches)
+                self.backlinks.show(matches, linkingTo: self.vault.title(url))
             }
         }
         backlinkWork = work
@@ -334,13 +376,18 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     }
     @objc func biggerText(_ sender: Any?) { setFontSize(Self.fontSize + 1) }
     @objc func smallerText(_ sender: Any?) { setFontSize(Self.fontSize - 1) }
-    @objc func actualSizeText(_ sender: Any?) { setFontSize(15) }
+    @objc func actualSizeText(_ sender: Any?) { setFontSize(Self.defaultFontSize) }
+
+    @objc func toggleSyntax(_ sender: Any?) { editor.livePreview.toggle() }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
         case #selector(goBack(_:)): return !back.isEmpty
         case #selector(goForward(_:)): return !forward.isEmpty
         case #selector(renameCurrent(_:)), #selector(trashCurrent(_:)): return editor.url != nil
+        case #selector(toggleSyntax(_:)):
+            item.state = editor.livePreview ? .off : .on
+            return editor.url != nil
         case #selector(toggleBacklinks(_:)):
             item.title = backlinksItem.isCollapsed ? "Show Backlinks" : "Hide Backlinks"
             return true
@@ -356,11 +403,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     // MARK: Toolbar
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleSidebar, .sidebarTrackingSeparator, .newNote, .flexibleSpace, .search, .backlinks]
+        [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .search, .newNote]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        toolbarDefaultItemIdentifiers(toolbar) + [.space]
+        toolbarDefaultItemIdentifiers(toolbar) + [.backlinks, .space]
     }
 
     func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier,
@@ -372,7 +419,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             item.toolTip = label
             item.action = action
             item.target = self
-            item.isBordered = true
+            item.isBordered = false
             return item
         }
         switch id {
