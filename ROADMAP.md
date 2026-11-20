@@ -61,7 +61,7 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.3 | Random note | ⌥⇧⌘R | |
 | 💭 | Tabs / multiple windows | |
 | 💭 | Graph view | |
-| 💭 | Bookmarks / pinned notes | |
+| ✅ 0.5 | Pinned notes | ⌥⌘P or right-click; shown at the top of the sidebar | |
 
 ## Output & sharing
 

@@ -48,6 +48,7 @@ enum MainMenu {
             item("Jump to Heading…", #selector(MainWindowController.jumpToHeading(_:)), "j", [.command, .shift]),
             item("Command Palette…", #selector(MainWindowController.commandPalette(_:)), "p", [.command, .shift]),
             .separator(),
+            item("Pin Note", #selector(MainWindowController.togglePin(_:)), "p", [.command, .option]),
             item("Rename Note…", #selector(MainWindowController.renameCurrent(_:)), "r", [.command, .shift]),
             item("Reveal in Finder", #selector(MainWindowController.revealCurrent(_:)), "r", [.command, .option]),
             item("Move Note to Trash…", #selector(MainWindowController.trashCurrent(_:)), "\u{8}", .command),

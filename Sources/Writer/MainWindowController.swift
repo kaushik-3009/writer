@@ -309,6 +309,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     /// After a rename or move: follow the open note, fix history, refresh the sidebar.
     private func didMove(_ url: URL, to dest: URL) {
+        Pins.moved(url, to: dest, in: vault)
         if let cur = editor.url, cur.path == url.path || cur.path.hasPrefix(url.path + "/") {
             editor.retarget(vault.fileURL(dest.path + cur.path.dropFirst(url.path.count)))
         }
@@ -389,6 +390,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         guard let u = vault.createNote(named: name, in: folder, contents: body) else { NSSound.beep(); return }
         sidebar.reload()
         open(u)
+    }
+
+    @objc func togglePin(_ sender: Any?) {
+        guard let u = editor.url else { return }
+        Pins.toggle(u, in: vault)
+        sidebar.reload()
     }
 
     @objc func openRandomNote(_ sender: Any?) {
@@ -497,6 +504,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         case #selector(toggleSyntax(_:)):
             item.state = editor.livePreview ? .off : .on
             return editor.url != nil
+        case #selector(togglePin(_:)):
+            guard let u = editor.url else { return false }
+            item.title = Pins.list(for: vault).contains(u) ? "Unpin Note" : "Pin Note"
+            return true
         case #selector(jumpToHeading(_:)), #selector(printNote(_:)), #selector(exportHTML(_:)), #selector(copyAsHTML(_:)):
             return editor.url != nil
         case #selector(toggleFocusMode(_:)):

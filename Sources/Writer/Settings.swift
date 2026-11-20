@@ -228,3 +228,26 @@ final class RecentVaults: NSObject, NSMenuDelegate {
 
     @objc private func clear() { UserDefaults.standard.removeObject(forKey: key) }
 }
+
+/// Pinned notes, per vault, shown at the top of the sidebar.
+enum Pins {
+    private static func key(_ v: Vault) -> String { "pinned:" + v.root.path }
+
+    static func list(for v: Vault) -> [URL] {
+        (UserDefaults.standard.stringArray(forKey: key(v)) ?? []).map { v.fileURL($0) }
+    }
+
+    static func toggle(_ url: URL, in v: Vault) {
+        var paths = UserDefaults.standard.stringArray(forKey: key(v)) ?? []
+        if let i = paths.firstIndex(of: url.path) { paths.remove(at: i) } else { paths.append(url.path) }
+        UserDefaults.standard.set(paths, forKey: key(v))
+    }
+
+    /// Keeps pins pointing at notes that were renamed or moved.
+    static func moved(_ from: URL, to: URL, in v: Vault) {
+        let paths = (UserDefaults.standard.stringArray(forKey: key(v)) ?? []).map { p -> String in
+            p == from.path || p.hasPrefix(from.path + "/") ? to.path + p.dropFirst(from.path.count) : p
+        }
+        UserDefaults.standard.set(paths, forKey: key(v))
+    }
+}

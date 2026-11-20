@@ -4,8 +4,13 @@ final class FileNode: NSObject {
     let url: URL
     let isDir: Bool
     var children: [FileNode] = []
+    /// The "Pinned" group: not a real folder.
+    var isPinnedGroup = false
     init(url: URL, isDir: Bool) { self.url = url; self.isDir = isDir }
-    var name: String { isDir ? url.lastPathComponent : url.deletingPathExtension().lastPathComponent }
+    var name: String {
+        if isPinnedGroup { return "Pinned" }
+        return isDir ? url.lastPathComponent : url.deletingPathExtension().lastPathComponent
+    }
 }
 
 final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NSOutlineViewDelegate, NSMenuDelegate {
@@ -59,10 +64,20 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
             map[f.deletingLastPathComponent().path]?.children.append(FileNode(url: f, isDir: false))
         }
         sortTree(r)
+        let pinned = Pins.list(for: v).filter { v.files.contains($0) }
+        var pinGroup: FileNode?
+        if !pinned.isEmpty {
+            let g = FileNode(url: v.root.appendingPathComponent(".pinned", isDirectory: true), isDir: true)
+            g.isPinnedGroup = true
+            g.children = pinned.map { FileNode(url: $0, isDir: false) }
+            r.children.insert(g, at: 0)
+            pinGroup = g
+        }
         root = r
         suppressSelection = true
         outline.reloadData()
         restoreExpanded(root, expanded)
+        if let pinGroup { outline.expandItem(pinGroup) }
         if let cur = controller?.editor.url { select(cur) } else { outline.deselectAll(nil) }
         suppressSelection = false
     }
@@ -98,7 +113,8 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
     // MARK: Drag and drop
 
     func outlineView(_ ov: NSOutlineView, pasteboardWriterForItem item: Any) -> NSPasteboardWriting? {
-        (item as? FileNode)?.url as NSURL?
+        guard let n = item as? FileNode, !n.isPinnedGroup else { return nil }
+        return n.url as NSURL
     }
 
     private func dragged(_ info: NSDraggingInfo) -> [URL] {
@@ -112,6 +128,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         if !target.isDir {   // dropping onto a note means its folder
             target = (outline.parent(forItem: target) as? FileNode) ?? root
         }
+        if target.isPinnedGroup { return [] }
         // Always drop "on" the folder: the tree is sorted, positions within it mean nothing.
         ov.setDropItem(target === root ? nil : target, dropChildIndex: NSOutlineViewDropOnItemIndex)
         return dropOK(info, target, v)
@@ -152,7 +169,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
     }
 
     private func path(to url: URL, from n: FileNode) -> [FileNode]? {
-        for c in n.children {
+        for c in n.children where !c.isPinnedGroup {
             if c.url.path == url.path { return [c] }
             if c.isDir, url.path.hasPrefix(c.url.path + "/"), let p = path(to: url, from: c) { return [c] + p }
         }
@@ -183,8 +200,9 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
 
     func outlineView(_ ov: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
         guard let node = item as? FileNode else { return nil }
-        let id = NSUserInterfaceItemIdentifier(node.isDir ? "folder" : "note")
-        let cell = (ov.makeView(withIdentifier: id, owner: self) as? NSTableCellView) ?? makeCell(id, folder: node.isDir)
+        let id = NSUserInterfaceItemIdentifier(node.isPinnedGroup ? "pinned" : node.isDir ? "folder" : "note")
+        let cell = (ov.makeView(withIdentifier: id, owner: self) as? NSTableCellView)
+            ?? makeCell(id, folder: node.isDir, symbol: node.isPinnedGroup ? "pin" : "folder")
         cell.textField?.stringValue = node.name
         cell.toolTip = node.name
         return cell
@@ -193,7 +211,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
     func outlineView(_ ov: NSOutlineView, heightOfRowByItem item: Any) -> CGFloat { 26 }
 
     /// Folders get a quiet folder icon; notes are just their names, like Notes and Bear.
-    private func makeCell(_ id: NSUserInterfaceItemIdentifier, folder: Bool) -> NSTableCellView {
+    private func makeCell(_ id: NSUserInterfaceItemIdentifier, folder: Bool, symbol: String = "folder") -> NSTableCellView {
         let cell = NSTableCellView()
         cell.identifier = id
         let tf = NSTextField(labelWithString: "")
@@ -209,7 +227,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
             tf.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
         ]
         if folder {
-            let img = NSImageView(image: NSImage(systemSymbolName: "folder", accessibilityDescription: "Folder")!)
+            let img = NSImageView(image: NSImage(systemSymbolName: symbol, accessibilityDescription: symbol)!)
             img.symbolConfiguration = .init(pointSize: 12, weight: .regular)
             img.contentTintColor = .tertiaryLabelColor
             img.translatesAutoresizingMaskIntoConstraints = false
@@ -260,8 +278,11 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         let byDate = menu.addItem(withTitle: "Sort by Date Modified", action: #selector(sortByModified(_:)), keyEquivalent: "")
         byDate.target = self
         byDate.state = Self.sortByDate ? .on : .off
-        guard contextNode != nil else { return }
+        guard let node = contextNode, !node.isPinnedGroup else { return }
         menu.addItem(.separator())
+        if !node.isDir, let v = controller?.vault {
+            add(Pins.list(for: v).contains(node.url) ? "Unpin" : "Pin", #selector(ctxPin))
+        }
         add("Rename…", #selector(ctxRename))
         add("Reveal in Finder", #selector(ctxReveal))
         menu.addItem(.separator())
@@ -275,6 +296,11 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
 
     @objc private func ctxNewNote() { controller?.promptNewNote(in: contextFolder) }
     @objc private func ctxNewFolder() { controller?.promptNewFolder(in: contextFolder) }
+    @objc private func ctxPin() {
+        guard let n = contextNode, let v = controller?.vault else { return }
+        Pins.toggle(n.url, in: v)
+        reload()
+    }
     @objc private func ctxRename() { if let n = contextNode { controller?.promptRename(n.url) } }
     @objc private func ctxReveal() { if let n = contextNode { NSWorkspace.shared.activateFileViewerSelecting([n.url]) } }
     @objc private func ctxTrash() { if let n = contextNode { controller?.confirmTrash(n.url) } }
