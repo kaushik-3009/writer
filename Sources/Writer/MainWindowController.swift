@@ -392,6 +392,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         open(u)
     }
 
+    private lazy var graph = GraphWindowController(controller: self)
+    @objc func showGraph(_ sender: Any?) { graph.present() }
+
     @objc func togglePin(_ sender: Any?) {
         guard let u = editor.url else { return }
         Pins.toggle(u, in: vault)

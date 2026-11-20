@@ -479,6 +479,22 @@ final class Vault {
         }
     }
 
+    /// Every match of `rx` in every note, as (note, captured target), for the link graph.
+    func allLinks(_ rx: NSRegularExpression, completion: @escaping ([(URL, String)]) -> Void) {
+        let files = self.files
+        io.async {
+            let found = Vault.scan(files, needles: nil, limit: .max, stillWanted: { true }) { u, text in
+                let ns = text as NSString
+                return rx.matches(in: text, range: NSRange(0, ns.length)).map { m in
+                    let r = m.range(at: 1).location != NSNotFound ? m.range(at: 1) : m.range(at: 2)
+                    return Match(url: u, range: r, snippet: ns.substring(with: r))
+                }
+            } ?? []
+            let pairs = found.map { ($0.url, $0.snippet) }
+            DispatchQueue.main.async { completion(pairs) }
+        }
+    }
+
     /// Notes that link to `url` via `[[Name]]` or `[text](Name.md)`.
     func backlinks(to url: URL, completion: @escaping ([Match]) -> Void) {
         let token = nextToken(\.backlinkToken)

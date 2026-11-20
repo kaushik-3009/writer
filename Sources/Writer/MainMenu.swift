@@ -106,6 +106,7 @@ enum MainMenu {
             item("Focus Mode", #selector(MainWindowController.toggleFocusMode(_:)), "l", [.command, .shift]),
             item("Typewriter Scrolling", #selector(MainWindowController.toggleTypewriter(_:)), "t", [.command, .shift]),
             item("Show Backlinks", #selector(MainWindowController.toggleBacklinks(_:)), "b", [.command, .shift]),
+            item("Graph", #selector(MainWindowController.showGraph(_:)), "g", [.command, .shift]),
             .separator(),
             item("Back", #selector(MainWindowController.goBack(_:)), "["),
             item("Forward", #selector(MainWindowController.goForward(_:)), "]"),
