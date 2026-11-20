@@ -30,8 +30,9 @@ enum Fuzzy {
 }
 
 /// ⌘O: fuzzy-find (or create) a note.  ⇧⌘F: full-text search across the vault.
+/// ⇧⌘J: jump to a heading in this note.  ⇧⌘P: run any menu command.
 final class QuickSwitcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTableViewDelegate, NSWindowDelegate {
-    enum Mode { case files, content }
+    enum Mode { case files, content, headings, commands }
 
     private struct Row {
         var url: URL?
@@ -39,7 +40,16 @@ final class QuickSwitcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource,
         var detail: String
         var range: NSRange? = nil
         var create: String? = nil
+        var run: (() -> Void)? = nil
     }
+    /// A searchable item for the headings and commands modes.
+    private struct Item {
+        let title: String
+        let detail: String
+        let lower: [UInt16]
+        let run: () -> Void
+    }
+    private var items: [Item] = []
     private struct Entry {
         let url: URL
         let title: String
@@ -126,10 +136,15 @@ final class QuickSwitcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource,
         ])
     }
 
-    func show(_ mode: Mode) {
+    func show(_ mode: Mode, query: String? = nil) {
         self.mode = mode
-        field.placeholderString = mode == .files ? "Find or create a note…" : "Search all notes…"
-        if mode == .files { buildEntries() }
+        switch mode {
+        case .files: field.placeholderString = "Find or create a note…"; buildEntries()
+        case .content: field.placeholderString = "Search all notes…"
+        case .headings: field.placeholderString = "Jump to heading…"; buildHeadings()
+        case .commands: field.placeholderString = "Run a command…"; buildCommands()
+        }
+        if let query { field.stringValue = query }
         if let w = controller.window {
             let f = w.frame
             let size = NSSize(width: min(620, f.width - 60), height: min(420, f.height - 80))
@@ -139,8 +154,84 @@ final class QuickSwitcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource,
         refresh()
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(field)
-        field.currentEditor()?.selectAll(nil)
+        if query == nil { field.currentEditor()?.selectAll(nil) }
+        else { field.currentEditor()?.selectedRange = NSRange(location: (field.stringValue as NSString).length, length: 0) }
     }
+
+    private func buildHeadings() {
+        let ed = controller.editor
+        let ns = ed.storage.string as NSString
+        let rx = MarkdownHighlighter.heading
+        var out: [Item] = []
+        let fences = ed.highlighter.fences
+        rx.enumerateMatches(in: ns as String, range: NSRange(location: 0, length: ns.length)) { m, _, _ in
+            guard let m, !fences.contains(where: { NSLocationInRange(m.range.location, $0) }) else { return }
+            let level = m.range(at: 2).length
+            let text = ns.substring(from: NSMaxRange(m.range(at: 1))).components(separatedBy: "\n")[0]
+            let range = m.range
+            let indent = String(repeating: "    ", count: level - 1)
+            out.append(Item(title: indent + text, detail: "H\(level)", lower: Array(text.lowercased().utf16)) { [weak ed] in
+                ed?.reveal(range)
+            })
+        }
+        items = out
+    }
+
+    private func buildCommands() {
+        var out: [Item] = []
+        func walk(_ menu: NSMenu, _ path: [String]) {
+            for item in menu.items where !item.isSeparatorItem && !item.isHidden {
+                if let sub = item.submenu {
+                    if sub == NSApp.servicesMenu || item.title == "Services" { continue }
+                    walk(sub, path + [item.title])
+                    continue
+                }
+                guard let action = item.action, !path.isEmpty else { continue }
+                let key = Self.shortcut(item)
+                let where_ = path.joined(separator: " ▸ ")
+                let target = item.target
+                out.append(Item(title: item.title, detail: key.isEmpty ? where_ : "\(where_)   \(key)",
+                                lower: Array(item.title.lowercased().utf16)) { [weak item, weak controller] in
+                    guard let item else { return }
+                    if NSApp.sendAction(action, to: target, from: item) { return }
+                    // Not routed (the window isn't key yet): walk the main window's responder chain.
+                    guard let w = controller?.window else { return }
+                    var r: NSResponder? = w.firstResponder
+                    while let x = r {
+                        if x.responds(to: action) { x.perform(action, with: item); return }
+                        r = x.nextResponder
+                    }
+                    if let d = w.delegate as? NSObject, d.responds(to: action) { d.perform(action, with: item) }
+                })
+            }
+        }
+        if let main = NSApp.mainMenu { walk(main, []) }
+        items = out
+    }
+
+    private static func shortcut(_ item: NSMenuItem) -> String {
+        guard !item.keyEquivalent.isEmpty else { return "" }
+        let m = item.keyEquivalentModifierMask
+        var s = ""
+        if m.contains(.control) { s += "⌃" }
+        if m.contains(.option) { s += "⌥" }
+        if m.contains(.shift) { s += "⇧" }
+        if m.contains(.command) { s += "⌘" }
+        switch item.keyEquivalent {
+        case "\r": s += "↩"
+        case "\u{8}": s += "⌫"
+        case String(UnicodeScalar(NSUpArrowFunctionKey)!): s += "↑"
+        case String(UnicodeScalar(NSDownArrowFunctionKey)!): s += "↓"
+        default: s += item.keyEquivalent.uppercased()
+        }
+        return s
+    }
+
+    /// Titles currently listed (for tests).
+    var listedTitles: [String] { rows.map(\.title) }
+
+    /// Runs the listed row at `index` (for tests).
+    func choose(_ index: Int) { commit(index) }
 
     private func close() {
         pending?.cancel()
@@ -186,6 +277,21 @@ final class QuickSwitcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource,
                 if !exists { rows.append(Row(url: nil, title: "Create “\(q)”", detail: "New note", create: q)) }
             }
             reloadTable()
+        case .headings, .commands:
+            if q.isEmpty {
+                rows = items.map { i in Row(url: nil, title: i.title, detail: i.detail, run: i.run) }
+            } else {
+                let ql = Array(q.lowercased().utf16).filter { $0 != 32 }
+                var scored: [(Int, Int)] = []
+                for (n, i) in items.enumerated() {
+                    if let s = Fuzzy.score(ql, i.lower, nameStart: 0) { scored.append((s, n)) }
+                }
+                scored.sort { $0.0 > $1.0 }
+                rows = scored.map { items[$0.1] }.map { i in
+                    Row(url: nil, title: i.title.trimmingCharacters(in: .whitespaces), detail: i.detail, run: i.run)
+                }
+            }
+            reloadTable()
         case .content:
             pending?.cancel()
             guard q.count >= 2 else { rows = []; reloadTable(); return }
@@ -222,7 +328,10 @@ final class QuickSwitcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource,
         guard rows.indices.contains(index) else { return }
         let r = rows[index]
         close()
-        if let name = r.create {
+        if let run = r.run {
+            controller.window?.makeKeyAndOrderFront(nil)
+            DispatchQueue.main.async { run() }
+        } else if let name = r.create {
             controller.createAndOpen(name, in: controller.vault.root)
         } else if let u = r.url {
             controller.open(u, reveal: r.range)

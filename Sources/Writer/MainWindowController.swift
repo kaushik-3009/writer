@@ -16,7 +16,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     private(set) var recent: [URL] = []
     private var back: [URL] = []
     private var forward: [URL] = []
-    private lazy var switcher = QuickSwitcher(controller: self)
+    private(set) lazy var switcher = QuickSwitcher(controller: self)
     private var backlinkWork: DispatchWorkItem?
 
     private var lastNoteKey: String { "lastNote:" + vault.root.path }
@@ -173,6 +173,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
                 createAndOpen(target, in: vault.root)
             }
             if let heading { editor.revealHeading(heading) }
+        } else if raw.hasPrefix("tag:") {
+            searchTag(String(raw.dropFirst(4)))
         } else if raw.hasPrefix("url:") {
             let s = String(raw.dropFirst(4))
             if let u = URL(string: s), let scheme = u.scheme?.lowercased() {
@@ -336,6 +338,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     @objc func newFolder(_ sender: Any?) { promptNewFolder(in: vault.root) }
     @objc func quickOpen(_ sender: Any?) { editor.saveNow(); switcher.show(.files) }
     @objc func searchVault(_ sender: Any?) { editor.saveNow(); switcher.show(.content) }
+    @objc func jumpToHeading(_ sender: Any?) { switcher.show(.headings) }
+    @objc func commandPalette(_ sender: Any?) { switcher.show(.commands) }
+    func searchTag(_ tag: String) { editor.saveNow(); switcher.show(.content, query: tag) }
     @objc func renameCurrent(_ sender: Any?) { if let u = editor.url { promptRename(u) } }
     @objc func trashCurrent(_ sender: Any?) { if let u = editor.url { confirmTrash(u) } }
     @objc func revealCurrent(_ sender: Any?) {
@@ -398,6 +403,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         case #selector(toggleSyntax(_:)):
             item.state = editor.livePreview ? .off : .on
             return editor.url != nil
+        case #selector(jumpToHeading(_:)): return editor.url != nil
         case #selector(toggleFocusMode(_:)):
             item.state = editor.textView.focusMode ? .on : .off
             return true

@@ -44,15 +44,16 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.1 | Quick Open with fuzzy search, create by name | ⌘O |
 | ✅ 0.1 | Full-text vault search | ⇧⌘F |
 | ✅ 0.1 | Wiki links with autocomplete | `[[` |
+| ✅ 0.3 | Click a rendered link to follow it | ⌘-click still works anywhere |
 | ✅ 0.1 | Backlinks panel | ⇧⌘B |
 | ✅ 0.1 | Daily notes | ⌘D |
 | ✅ 0.1 | Back / forward history | ⌘[ / ⌘] |
 | ✅ 0.1 | Rename updates links across the vault | |
 | ✅ 0.1 | Live reload when files change on disk | FSEvents |
-| ⬜️ | Document outline | Jump to any heading (⇧⌘O) |
-| ⬜️ | Click a #tag to search for it | |
-| ⬜️ | Recent notes first in Quick Open | |
-| ⬜️ | Command palette | ⇧⌘P: every menu command, searchable |
+| ✅ 0.3 | Document outline | Jump to any heading (⇧⌘J) |
+| ✅ 0.3 | Click a #tag to search for it | |
+| ✅ 0.1 | Recent notes first in Quick Open | |
+| ✅ 0.3 | Command palette | ⇧⌘P: every menu command, searchable |
 | ⬜️ | Unlinked mentions in backlinks | Notes that mention the title without linking it |
 | ⬜️ | Drag and drop notes between folders | |
 | ⬜️ | Sidebar sort options | Name, modified date |

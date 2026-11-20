@@ -432,7 +432,9 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
             ts.addAttribute(.writerMark, value: true, range: m.range)
             ends(m, 2)
         }
-        each(Self.tag) { m in ts.addAttribute(.foregroundColor, value: Theme.accent, range: m.range) }
+        each(Self.tag) { m in
+            ts.addAttributes([.foregroundColor: Theme.accent, .writerLink: "tag:" + ns.substring(with: m.range)], range: m.range)
+        }
         each(Self.autoURL) { m in
             ts.addAttributes([.foregroundColor: Theme.link,
                               .underlineStyle: NSUnderlineStyle.single.rawValue,

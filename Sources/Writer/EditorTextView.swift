@@ -113,8 +113,19 @@ final class EditorTextView: NSTextView {
         characterIndexForInsertion(at: convert(event.locationInWindow, from: nil))
     }
 
+    /// Whether syntax is hidden off the cursor line (live preview).
+    var isLivePreview: () -> Bool = { false }
+
     override func mouseDown(with event: NSEvent) {
-        if event.modifierFlags.contains(.command), let t = linkTarget(at: index(for: event)) {
+        let i = index(for: event)
+        if event.modifierFlags.contains(.command), let t = linkTarget(at: i) {
+            onFollowLink(t)
+            return
+        }
+        // In live preview, a rendered link (on a line you aren't editing) follows on a plain click.
+        let plain = event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty
+        if plain, event.clickCount == 1, isLivePreview(), let t = linkTarget(at: i), linkUnderMouse(event, i),
+           !onCaretLine(i) {
             onFollowLink(t)
             return
         }
@@ -123,6 +134,25 @@ final class EditorTextView: NSTextView {
             return
         }
         super.mouseDown(with: event)
+    }
+
+    private func onCaretLine(_ i: Int) -> Bool {
+        let ns = string as NSString
+        let sel = selectedRange()
+        let caretLine = ns.paragraphRange(for: NSRange(min(sel.location, ns.length), 0))
+        return NSLocationInRange(min(i, ns.length), caretLine) || (i == ns.length && NSMaxRange(caretLine) == ns.length)
+    }
+
+    /// True when the point is actually over the link's glyphs, not just nearest to them.
+    private func linkUnderMouse(_ event: NSEvent, _ i: Int) -> Bool {
+        guard let lm = layoutManager, let tc = textContainer, let ts = textStorage else { return false }
+        var p = convert(event.locationInWindow, from: nil)
+        p.x -= textContainerOrigin.x
+        p.y -= textContainerOrigin.y
+        let g = lm.glyphIndex(for: p, in: tc, fractionOfDistanceThroughGlyph: nil)
+        let ci = lm.characterIndexForGlyph(at: g)
+        guard ci < ts.length, ts.attribute(.writerLink, at: ci, effectiveRange: nil) != nil else { return false }
+        return lm.boundingRect(forGlyphRange: NSRange(location: g, length: 1), in: tc).insetBy(dx: -1, dy: -2).contains(p)
     }
 
     // MARK: Checkboxes (drawn by MarkdownLayoutManager in live preview)

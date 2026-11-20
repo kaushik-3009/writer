@@ -109,6 +109,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
 
         textView = tv
         scrollView = sv
+        tv.isLivePreview = { [weak self] in self?.highlighter.livePreview ?? false }
         tv.focusMode = UserDefaults.standard.bool(forKey: "focusMode")
         tv.typewriter = UserDefaults.standard.bool(forKey: "typewriter")
         view = root
