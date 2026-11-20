@@ -34,7 +34,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     required init?(coder: NSCoder) { fatalError() }
 
     override func loadView() {
-        let root = SurfaceView(Palette.editor)
+        let root = SurfaceView(Palette.chrome)
 
         // Explicit TextKit 1 stack: predictable, fast, low-memory for plain text.
         storage.delegate = highlighter
