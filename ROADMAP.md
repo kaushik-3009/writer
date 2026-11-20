@@ -1,0 +1,100 @@
+# Roadmap
+
+Writer's goal: the fastest, lightest way to write Markdown notes on a Mac, with nothing standing between you and your files.
+
+**Legend:** ✅ shipped · 🚧 in progress · ⬜️ planned · 💭 nice to have (maybe later)
+
+Each shipped item names the version that introduced it. See the git tags and [CHANGELOG.md](CHANGELOG.md).
+
+---
+
+## Writing & editing
+
+| Status | Feature | Notes |
+|---|---|---|
+| ✅ 0.1 | Markdown highlighting | Headings, emphasis, lists, quotes, code, links, tags |
+| ✅ 0.1 | List continuation | Return continues bullets, numbers and tasks; empty item ends the list |
+| ✅ 0.1 | Formatting shortcuts | Bold, italic, strike, highlight, code, heading cycle, checkbox |
+| ✅ 0.2 | Live preview | Syntax hides away from the cursor line |
+| ✅ 0.2 | Drawn checkboxes, bullets, rules, quote bars | Click a checkbox to toggle it |
+| ✅ 0.2 | Code block panels with language label | |
+| ✅ 0.2 | Rounded highlight marker | `==text==` |
+| ⬜️ | Tab / ⇧Tab indent and outdent list items | |
+| ⬜️ | Auto-pair brackets, quotes and emphasis markers | Wrap the selection when typing `*`, `_`, `` ` ``, `(`, `[` |
+| ⬜️ | Paste a URL over selected text to make a link | |
+| ⬜️ | Move line up / down | ⌥⌘↑ / ⌥⌘↓ |
+| ⬜️ | Focus mode | Dim every paragraph except the one you're writing |
+| ⬜️ | Typewriter scrolling | Keep the cursor line vertically centred |
+| ⬜️ | YAML front matter styling | Dim the `---` block at the top of a note |
+| ⬜️ | Footnote styling | `[^1]` references and definitions |
+| ⬜️ | Table styling | Monospaced, aligned pipes |
+| ⬜️ | Smart typography option | Curly quotes and dashes, off by default |
+| ⬜️ | Spell check toggle | |
+| 💭 | Inline images | Render `![[image.png]]` and `![](path)` in the editor |
+| 💭 | Paste / drop images | Save into `attachments/` and insert a link |
+| 💭 | Heading folding | |
+| 💭 | Math (`$…$`) rendering | |
+| 💭 | Vim keybindings | |
+
+## Navigation & organisation
+
+| Status | Feature | Notes |
+|---|---|---|
+| ✅ 0.1 | Sidebar folder tree | |
+| ✅ 0.1 | Quick Open with fuzzy search, create by name | ⌘O |
+| ✅ 0.1 | Full-text vault search | ⇧⌘F |
+| ✅ 0.1 | Wiki links with autocomplete | `[[` |
+| ✅ 0.1 | Backlinks panel | ⇧⌘B |
+| ✅ 0.1 | Daily notes | ⌘D |
+| ✅ 0.1 | Back / forward history | ⌘[ / ⌘] |
+| ✅ 0.1 | Rename updates links across the vault | |
+| ✅ 0.1 | Live reload when files change on disk | FSEvents |
+| ⬜️ | Document outline | Jump to any heading (⇧⌘O) |
+| ⬜️ | Click a #tag to search for it | |
+| ⬜️ | Recent notes first in Quick Open | |
+| ⬜️ | Command palette | ⇧⌘P: every menu command, searchable |
+| ⬜️ | Unlinked mentions in backlinks | Notes that mention the title without linking it |
+| ⬜️ | Drag and drop notes between folders | |
+| ⬜️ | Sidebar sort options | Name, modified date |
+| ⬜️ | Daily note template | `Templates/Daily.md` if present |
+| ⬜️ | Random note | |
+| 💭 | Tabs / multiple windows | |
+| 💭 | Graph view | |
+| 💭 | Bookmarks / pinned notes | |
+
+## Output & sharing
+
+| Status | Feature | Notes |
+|---|---|---|
+| ⬜️ | Print / export to PDF | ⌘P |
+| ⬜️ | Copy note as HTML / rich text | |
+| ⬜️ | Export a note to HTML | |
+| 💭 | Publish a note as a web page | |
+
+## App & settings
+
+| Status | Feature | Notes |
+|---|---|---|
+| ✅ 0.1 | Remembers window, sidebar width and last note per vault | |
+| ✅ 0.1 | Text size | ⌘+ / ⌘− / ⌘0 |
+| ✅ 0.2 | Minimal chrome: transparent titlebar, slim toolbar | |
+| ✅ 0.2 | Fading word count | |
+| ✅ 0.2 | App icon | |
+| ⬜️ | Settings window | Font, text width, line height, live preview |
+| ⬜️ | Open recent vaults | File ▸ Open Recent Vault |
+| ⬜️ | Reading time in the status | |
+| 💭 | Menu-bar quick capture with a global hotkey | |
+| 💭 | Auto-update | |
+| 💭 | Notarized releases | |
+
+## Performance budget
+
+These are the numbers every change has to keep:
+
+| | Budget |
+|---|---|
+| Keystroke, any note size | < 2 ms |
+| Launch to first paint | < 500 ms with 10k notes |
+| Search 10k notes | < 100 ms |
+| Idle CPU | 0% |
+| App size | < 1 MB |
