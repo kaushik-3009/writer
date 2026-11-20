@@ -3,20 +3,23 @@ import AppKit
 /// The right-hand panel: Backlinks, Outline and Graph for the note you're in, one at a time.
 final class InspectorViewController: NSViewController {
     enum Pane: Int, CaseIterable {
-        case backlinks, outline, graph
-        var title: String { ["Backlinks", "Outline", "Graph"][rawValue] }
-        var symbol: String { ["link", "list.bullet.indent", "point.3.connected.trianglepath.dotted"][rawValue] }
-        var shortcut: String { ["⇧⌘B", "⌥⌘O", "⇧⌘G"][rawValue] }
+        case backlinks, outline, graph, properties
+        var title: String { ["Backlinks", "Outline", "Graph", "Properties"][rawValue] }
+        var symbol: String { ["link", "list.bullet.indent", "point.3.connected.trianglepath.dotted", "slider.horizontal.3"][rawValue] }
+        var shortcut: String { ["⇧⌘B", "⌥⌘O", "⇧⌘G", "⌥⌘I"][rawValue] }
+        /// Left to right in the panel's switcher.
+        static let order: [Pane] = [.properties, .backlinks, .outline, .graph]
     }
 
     let backlinks = BacklinksViewController()
     let outline = OutlinePanel()
     let graph = GraphPanel()
+    let properties = PropertiesPanel()
     private let tabs = NSStackView()
     private var buttons: [NSButton] = []
     private let container = NSView()
     private let paneTitle = NSTextField(labelWithString: "")
-    private var panes: [NSViewController] { [backlinks, outline, graph] }
+    private var panes: [NSViewController] { [backlinks, outline, graph, properties] }
     var onChange: ((Pane) -> Void)?
 
     private(set) var pane: Pane = Pane(rawValue: UserDefaults.standard.integer(forKey: "inspectorPane")) ?? .backlinks
@@ -32,7 +35,7 @@ final class InspectorViewController: NSViewController {
         tabs.spacing = 2
         tabs.distribution = .fillEqually
         tabs.edgeInsets = NSEdgeInsets(top: 3, left: 3, bottom: 3, right: 3)
-        for p in Pane.allCases {
+        for p in Pane.order {
             let b = NSButton(image: NSImage(systemSymbolName: p.symbol, accessibilityDescription: p.title)!
                                 .withSymbolConfiguration(.init(pointSize: 14, weight: .regular))!,
                              target: self, action: #selector(pick(_:)))

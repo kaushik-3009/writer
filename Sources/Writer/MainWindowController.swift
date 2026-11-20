@@ -117,7 +117,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         inspector.graph.controller = self
         inspector.outline.onJump = { [weak self] r in self?.editor.reveal(r) }
         inspector.onChange = { [weak self] _ in self?.refreshInspector(delay: 0) }
-        editor.onEdited = { [weak self] in self?.refreshOutline(delay: 0.4) }
+        editor.onEdited = { [weak self] in
+            self?.refreshOutline(delay: 0.4)
+            self?.refreshProperties()
+        }
+        inspector.properties.onWrite = { [weak self] fm in self?.writeFrontMatter(fm) }
         editor.onSelectionMoved = { [weak self] in
             guard let self, self.inspector.pane == .outline, !self.inspectorItem.isCollapsed else { return }
             self.inspector.outline.highlight(at: self.editor.textView.selectedRange().location)
@@ -373,6 +377,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         case .backlinks: refreshBacklinks(delay: delay)
         case .outline: refreshOutline(delay: 0)
         case .graph: inspector.graph.refresh()
+        case .properties: refreshProperties()
         }
     }
 
@@ -386,6 +391,28 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         }
         outlineWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    private func refreshProperties() {
+        guard !inspectorItem.isCollapsed, inspector.pane == .properties, !inspector.properties.isEditing else { return }
+        inspector.properties.update(editor.storage.string as NSString)
+    }
+
+    /// Replaces (or adds, or removes) the note's front matter block, as one undoable edit.
+    func writeFrontMatter(_ fm: FrontMatter) {
+        guard editor.url != nil, let tv = editor.textView else { return }
+        let ns = editor.storage.string as NSString
+        let range = FrontMatter.split(ns)?.range ?? NSRange(location: 0, length: 0)
+        var text = fm.block()
+        // A new block at the top gets a blank line before the note's first line.
+        if range.length == 0, !text.isEmpty, ns.length > 0, !ns.hasPrefix("\n") { text += "\n" }
+        // Removing the block also takes the blank line after it.
+        var r = range
+        if text.isEmpty, NSMaxRange(r) < ns.length, ns.character(at: NSMaxRange(r)) == 10 { r.length += 1 }
+        guard tv.shouldChangeText(in: r, replacementString: text) else { return }
+        editor.storage.replaceCharacters(in: r, with: text)
+        tv.didChangeText()
+        tv.undoManager?.setActionName("Edit Properties")
     }
 
     private func refreshBacklinks(delay: TimeInterval) {
@@ -556,6 +583,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     @objc func showGraph(_ sender: Any?) { togglePane(.graph) }
     @objc func toggleOutline(_ sender: Any?) { togglePane(.outline) }
+    @objc func toggleProperties(_ sender: Any?) { togglePane(.properties) }
 
     @objc func togglePin(_ sender: Any?) {
         guard let u = editor.url else { return }
@@ -729,6 +757,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         case #selector(toggleOutline(_:)):
             item.state = paneShowing(.outline) ? .on : .off
             return true
+        case #selector(toggleProperties(_:)):
+            item.state = paneShowing(.properties) ? .on : .off
+            return editor.url != nil
         default: return true
         }
     }

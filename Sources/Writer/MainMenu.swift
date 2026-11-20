@@ -116,6 +116,7 @@ enum MainMenu {
             item("Backlinks", #selector(MainWindowController.toggleBacklinks(_:)), "b", [.command, .shift]),
             item("Outline", #selector(MainWindowController.toggleOutline(_:)), "o", [.command, .option]),
             item("Graph", #selector(MainWindowController.showGraph(_:)), "g", [.command, .shift]),
+            item("Properties", #selector(MainWindowController.toggleProperties(_:)), "i", [.command, .option]),
             .separator(),
             item("Next Tab", #selector(MainWindowController.nextTab(_:)), "]", [.command, .shift]),
             item("Previous Tab", #selector(MainWindowController.previousTab(_:)), "[", [.command, .shift]),
