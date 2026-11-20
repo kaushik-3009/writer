@@ -13,7 +13,12 @@ final class Vault {
         let url: URL
         let range: NSRange
         let snippet: String
+        /// False for an unlinked mention: the note's title in plain text.
+        var linked = true
     }
+
+    /// Any [[wiki]] or [text](target) link, to keep unlinked-mention search out of them.
+    private static let anyLink = try! NSRegularExpression(pattern: #"!?\[\[[^\]\n]*\]\]|\[[^\]\n]*\]\([^)\n]*\)"#)
 
     static let extensions: Set<String> = ["md", "markdown", "txt"]
 
@@ -425,6 +430,9 @@ final class Vault {
             + #"|\]\((?:[^()\s]*/)?(?:"# + esc + "|" + enc + #")\.md\)"#
         guard let rx = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return completion([]) }
         let files = self.files.filter { $0.path != url.path }
+        // Unlinked mentions: the title as a whole word, outside any link. Very short titles are too noisy.
+        let plain = name.count >= 3 ? try? NSRegularExpression(
+            pattern: #"(?<![\w\[/|#])"# + esc + #"(?![\w\]])"#, options: .caseInsensitive) : nil
         // Prefilter on the name (and its %-encoded form). Non-ASCII names can't be byte-folded: no prefilter.
         var needles: [[UInt8]]? = nil
         if let a = Vault.asciiFolded(name), let b = Vault.asciiFolded(encoded) { needles = a == b ? [a] : [a, b] }
@@ -432,9 +440,17 @@ final class Vault {
             guard let self else { return }
             let found = Vault.scan(files, needles: needles, limit: .max,
                                    stillWanted: { self.isCurrent(token, \.backlinkToken) }) { u, text in
-                rx.matches(in: text, range: NSRange(0, (text as NSString).length)).prefix(3).map {
-                    Match(url: u, range: $0.range, snippet: Vault.snippet(text as NSString, $0.range))
+                let ns = text as NSString
+                let all = NSRange(0, ns.length)
+                let linked = rx.matches(in: text, range: all).prefix(3).map {
+                    Match(url: u, range: $0.range, snippet: Vault.snippet(ns, $0.range))
                 }
+                guard linked.isEmpty, let plain else { return linked }
+                let links = Vault.anyLink.matches(in: text, range: all).map(\.range)
+                return plain.matches(in: text, range: all)
+                    .filter { m in !links.contains { NSIntersectionRange($0, m.range).length > 0 } }
+                    .prefix(2)
+                    .map { Match(url: u, range: $0.range, snippet: Vault.snippet(ns, $0.range), linked: false) }
             }
             guard let found else { return }
             DispatchQueue.main.async { if self.isCurrent(token, \.backlinkToken) { completion(found) } }

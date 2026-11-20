@@ -143,6 +143,7 @@ testHTML()
 testRichText()
 testDaily()
 testHighlighterBits()
+testBacklinks()
 
 print(failures == 0 ? "✓ \(count) checks passed" : "\(failures) of \(count) checks failed")
 exit(failures == 0 ? 0 : 1)
