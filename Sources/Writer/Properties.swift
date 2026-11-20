@@ -42,7 +42,7 @@ struct FrontMatter: Equatable {
                 let items = inner.split(separator: ",").map { unquote($0.trimmingCharacters(in: .whitespaces)) }.filter { !$0.isEmpty }
                 fm.fields.append(Field(key: key, value: .list(items)))
                 openList = nil
-            } else if rest.hasPrefix("|") || rest.hasPrefix(">") || rest.hasPrefix("{") {
+            } else if rest.hasPrefix("|") || rest.hasPrefix(">") || (rest.hasPrefix("{") && !rest.hasPrefix("{{")) {
                 return nil
             } else {
                 let v = unquote(rest)

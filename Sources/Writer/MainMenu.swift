@@ -45,6 +45,7 @@ enum MainMenu {
 
         submenu("File", [
             item("New Note…", #selector(MainWindowController.newNote(_:)), "n"),
+            item("New Note from Template…", #selector(MainWindowController.newNoteFromTemplate(_:)), "n", [.command, .option]),
             item("New Folder…", #selector(MainWindowController.newFolder(_:)), "n", [.command, .shift]),
             item("Today’s Note", #selector(MainWindowController.openToday(_:)), "d"),
             item("Random Note", #selector(MainWindowController.openRandomNote(_:)), "r", [.command, .option, .shift]),

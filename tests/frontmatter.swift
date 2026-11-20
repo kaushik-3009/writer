@@ -15,6 +15,7 @@ func testProperties() {
     check("colons get quoted", FrontMatter(fields: [.init(key: "t", value: .text("a: b"))]).serialize(), "t: \"a: b\"")
     check("nested maps are read-only", FrontMatter.parse("a:\n  b: c") == nil ? "nil" : "parsed", "nil")
     check("block strings are read-only", FrontMatter.parse("a: |\n  text") == nil ? "nil" : "parsed", "nil")
+    check("template fill-ins are plain values", FrontMatter.parse("date: {{date}}")?.fields.first?.value == .text("{{date}}") ? "ok" : "no", "ok")
     check("split finds the body", FrontMatter.split("---\na: 1\n---\nText" as NSString)?.body ?? "nil", "a: 1")
 
     // Writing through the window controller: add, replace, remove — each undoable.

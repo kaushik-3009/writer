@@ -543,6 +543,58 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     private var currentFolder: URL { editor.url?.deletingLastPathComponent() ?? vault.root }
 
     @objc func newNote(_ sender: Any?) { promptNewNote(in: currentFolder) }
+
+    /// File ▸ New Note from Template: pick a template and a name; fill-ins are filled.
+    @objc func newNoteFromTemplate(_ sender: Any?) {
+        guard let w = window else { return }
+        let templates = Templates.list(in: vault)
+        let alert = NSAlert()
+        guard !templates.isEmpty else {
+            alert.messageText = "No templates yet"
+            alert.informativeText = "Templates are notes in the “\(Templates.folderName)” folder. They can use {{title}}, {{date}}, {{time}} and {{date:YYYY-MM-DD}}. Create the folder with a sample meeting template?"
+            alert.addButton(withTitle: "Create Sample")
+            alert.addButton(withTitle: "Cancel")
+            alert.beginSheetModal(for: w) { [weak self] resp in
+                guard let self, resp == .alertFirstButtonReturn else { return }
+                let dir = Templates.folder(in: self.vault)
+                guard let u = self.vault.createNote(named: "Meeting", in: dir, contents: Templates.sample) else { NSSound.beep(); return }
+                self.sidebar.reload()
+                self.open(u)
+            }
+            return
+        }
+        alert.messageText = "New Note from Template"
+        alert.addButton(withTitle: "Create")
+        alert.addButton(withTitle: "Cancel")
+        let pick = NSPopUpButton(frame: NSRect(x: 0, y: 32, width: 280, height: 26))
+        pick.addItems(withTitles: templates.map { vault.title($0) })
+        let name = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
+        name.stringValue = "Untitled"
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: 280, height: 60))
+        box.addSubview(pick)
+        box.addSubview(name)
+        alert.accessoryView = box
+        // Never put new notes among the templates themselves.
+        let folder = currentFolder.standardizedFileURL.path.hasPrefix(Templates.folder(in: vault).standardizedFileURL.path) ? vault.root : currentFolder
+        alert.beginSheetModal(for: w) { [weak self] resp in
+            guard let self, resp == .alertFirstButtonReturn else { return }
+            let title = name.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !title.isEmpty else { return }
+            self.createFromTemplate(templates[pick.indexOfSelectedItem], named: title, in: folder)
+        }
+        alert.window.makeFirstResponder(name)
+        name.selectText(nil)
+    }
+
+    @discardableResult
+    func createFromTemplate(_ template: URL, named title: String, in folder: URL) -> URL? {
+        editor.saveNow()
+        let body = Templates.fill(Vault.read(template) ?? "", title: (title as NSString).lastPathComponent)
+        guard let u = vault.createNote(named: title, in: folder, contents: body) else { NSSound.beep(); return nil }
+        sidebar.reload()
+        open(u)
+        return u
+    }
     @objc func newFolder(_ sender: Any?) { promptNewFolder(in: vault.root) }
     @objc func quickOpen(_ sender: Any?) { editor.saveNow(); switcher.show(.files) }
     @objc func searchVault(_ sender: Any?) { editor.saveNow(); switcher.show(.content) }
@@ -570,11 +622,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         var body = ""
         let tpl = vault.root.appendingPathComponent(Settings.dailyTemplate)
         if !Settings.dailyTemplate.isEmpty, let t = Vault.read(tpl) {
-            let long = DateFormatter()
-            long.dateStyle = .full
-            body = t.replacingOccurrences(of: "{{date}}", with: name)
-                .replacingOccurrences(of: "{{title}}", with: name)
-                .replacingOccurrences(of: "{{longdate}}", with: long.string(from: Date()))
+            body = Templates.fill(t, title: name)
         }
         guard let u = vault.createNote(named: name, in: folder, contents: body) else { NSSound.beep(); return }
         sidebar.reload()
