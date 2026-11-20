@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- **Graph view** (⇧⌘G): the current note's neighbourhood or the whole vault. Hover to highlight a note's links, scroll or pinch to zoom, drag to pan, click to open. The layout runs off the main thread and handles thousands of notes.
+- **Pinned notes** (⌥⌘P or right-click): pinned notes sit at the top of the sidebar and follow renames and moves.
+- **Quick capture** (⌃⌥N from any app, enable in Settings): a floating field that appends a timestamped line to `Inbox.md`.
+- **Smart quotes and dashes**, off by default (Settings).
+
 ## 0.4.0
 
 - **Inline images**: `![[image.png]]` and `![](path)` show the picture in live preview.

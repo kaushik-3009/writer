@@ -60,7 +60,7 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.3 | Daily note template | `Templates/Daily.md` with `{{date}}`, `{{longdate}}`; folder configurable |
 | ✅ 0.3 | Random note | ⌥⇧⌘R | |
 | 💭 | Tabs / multiple windows | |
-| 💭 | Graph view | |
+| ✅ 0.5 | Graph view | ⇧⌘G: local neighbourhood or whole vault, zoom and pan, click to open |
 | ✅ 0.5 | Pinned notes | ⌥⌘P or right-click; shown at the top of the sidebar | |
 
 ## Output & sharing

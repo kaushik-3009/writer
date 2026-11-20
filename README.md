@@ -64,6 +64,9 @@ Notes are plain Markdown files in a folder you choose. Sync them with iCloud, Dr
 | **Real checkboxes** | `- [ ]` tasks become clickable checkboxes. Toggle one with a click or **⌘↩**. |
 | **Wiki links** | Type `[[` to link notes, with autocomplete. Click a rendered link to follow it. Links to notes that don't exist yet create them. |
 | **Backlinks** | **⇧⌘B** shows every note that links here, plus *unlinked mentions* of the note's title. |
+| **Graph** | **⇧⌘G** draws your notes and their links. See the current note's neighbourhood or the whole vault; click a dot to open it. |
+| **Pinned notes** | **⌥⌘P** keeps a note at the top of the sidebar. |
+| **Quick capture** | Turn it on in Settings, then **⌃⌥N** from any app jots a line into `Inbox.md` without leaving what you're doing. |
 | **Command palette** | **⇧⌘P** runs any command by name. **⇧⌘J** jumps to a heading. |
 | **Quick Open** | **⌘O** fuzzy-finds any note, recent ones first. Type a new name to create that note. |
 | **Vault search** | **⇧⌘F** searches the text of every note, in parallel, as you type. Click a `#tag` to search for it. |
@@ -71,7 +74,7 @@ Notes are plain Markdown files in a folder you choose. Sync them with iCloud, Dr
 | **Focus & typewriter** | **⇧⌘L** dims everything but the paragraph you're writing. **⇧⌘T** keeps your line centred. |
 | **Smart editing** | Lists continue, Tab indents them, brackets close themselves, a selection wraps in `*` `_` `` ` `` `==`, and a URL pasted over text becomes a link. Move lines with **⌥⌘↑/↓**. |
 | **Print & export** | Print or save as PDF (**⌘P**), export HTML (**⇧⌘E**), or copy as rich text (**⌥⌘C**). |
-| **Make it yours** | Settings (**⌘,**): San Francisco, New York, SF Rounded or SF Mono; line spacing; text width. Follows light and dark mode. |
+| **Make it yours** | Settings (**⌘,**): San Francisco, New York, SF Rounded or SF Mono; line spacing; text width; optional smart quotes. Follows light and dark mode. |
 | **Organise** | Drag notes and folders around the sidebar, sort by name or date, rename with automatic link updates. |
 | **Huge notes** | Multi-megabyte files open in milliseconds and are styled in the background, visible text first. |
 
@@ -113,6 +116,8 @@ Other build modes:
 | Show Markdown syntax | **⌘/** | | Typewriter scrolling | **⇧⌘T** |
 | Print / PDF | **⌘P** | | Text size | **⌘+** / **⌘−** / **⌘0** |
 | Settings | **⌘,** | | Random note | **⌥⇧⌘R** |
+| Graph | **⇧⌘G** | | Pin note | **⌥⌘P** |
+| Quick capture (any app) | **⌃⌥N** | | | |
 
 ## Performance
 
