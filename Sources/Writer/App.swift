@@ -97,6 +97,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var keyVaultIndex: Int? { controllers.firstIndex { $0.window?.isKeyWindow == true } }
     private func vaultsChanged() {
         saveOpenVaults()
+        for (i, c) in controllers.enumerated() {
+            let name = c.vault.root.lastPathComponent
+            c.vaultLabel = controllers.count > 1 && i < 9 ? "\(name)  ⌃\(i + 1)" : name
+        }
         if let m = NSApp.windowsMenu { VaultWindowsMenu.shared.rebuild(m, titles: openVaultTitles, key: keyVaultIndex) }
     }
     @objc func showSettings(_ sender: Any?) { SettingsWindowController.shared.present() }

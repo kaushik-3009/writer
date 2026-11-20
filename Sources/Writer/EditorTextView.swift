@@ -78,7 +78,7 @@ final class EditorTextView: NSTextView {
     }
 
     func centerCaret() {
-        guard typewriter, let lm = layoutManager, let tc = textContainer, let sv = enclosingScrollView else { return }
+        guard typewriter, let lm = layoutManager, textContainer != nil, let sv = enclosingScrollView else { return }
         let sel = selectedRange()
         guard sel.length == 0 else { return }
         lm.ensureLayout(forCharacterRange: NSRange(sel.location, 0))

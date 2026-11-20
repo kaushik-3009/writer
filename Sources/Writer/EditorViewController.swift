@@ -7,8 +7,10 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     private var scrollView: NSScrollView!
     private let placeholder = NSTextField(labelWithString: "No note open\n\n⌘O  find or create a note\n⌘N  new note")
     /// Word count: faint, bottom-right, visible only while you type.
-    private let status = NSTextField(labelWithString: "")
-    private var statusFade: DispatchWorkItem?
+    let tabStrip = TabStrip()
+    let statusBar = StatusBar()
+    /// Right-hand side of the status bar (the vault), set by the window.
+    var statusSuffix = "" { didSet { updateStatus() } }
 
     private(set) var url: URL?
     /// The vault the open note belongs to (for images and attachments).
@@ -21,6 +23,9 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
 
     var onSaved: (() -> Void)?
     var onClosed: (() -> Void)?
+    /// After every edit, and whenever the cursor moves.
+    var onEdited: (() -> Void)?
+    var onSelectionMoved: (() -> Void)?
 
     init(fontSize: CGFloat) {
         highlighter = MarkdownHighlighter(theme: Theme(size: fontSize))
@@ -29,7 +34,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     required init?(coder: NSCoder) { fatalError() }
 
     override func loadView() {
-        let root = NSView()
+        let root = SurfaceView(Palette.editor)
 
         // Explicit TextKit 1 stack: predictable, fast, low-memory for plain text.
         storage.delegate = highlighter
@@ -58,7 +63,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         tv.maxContentWidth = Settings.width.points
         tv.allowsDocumentBackgroundColorChange = false
         tv.drawsBackground = true
-        tv.backgroundColor = .textBackgroundColor
+        tv.backgroundColor = Palette.editor
         tv.insertionPointColor = .controlAccentColor
         tv.typingAttributes = highlighter.theme.base
         highlighter.livePreview = !UserDefaults.standard.bool(forKey: "showSyntax")
@@ -83,7 +88,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         sv.autohidesScrollers = true
         sv.borderType = .noBorder
         sv.drawsBackground = true
-        sv.backgroundColor = .textBackgroundColor
+        sv.backgroundColor = Palette.editor
         sv.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(sv)
 
@@ -93,21 +98,26 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         placeholder.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(placeholder)
 
-        status.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
-        status.textColor = .tertiaryLabelColor
-        status.alphaValue = 0
-        status.translatesAutoresizingMaskIntoConstraints = false
-        root.addSubview(status)
+        for v in [tabStrip, statusBar] as [NSView] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            root.addSubview(v)
+        }
 
         NSLayoutConstraint.activate([
-            sv.topAnchor.constraint(equalTo: root.topAnchor),
-            sv.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            tabStrip.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor),
+            tabStrip.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            tabStrip.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            tabStrip.heightAnchor.constraint(equalToConstant: TabStrip.height),
+            statusBar.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            statusBar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            statusBar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            statusBar.heightAnchor.constraint(equalToConstant: StatusBar.height),
+            sv.topAnchor.constraint(equalTo: tabStrip.bottomAnchor),
+            sv.bottomAnchor.constraint(equalTo: statusBar.topAnchor),
             sv.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             sv.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             placeholder.centerXAnchor.constraint(equalTo: root.centerXAnchor),
             placeholder.centerYAnchor.constraint(equalTo: root.centerYAnchor),
-            status.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -16),
-            status.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -10),
         ])
 
         textView = tv
@@ -156,7 +166,6 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         view.window?.makeFirstResponder(textView)
         wordCount = Self.countWords(text)
         updateStatus()
-        status.alphaValue = 0
         return true
     }
 
@@ -167,6 +176,8 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         dirty = false
         setText("", keepSelection: false)
         showEmpty(true)
+        wordCount = 0
+        updateStatus()
         onClosed?()
     }
 
@@ -174,6 +185,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     func retarget(_ newURL: URL) {
         url = newURL
         savedMTime = Self.mtime(newURL)
+        updateStatus()
     }
 
     private func setText(_ text: String, keepSelection: Bool) {
@@ -250,6 +262,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     /// Lines show raw Markdown only while the cursor is on them: when the selection moves to other
     /// lines, restyle the lines it left and the lines it entered.
     func textViewDidChangeSelection(_ notification: Notification) {
+        onSelectionMoved?()
         guard highlighter.livePreview, !settingText else { return }
         untouched = false
         let ns = storage.mutableString
@@ -312,7 +325,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
 
     func textDidChange(_ notification: Notification) {
         dirty = true
-        showStatus()
+        onEdited?()
         saveWork?.cancel()
         let work = DispatchWorkItem { [weak self] in self?.saveNow() }
         saveWork = work
@@ -356,20 +369,15 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     }
 
     private func updateStatus() {
-        let minutes = max(1, Int((Double(wordCount) / 230).rounded()))
-        status.stringValue = "\(wordCount) word\(wordCount == 1 ? "" : "s") · \(minutes) min read"
-    }
-
-    private func showStatus() {
-        statusFade?.cancel()
-        if status.alphaValue < 1 {
-            NSAnimationContext.runAnimationGroup { $0.duration = 0.15; status.animator().alphaValue = 1 }
+        guard isViewLoaded else { return }
+        if let url, let vault {
+            let minutes = max(1, Int((Double(wordCount) / 230).rounded()))
+            statusBar.left.stringValue = vault.relativePath(url)
+            statusBar.right.stringValue = "\(wordCount) word\(wordCount == 1 ? "" : "s") · \(minutes) min    \(statusSuffix)"
+        } else {
+            statusBar.left.stringValue = ""
+            statusBar.right.stringValue = statusSuffix
         }
-        let fade = DispatchWorkItem { [weak self] in
-            NSAnimationContext.runAnimationGroup { $0.duration = 0.6; self?.status.animator().alphaValue = 0 }
-        }
-        statusFade = fade
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5, execute: fade)
     }
 
     private static func mtime(_ url: URL) -> Date? {

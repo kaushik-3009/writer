@@ -233,9 +233,14 @@ final class QuickSwitcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource,
     /// Runs the listed row at `index` (for tests).
     func choose(_ index: Int) { commit(index) }
 
+    /// Called after the switcher closes (after any chosen note has opened).
+    var onDismiss: (() -> Void)?
+
     private func close() {
         pending?.cancel()
+        let wasOpen = panel.isVisible
         panel.orderOut(nil)
+        if wasOpen { DispatchQueue.main.async { [weak self] in self?.onDismiss?() } }
     }
 
     func windowDidResignKey(_ notification: Notification) { close() }

@@ -11,6 +11,12 @@ enum MainMenu {
             i.tag = tag
             return i
         }
+        /// A second shortcut for a command: works from the keyboard, not listed in the menu.
+        func hidden(_ i: NSMenuItem) -> NSMenuItem {
+            i.isHidden = true
+            i.allowsKeyEquivalentWhenHidden = true
+            return i
+        }
         @discardableResult
         func submenu(_ title: String, _ items: [NSMenuItem]) -> NSMenu {
             let m = NSMenu(title: title)
@@ -59,7 +65,9 @@ enum MainMenu {
             .separator(),
             item("Open Vault in New Window…", Selector(("openVaultPanel:")), "o", [.command, .shift]),
             recentVaults,
-            item("Close Window", #selector(NSWindow.performClose(_:)), "w"),
+            item("New Tab", #selector(MainWindowController.newTab(_:)), "t"),
+            item("Close Tab", #selector(MainWindowController.closeTabOrWindow(_:)), "w"),
+            item("Close Window", #selector(NSWindow.performClose(_:)), "w", [.command, .shift]),
         ])
 
         let find = NSMenu(title: "Find")
@@ -105,9 +113,14 @@ enum MainMenu {
             item("Show Markdown Syntax", #selector(MainWindowController.toggleSyntax(_:)), "/"),
             item("Focus Mode", #selector(MainWindowController.toggleFocusMode(_:)), "l", [.command, .shift]),
             item("Typewriter Scrolling", #selector(MainWindowController.toggleTypewriter(_:)), "t", [.command, .shift]),
-            item("Show Backlinks", #selector(MainWindowController.toggleBacklinks(_:)), "b", [.command, .shift]),
+            item("Backlinks", #selector(MainWindowController.toggleBacklinks(_:)), "b", [.command, .shift]),
+            item("Outline", #selector(MainWindowController.toggleOutline(_:)), "o", [.command, .option]),
             item("Graph", #selector(MainWindowController.showGraph(_:)), "g", [.command, .shift]),
             .separator(),
+            item("Next Tab", #selector(MainWindowController.nextTab(_:)), "]", [.command, .shift]),
+            item("Previous Tab", #selector(MainWindowController.previousTab(_:)), "[", [.command, .shift]),
+            hidden(item("Next Tab", #selector(MainWindowController.nextTab(_:)), "\t", [.control])),
+            hidden(item("Previous Tab", #selector(MainWindowController.previousTab(_:)), "\t", [.control, .shift])),
             item("Back", #selector(MainWindowController.goBack(_:)), "["),
             item("Forward", #selector(MainWindowController.goForward(_:)), "]"),
             .separator(),

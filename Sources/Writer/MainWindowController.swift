@@ -11,9 +11,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     let vault: Vault
     let sidebar = SidebarViewController()
     let editor: EditorViewController
-    let backlinks = BacklinksViewController()
+    let inspector = InspectorViewController()
+    var backlinks: BacklinksViewController { inspector.backlinks }
     private let split = NSSplitViewController()
-    private var backlinksItem: NSSplitViewItem!
+    private var inspectorItem: NSSplitViewItem!
+    private var outlineWork: DispatchWorkItem?
     private(set) var recent: [URL] = []
     private var back: [URL] = []
     private var forward: [URL] = []
@@ -25,6 +27,16 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     var onBecameKey: ((MainWindowController) -> Void)?
 
     private var lastNoteKey: String { "lastNote:" + vault.root.path }
+    private var tabsKey: String { "tabs:" + vault.root.path }
+
+    /// Open notes, in tab order. The editor always shows `tabs[activeTab]`.
+    private(set) var tabs: [URL] = []
+    private(set) var activeTab = 0
+    /// The next note opened goes into a new tab (⌘T, ⌘-click).
+    private var nextOpenInNewTab = false
+
+    /// Shown at the right of the status bar, e.g. "Notes  ⌃2".
+    var vaultLabel = "" { didSet { editor.statusSuffix = vaultLabel } }
 
     static let defaultFontSize: CGFloat = 16
 
@@ -52,12 +64,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         sidebarItem.maximumThickness = 420
         let editorItem = NSSplitViewItem(viewController: editor)
         editorItem.minimumThickness = 320
-        backlinksItem = NSSplitViewItem(inspectorWithViewController: backlinks)
-        backlinksItem.minimumThickness = 200
-        backlinksItem.maximumThickness = 420
-        backlinksItem.canCollapse = true
-        backlinksItem.isCollapsed = !UserDefaults.standard.bool(forKey: "showBacklinks")
-        [sidebarItem, editorItem, backlinksItem].forEach(split.addSplitViewItem)
+        inspectorItem = NSSplitViewItem(inspectorWithViewController: inspector)
+        inspectorItem.minimumThickness = 220
+        inspectorItem.maximumThickness = 520
+        inspectorItem.canCollapse = true
+        inspectorItem.isCollapsed = !UserDefaults.standard.bool(forKey: "showBacklinks")
+        [sidebarItem, editorItem, inspectorItem].forEach(split.addSplitViewItem)
         let splitKey = "WriterSplit2"
         let firstRun = UserDefaults.standard.object(forKey: "NSSplitView Subview Frames " + splitKey) == nil
         split.splitView.autosaveName = splitKey
@@ -67,7 +79,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         tb.delegate = self
         tb.displayMode = .iconOnly
         w.toolbar = tb
-        w.toolbarStyle = .unified
+        w.toolbarStyle = .unifiedCompact
         // Minimal chrome: no title text, and the editor runs up under the toolbar.
         w.titleVisibility = .hidden
         w.titlebarAppearsTransparent = true
@@ -102,10 +114,30 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         editor.onSaved = { [weak self] in self?.updateTitle() }
         editor.onClosed = { [weak self] in self?.updateTitle(); self?.backlinks.show([], linkingTo: "") }
         backlinks.onOpen = { [weak self] url, range in self?.open(url, reveal: range) }
+        inspector.graph.controller = self
+        inspector.outline.onJump = { [weak self] r in self?.editor.reveal(r) }
+        inspector.onChange = { [weak self] _ in self?.refreshInspector(delay: 0) }
+        editor.onEdited = { [weak self] in self?.refreshOutline(delay: 0.4) }
+        editor.onSelectionMoved = { [weak self] in
+            guard let self, self.inspector.pane == .outline, !self.inspectorItem.isCollapsed else { return }
+            self.inspector.outline.highlight(at: self.editor.textView.selectedRange().location)
+        }
         vault.onChange = { [weak self] structural in self?.vaultChanged(structural) }
 
+        editor.tabStrip.onSelect = { [weak self] i in self?.selectTab(i) }
+        editor.tabStrip.onClose = { [weak self] i in self?.closeTab(at: i) }
+        editor.tabStrip.onNew = { [weak self] in self?.newTab(nil) }
+        switcher.onDismiss = { [weak self] in self?.nextOpenInNewTab = false }
+        vaultLabel = vault.root.lastPathComponent
+
         sidebar.reload()
-        if let last = UserDefaults.standard.string(forKey: lastNoteKey), vault.contains(URL(fileURLWithPath: last)) {
+        let savedTabs = (UserDefaults.standard.stringArray(forKey: tabsKey) ?? [])
+            .map { URL(fileURLWithPath: $0) }.filter { vault.contains($0) }.map { vault.fileURL($0.path) }
+        if !savedTabs.isEmpty {
+            tabs = savedTabs
+            activeTab = min(max(0, UserDefaults.standard.integer(forKey: tabsKey + ":active")), savedTabs.count - 1)
+            open(savedTabs[activeTab])
+        } else if let last = UserDefaults.standard.string(forKey: lastNoteKey), vault.contains(URL(fileURLWithPath: last)) {
             open(vault.fileURL(last))
         } else if let first = vault.files.first {
             open(first)
@@ -142,10 +174,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     // MARK: Opening notes
 
-    func open(_ url: URL, reveal range: NSRange? = nil, recordHistory: Bool = true) {
+    func open(_ url: URL, reveal range: NSRange? = nil, recordHistory: Bool = true, newTab: Bool = false) {
         let url = vault.fileURL(url.path)
         let previous = editor.url
         guard editor.open(url) else { return }
+        placeInTab(url, newTab: newTab || nextOpenInNewTab)
+        nextOpenInNewTab = false
         if recordHistory, let previous, previous.path != url.path {
             back.append(previous)
             if back.count > 100 { back.removeFirst() }
@@ -157,8 +191,97 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         if recent.count > 30 { recent.removeLast() }
         sidebar.select(url)
         updateTitle()
-        refreshBacklinks(delay: 0)
+        refreshInspector(delay: 0)
         UserDefaults.standard.set(url.path, forKey: lastNoteKey)
+    }
+
+    // MARK: Tabs
+
+    /// Shows `url` in its tab if it has one; otherwise in a new tab or in place of the current one.
+    private func placeInTab(_ url: URL, newTab: Bool) {
+        if let i = tabs.firstIndex(where: { $0.path == url.path }) {
+            activeTab = i
+        } else if tabs.isEmpty {
+            tabs = [url]
+            activeTab = 0
+        } else if newTab {
+            activeTab = min(activeTab + 1, tabs.count)
+            tabs.insert(url, at: activeTab)
+        } else {
+            tabs[min(activeTab, tabs.count - 1)] = url
+        }
+        tabsChanged()
+    }
+
+    private func tabsChanged() {
+        activeTab = tabs.isEmpty ? 0 : min(activeTab, tabs.count - 1)
+        let titles = tabs.map { vault.title($0) }
+        editor.tabStrip.set(tabs.enumerated().map { i, u in
+            // Two tabs with the same name: say which folder each is in.
+            let dup = titles.filter { $0 == titles[i] }.count > 1
+            let folder = (vault.relativePath(u) as NSString).deletingLastPathComponent
+            return TabStrip.Tab(title: dup && !folder.isEmpty ? "\(titles[i]) · \(folder)" : titles[i],
+                                subtitle: vault.relativePath(u))
+        }, active: activeTab)
+        UserDefaults.standard.set(tabs.map(\.path), forKey: tabsKey)
+        UserDefaults.standard.set(activeTab, forKey: tabsKey + ":active")
+    }
+
+    func selectTab(_ i: Int) {
+        guard tabs.indices.contains(i) else { return }
+        activeTab = i
+        open(tabs[i])
+    }
+
+    func closeTab(at i: Int) {
+        guard tabs.indices.contains(i) else { return }
+        editor.saveNow()
+        let wasActive = i == activeTab
+        tabs.remove(at: i)
+        if tabs.isEmpty {
+            tabsChanged()
+            editor.close()
+            return
+        }
+        if i < activeTab || (wasActive && i == tabs.count) { activeTab -= 1 }
+        if wasActive { open(tabs[activeTab], recordHistory: false) } else { tabsChanged() }
+    }
+
+    /// Drops tabs whose notes are gone (trashed, or deleted outside Writer).
+    private func pruneTabs() {
+        let current = editor.url?.path
+        let before = tabs.count
+        tabs.removeAll { !vault.contains($0) }
+        guard tabs.count != before else { return }
+        if let current, let i = tabs.firstIndex(where: { $0.path == current }) {
+            activeTab = i
+            tabsChanged()
+        } else if tabs.isEmpty {
+            tabsChanged()
+            if editor.url != nil { editor.close() }
+        } else {
+            activeTab = min(activeTab, tabs.count - 1)
+            open(tabs[activeTab], recordHistory: false)
+        }
+    }
+
+    @objc func newTab(_ sender: Any?) {
+        nextOpenInNewTab = true
+        switcher.show(.files)
+    }
+
+    @objc func closeTabOrWindow(_ sender: Any?) {
+        if tabs.count > 1 { closeTab(at: activeTab) } else { window?.performClose(sender) }
+    }
+
+    @objc func nextTab(_ sender: Any?) {
+        guard tabs.count > 1 else { return }
+        selectTab((activeTab + 1) % tabs.count)
+    }
+
+    @objc func previousTab(_ sender: Any?) {
+        guard tabs.count > 1 else { return }
+        selectTab((activeTab + tabs.count - 1) % tabs.count)
     }
 
     func createAndOpen(_ name: String, in folder: URL) {
@@ -236,15 +359,38 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     }
 
     private func vaultChanged(_ structural: Bool) {
-        if structural { sidebar.reload() }
+        if structural { sidebar.reload(); pruneTabs() }
         editor.reloadFromDiskIfNeeded()
         updateTitle()
-        refreshBacklinks(delay: 0.8)
+        if structural { inspector.graph.invalidate() }
+        refreshInspector(delay: 0.8)
+    }
+
+    /// Updates whichever side-panel pane is showing (none of them do work while hidden).
+    private func refreshInspector(delay: TimeInterval) {
+        guard !inspectorItem.isCollapsed else { return }
+        switch inspector.pane {
+        case .backlinks: refreshBacklinks(delay: delay)
+        case .outline: refreshOutline(delay: 0)
+        case .graph: inspector.graph.refresh()
+        }
+    }
+
+    private func refreshOutline(delay: TimeInterval) {
+        outlineWork?.cancel()
+        guard !inspectorItem.isCollapsed, inspector.pane == .outline else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.inspector.outline.update(self.editor.storage.string as NSString, fences: self.editor.highlighter.fences)
+            self.inspector.outline.highlight(at: self.editor.textView.selectedRange().location)
+        }
+        outlineWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     private func refreshBacklinks(delay: TimeInterval) {
         backlinkWork?.cancel()
-        guard !backlinksItem.isCollapsed, let url = editor.url else { return }
+        guard !inspectorItem.isCollapsed, inspector.pane == .backlinks, let url = editor.url else { return }
         let work = DispatchWorkItem { [weak self] in
             self?.vault.backlinks(to: url) { [weak self] matches in
                 guard let self, self.editor.url?.path == url.path else { return }
@@ -331,6 +477,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
                 ? vault.fileURL(dest.path + u.path.dropFirst(url.path.count)) : u
         }
         recent = recent.map(fix)
+        tabs = tabs.map(fix)
+        tabsChanged()
         back = back.map(fix)
         forward = forward.map(fix)
         sidebar.reload()
@@ -350,10 +498,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             guard let self, resp == .alertFirstButtonReturn else { return }
             do {
                 try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+                self.vault.rescan()
+                self.pruneTabs()
                 if let cur = self.editor.url, cur.path == url.path || cur.path.hasPrefix(url.path + "/") {
                     self.editor.close()
                 }
-                self.vault.rescan()
                 self.sidebar.reload()
                 self.updateTitle()
             } catch {
@@ -405,12 +554,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         open(u)
     }
 
-    private var graphIfLoaded: GraphWindowController?
-    @objc func showGraph(_ sender: Any?) {
-        let g = graphIfLoaded ?? GraphWindowController(controller: self)
-        graphIfLoaded = g
-        g.present()
-    }
+    @objc func showGraph(_ sender: Any?) { togglePane(.graph) }
+    @objc func toggleOutline(_ sender: Any?) { togglePane(.outline) }
 
     @objc func togglePin(_ sender: Any?) {
         guard let u = editor.url else { return }
@@ -436,12 +581,25 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         open(u, recordHistory: false)
     }
 
-    @objc func toggleBacklinks(_ sender: Any?) {
-        let show = backlinksItem.isCollapsed
-        backlinksItem.animator().isCollapsed = !show
-        UserDefaults.standard.set(show, forKey: "showBacklinks")
-        if show { refreshBacklinks(delay: 0) }
+    @objc func toggleBacklinks(_ sender: Any?) { togglePane(.backlinks) }
+
+    /// Shows `pane` in the side panel; hides the panel if that pane is already showing.
+    func togglePane(_ pane: InspectorViewController.Pane) {
+        let visible = !inspectorItem.isCollapsed
+        if visible && inspector.pane == pane {
+            inspectorItem.animator().isCollapsed = true
+            UserDefaults.standard.set(false, forKey: "showBacklinks")
+            return
+        }
+        if inspector.pane != pane { inspector.show(pane) }
+        if !visible {
+            inspectorItem.animator().isCollapsed = false
+            UserDefaults.standard.set(true, forKey: "showBacklinks")
+        }
+        refreshInspector(delay: 0)
     }
+
+    private func paneShowing(_ p: InspectorViewController.Pane) -> Bool { !inspectorItem.isCollapsed && inspector.pane == p }
 
     private func setFontSize(_ size: CGFloat) {
         let s = min(32, max(10, size))
@@ -563,7 +721,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             item.state = editor.textView.typewriter ? .on : .off
             return true
         case #selector(toggleBacklinks(_:)):
-            item.title = backlinksItem.isCollapsed ? "Show Backlinks" : "Hide Backlinks"
+            item.state = paneShowing(.backlinks) ? .on : .off
+            return true
+        case #selector(showGraph(_:)):
+            item.state = paneShowing(.graph) ? .on : .off
+            return true
+        case #selector(toggleOutline(_:)):
+            item.state = paneShowing(.outline) ? .on : .off
             return true
         default: return true
         }
@@ -573,7 +737,6 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     func windowWillClose(_ notification: Notification) {
         editor.saveNow()
-        graphIfLoaded?.close()
         onClose?(self)
     }
     func windowDidBecomeKey(_ notification: Notification) { onBecameKey?(self) }

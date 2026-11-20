@@ -124,6 +124,8 @@ final class GraphView: NSView {
     private var neighbors: [[Int]] = []
     private var dragStart: NSPoint?
     private var dragged = false
+    /// True once the user pans or zooms; until then the graph refits whenever the view resizes.
+    private var moved = false
 
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
@@ -133,6 +135,7 @@ final class GraphView: NSView {
         points = pts
         neighbors = [[Int]](repeating: [], count: g.nodes.count)
         for (a, b) in g.edges { neighbors[a].append(b); neighbors[b].append(a) }
+        moved = false
         fit()
         needsDisplay = true
     }
@@ -147,9 +150,8 @@ final class GraphView: NSView {
     }
 
     override func setFrameSize(_ newSize: NSSize) {
-        let first = bounds.width == 0
         super.setFrameSize(newSize)
-        if first { fit() }
+        if !moved { fit() }
     }
 
     private func screen(_ i: Int) -> CGPoint {
@@ -159,7 +161,7 @@ final class GraphView: NSView {
     private func radius(_ i: Int) -> CGFloat { min(9, 2.5 + sqrt(CGFloat(graph.degree[i])) * 1.4) * max(0.6, min(1.6, scale)) }
 
     override func draw(_ dirtyRect: NSRect) {
-        NSColor.textBackgroundColor.setFill()
+        Palette.panel.setFill()
         dirtyRect.fill()
         guard !points.isEmpty else { return }
         let lit: Set<Int> = hover.map { Set([$0] + neighbors[$0]) } ?? []
@@ -228,6 +230,7 @@ final class GraphView: NSView {
         let p = convert(e.locationInWindow, from: nil)
         guard let s = dragStart else { return }
         offset.x += p.x - s.x; offset.y += p.y - s.y
+        moved = true
         dragStart = p
         dragged = true
         needsDisplay = true
@@ -242,6 +245,7 @@ final class GraphView: NSView {
     override func scrollWheel(with e: NSEvent) {
         if e.hasPreciseScrollingDeltas && !e.modifierFlags.contains(.command) {
             offset.x += e.scrollingDeltaX; offset.y += e.scrollingDeltaY
+            moved = true
             needsDisplay = true
         } else {
             zoom(by: 1 + e.scrollingDeltaY * 0.01, at: convert(e.locationInWindow, from: nil))
@@ -256,89 +260,7 @@ final class GraphView: NSView {
         offset.x = p.x - (p.x - offset.x) * k
         offset.y = p.y - (p.y - offset.y) * k
         scale = new
+        moved = true
         needsDisplay = true
-    }
-}
-
-/// View ▸ Graph (⇧⌘G): a window with the whole vault's graph, or just the current note's neighbourhood.
-final class GraphWindowController: NSWindowController {
-    private let view = GraphView()
-    private let localToggle = NSSegmentedControl(labels: ["Local", "All notes"], trackingMode: .selectOne, target: nil, action: nil)
-    private let status = NSTextField(labelWithString: "")
-    private weak var controller: MainWindowController?
-    private var full: LinkGraph?
-
-    init(controller: MainWindowController) {
-        self.controller = controller
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 820, height: 620),
-                         styleMask: [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView],
-                         backing: .buffered, defer: true)
-        w.title = "Graph"
-        w.titlebarAppearsTransparent = true
-        w.isReleasedWhenClosed = false
-        w.setFrameAutosaveName("WriterGraph")
-        super.init(window: w)
-        view.onOpen = { [weak controller] u in controller?.open(u); controller?.window?.makeKeyAndOrderFront(nil) }
-        localToggle.target = self
-        localToggle.action = #selector(scopeChanged)
-        localToggle.selectedSegment = UserDefaults.standard.bool(forKey: "graphAll") ? 1 : 0
-        status.textColor = .tertiaryLabelColor
-        status.font = .systemFont(ofSize: 11)
-        let root = NSView()
-        for v in [view, localToggle, status] as [NSView] {
-            v.translatesAutoresizingMaskIntoConstraints = false
-            root.addSubview(v)
-        }
-        NSLayoutConstraint.activate([
-            view.topAnchor.constraint(equalTo: root.topAnchor),
-            view.bottomAnchor.constraint(equalTo: root.bottomAnchor),
-            view.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-            view.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            localToggle.topAnchor.constraint(equalTo: root.topAnchor, constant: 36),
-            localToggle.centerXAnchor.constraint(equalTo: root.centerXAnchor),
-            status.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -10),
-            status.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
-        ])
-        w.contentView = root
-    }
-    required init?(coder: NSCoder) { fatalError() }
-
-    func present() {
-        if window?.isVisible != true { window?.center() }
-        showWindow(nil)
-        refresh()
-    }
-
-    @objc private func scopeChanged() {
-        UserDefaults.standard.set(localToggle.selectedSegment == 1, forKey: "graphAll")
-        refresh(rebuild: false)
-    }
-
-    func refresh(rebuild: Bool = true) {
-        guard let c = controller else { return }
-        view.current = c.editor.url
-        status.stringValue = "Building graph…"
-        let show: (LinkGraph) -> Void = { [weak self] g in
-            guard let self else { return }
-            var shown = g
-            if self.localToggle.selectedSegment == 0 {
-                if let cur = c.editor.url, let i = g.nodes.firstIndex(where: { $0.path == cur.path }) {
-                    shown = g.local(around: i)
-                }
-            }
-            let sub = shown
-            DispatchQueue.global(qos: .userInitiated).async {
-                let pts = sub.layout(iterations: sub.nodes.count > 3000 ? 160 : 300)
-                DispatchQueue.main.async {
-                    self.view.set(sub, pts)
-                    self.status.stringValue = "\(sub.nodes.count) notes · \(sub.edges.count) links"
-                }
-            }
-        }
-        if !rebuild, let full { show(full); return }
-        LinkGraph.build(c.vault) { [weak self] g in
-            self?.full = g
-            show(g)
-        }
     }
 }

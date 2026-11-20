@@ -6,6 +6,8 @@ final class FileNode: NSObject {
     var children: [FileNode] = []
     /// The "Pinned" group: not a real folder.
     var isPinnedGroup = false
+    /// Notes inside this folder, at any depth.
+    var count = 0
     init(url: URL, isDir: Bool) { self.url = url; self.isDir = isDir }
     var name: String {
         if isPinnedGroup { return "Pinned" }
@@ -40,12 +42,53 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         outline.setDraggingSourceOperationMask(.move, forLocal: true)
         outline.draggingDestinationFeedbackStyle = .sourceList
 
+        outline.backgroundColor = .clear
+        outline.rowSizeStyle = .custom
+        outline.intercellSpacing = NSSize(width: 0, height: 1)
+
         let scroll = NSScrollView()
         scroll.documentView = outline
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.drawsBackground = false
-        view = scroll
+
+        header.font = .systemFont(ofSize: 11, weight: .semibold)
+        header.textColor = .secondaryLabelColor
+        header.lineBreakMode = .byTruncatingTail
+        headerCount.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+        headerCount.textColor = .tertiaryLabelColor
+
+        let root = SurfaceView(Palette.chrome)
+        let rule = SurfaceView(Palette.border)
+        for v in [header, headerCount, scroll, rule] as [NSView] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            root.addSubview(v)
+        }
+        NSLayoutConstraint.activate([
+            header.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor, constant: 10),
+            header.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 16),
+            header.trailingAnchor.constraint(lessThanOrEqualTo: headerCount.leadingAnchor, constant: -8),
+            headerCount.firstBaselineAnchor.constraint(equalTo: header.firstBaselineAnchor),
+            headerCount.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
+            scroll.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 6),
+            scroll.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            scroll.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            rule.topAnchor.constraint(equalTo: root.topAnchor),
+            rule.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            rule.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            rule.widthAnchor.constraint(equalToConstant: 1),
+        ])
+        view = root
+    }
+
+    private let header = NSTextField(labelWithString: "")
+    private let headerCount = NSTextField(labelWithString: "")
+
+    @discardableResult
+    private func countNotes(_ n: FileNode) -> Int {
+        n.count = n.children.reduce(0) { $0 + ($1.isDir ? countNotes($1) : 1) }
+        return n.count
     }
 
     // MARK: Data
@@ -64,6 +107,9 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
             map[f.deletingLastPathComponent().path]?.children.append(FileNode(url: f, isDir: false))
         }
         sortTree(r)
+        countNotes(r)
+        header.stringValue = v.root.lastPathComponent.uppercased()
+        headerCount.stringValue = "\(r.count)"
         let pinned = Pins.list(for: v).filter { v.files.contains($0) }
         var pinGroup: FileNode?
         if !pinned.isEmpty {
@@ -201,50 +247,15 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
     func outlineView(_ ov: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
         guard let node = item as? FileNode else { return nil }
         let id = NSUserInterfaceItemIdentifier(node.isPinnedGroup ? "pinned" : node.isDir ? "folder" : "note")
-        let cell = (ov.makeView(withIdentifier: id, owner: self) as? NSTableCellView)
-            ?? makeCell(id, folder: node.isDir, symbol: node.isPinnedGroup ? "pin" : "folder")
+        let cell = (ov.makeView(withIdentifier: id, owner: self) as? SidebarCell)
+            ?? SidebarCell(id, folder: node.isDir, symbol: node.isPinnedGroup ? "pin" : node.isDir ? "folder" : "doc.text")
         cell.textField?.stringValue = node.name
+        cell.count.stringValue = node.isDir && !node.isPinnedGroup ? "\(node.count)" : ""
         cell.toolTip = node.name
         return cell
     }
 
-    func outlineView(_ ov: NSOutlineView, heightOfRowByItem item: Any) -> CGFloat { 26 }
-
-    /// Folders get a quiet folder icon; notes are just their names, like Notes and Bear.
-    private func makeCell(_ id: NSUserInterfaceItemIdentifier, folder: Bool, symbol: String = "folder") -> NSTableCellView {
-        let cell = NSTableCellView()
-        cell.identifier = id
-        let tf = NSTextField(labelWithString: "")
-        tf.lineBreakMode = .byTruncatingTail
-        tf.font = .systemFont(ofSize: 13, weight: folder ? .medium : .regular)
-        tf.textColor = folder ? .secondaryLabelColor : .labelColor
-        tf.translatesAutoresizingMaskIntoConstraints = false
-        tf.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        cell.addSubview(tf)
-        cell.textField = tf
-        var cs = [
-            tf.trailingAnchor.constraint(lessThanOrEqualTo: cell.trailingAnchor, constant: -6),
-            tf.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
-        ]
-        if folder {
-            let img = NSImageView(image: NSImage(systemSymbolName: symbol, accessibilityDescription: symbol)!)
-            img.symbolConfiguration = .init(pointSize: 12, weight: .regular)
-            img.contentTintColor = .tertiaryLabelColor
-            img.translatesAutoresizingMaskIntoConstraints = false
-            cell.addSubview(img)
-            cell.imageView = img
-            cs += [
-                img.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2),
-                img.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
-                img.widthAnchor.constraint(equalToConstant: 16),
-                tf.leadingAnchor.constraint(equalTo: img.trailingAnchor, constant: 6),
-            ]
-        } else {
-            cs.append(tf.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 4))
-        }
-        NSLayoutConstraint.activate(cs)
-        return cell
-    }
+    func outlineView(_ ov: NSOutlineView, heightOfRowByItem item: Any) -> CGFloat { 24 }
 
     // MARK: Interaction
 
@@ -253,11 +264,13 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         if node.isDir {
             outline.isItemExpanded(node) ? outline.collapseItem(node) : outline.expandItem(node)
         } else {
-            controller?.open(node.url)
+            controller?.open(node.url, newTab: NSApp.currentEvent?.modifierFlags.contains(.command) ?? false)
         }
     }
 
     func outlineViewSelectionDidChange(_ notification: Notification) {
+        // ⌘-click opens in a new tab; `clicked` handles it.
+        if NSApp.currentEvent?.modifierFlags.contains(.command) == true { return }
         guard !suppressSelection, let node = outline.item(atRow: outline.selectedRow) as? FileNode, !node.isDir else { return }
         controller?.open(node.url)
     }
@@ -304,4 +317,47 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
     @objc private func ctxRename() { if let n = contextNode { controller?.promptRename(n.url) } }
     @objc private func ctxReveal() { if let n = contextNode { NSWorkspace.shared.activateFileViewerSelecting([n.url]) } }
     @objc private func ctxTrash() { if let n = contextNode { controller?.confirmTrash(n.url) } }
+}
+
+/// A sidebar row: icon, name and (for folders) how many notes are inside.
+final class SidebarCell: NSTableCellView {
+    let count = NSTextField(labelWithString: "")
+
+    init(_ id: NSUserInterfaceItemIdentifier, folder: Bool, symbol: String) {
+        super.init(frame: .zero)
+        identifier = id
+        let tf = NSTextField(labelWithString: "")
+        tf.lineBreakMode = .byTruncatingTail
+        tf.font = .systemFont(ofSize: 12.5, weight: folder ? .medium : .regular)
+        tf.textColor = folder ? .secondaryLabelColor : .labelColor
+        tf.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let img = NSImageView(image: NSImage(systemSymbolName: symbol, accessibilityDescription: nil)!)
+        img.symbolConfiguration = .init(pointSize: 11, weight: .regular)
+        img.contentTintColor = .tertiaryLabelColor
+        count.font = .monospacedDigitSystemFont(ofSize: 10.5, weight: .regular)
+        count.textColor = .tertiaryLabelColor
+        count.alignment = .right
+        count.setContentCompressionResistancePriority(.required, for: .horizontal)
+        for v in [img, tf, count] as [NSView] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(v)
+        }
+        textField = tf
+        imageView = img
+        NSLayoutConstraint.activate([
+            img.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
+            img.centerYAnchor.constraint(equalTo: centerYAnchor),
+            img.widthAnchor.constraint(equalToConstant: 15),
+            tf.leadingAnchor.constraint(equalTo: img.trailingAnchor, constant: 6),
+            tf.centerYAnchor.constraint(equalTo: centerYAnchor),
+            tf.trailingAnchor.constraint(lessThanOrEqualTo: count.leadingAnchor, constant: -6),
+            count.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            count.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var backgroundStyle: NSView.BackgroundStyle {
+        didSet { imageView?.contentTintColor = backgroundStyle == .emphasized ? .labelColor : .tertiaryLabelColor }
+    }
 }
