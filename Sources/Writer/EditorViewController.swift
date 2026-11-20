@@ -67,6 +67,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         tv.insertionPointColor = Palette.accent
         tv.typingAttributes = highlighter.theme.base
         highlighter.livePreview = !UserDefaults.standard.bool(forKey: "showSyntax")
+        tv.startFolding { [weak self] in self?.highlighter.fences ?? [] }
         highlighter.selection = { [weak self, weak tv] in
             guard let self, let tv, !self.untouched else { return NSRange(location: NSNotFound, length: 0) }
             return tv.selectedRange()
@@ -195,6 +196,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         defer { settingText = false }
         if !keepSelection { untouched = true }
         storage.beginEditing()
+        textView.folds.clear()
         storage.replaceCharacters(in: NSRange(0, storage.length), with: text)
         storage.endEditing()
         textView.undoManager?.removeAllActions()

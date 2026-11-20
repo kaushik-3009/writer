@@ -31,6 +31,8 @@ final class MarkdownLayoutManager: NSLayoutManager, NSLayoutManagerDelegate {
         super.init()
         delegate = self
     }
+    /// Collapsed sections: their characters are laid out at zero width, line breaks included.
+    weak var folds: Folds?
     /// Where rendered figures were last drawn (view coordinates), so a click on one can edit its source.
     var figureRects: [(rect: NSRect, chars: NSRange)] = []
 
@@ -47,13 +49,14 @@ final class MarkdownLayoutManager: NSLayoutManager, NSLayoutManagerDelegate {
         var changed: [NSLayoutManager.GlyphProperty]?
         var run = NSRange(0, 0)
         var hidden = false
+        let folds = self.folds.flatMap { $0.isEmpty ? nil : $0 }
         for i in 0..<n {
             let ci = charIndexes[i]
             guard ci < ts.length else { continue }
             if !NSLocationInRange(ci, run) {
                 hidden = ts.attribute(.writerHidden, at: ci, effectiveRange: &run) != nil
             }
-            if hidden {
+            if hidden || folds?.isHidden(ci) == true {
                 if changed == nil { changed = Array(UnsafeBufferPointer(start: props, count: n)) }
                 changed![i] = .controlCharacter
             }
@@ -69,6 +72,7 @@ final class MarkdownLayoutManager: NSLayoutManager, NSLayoutManagerDelegate {
     /// paragraph's spacing-before when its first glyphs are null, which would squash headings together.
     func layoutManager(_ lm: NSLayoutManager, shouldUse action: NSLayoutManager.ControlCharacterAction,
                        forControlCharacterAt charIndex: Int) -> NSLayoutManager.ControlCharacterAction {
+        if let folds, !folds.isEmpty, folds.isHidden(charIndex) { return .zeroAdvancement }   // line breaks too
         guard let ts = lm.textStorage, charIndex < ts.length,
               ts.attribute(.writerHidden, at: charIndex, effectiveRange: nil) != nil,
               !action.contains(.paragraphBreak), !action.contains(.lineBreak) else { return action }   // keep line breaks
@@ -89,7 +93,12 @@ final class MarkdownLayoutManager: NSLayoutManager, NSLayoutManagerDelegate {
     }
 
     private func each(_ key: NSAttributedString.Key, in chars: NSRange, _ body: (Any, NSRange) -> Void) {
-        textStorage?.enumerateAttribute(key, in: chars) { v, r, _ in if let v { body(v, r) } }
+        let folds = self.folds.flatMap { $0.isEmpty ? nil : $0 }
+        textStorage?.enumerateAttribute(key, in: chars) { v, r, _ in
+            guard let v else { return }
+            if let folds, folds.isHidden(r.location) { return }   // nothing inside a folded section is drawn
+            body(v, r)
+        }
     }
 
     // MARK: Drawing
@@ -152,6 +161,20 @@ final class MarkdownLayoutManager: NSLayoutManager, NSLayoutManagerDelegate {
                 NSBezierPath(roundedRect: chip, xRadius: 4, yRadius: 4).fill()
             }
         }
+    }
+
+    // Underlines and strike-throughs of folded text would still draw as specks at the fold.
+    override func drawUnderline(forGlyphRange glyphRange: NSRange, underlineType: NSUnderlineStyle, baselineOffset: CGFloat,
+                                lineFragmentRect: NSRect, lineFragmentGlyphRange: NSRange, containerOrigin: NSPoint) {
+        if let folds, !folds.isEmpty, folds.isHidden(characterIndexForGlyph(at: glyphRange.location)) { return }
+        super.drawUnderline(forGlyphRange: glyphRange, underlineType: underlineType, baselineOffset: baselineOffset,
+                            lineFragmentRect: lineFragmentRect, lineFragmentGlyphRange: lineFragmentGlyphRange, containerOrigin: containerOrigin)
+    }
+    override func drawStrikethrough(forGlyphRange glyphRange: NSRange, strikethroughType: NSUnderlineStyle, baselineOffset: CGFloat,
+                                    lineFragmentRect: NSRect, lineFragmentGlyphRange: NSRange, containerOrigin: NSPoint) {
+        if let folds, !folds.isEmpty, folds.isHidden(characterIndexForGlyph(at: glyphRange.location)) { return }
+        super.drawStrikethrough(forGlyphRange: glyphRange, strikethroughType: strikethroughType, baselineOffset: baselineOffset,
+                                lineFragmentRect: lineFragmentRect, lineFragmentGlyphRange: lineFragmentGlyphRange, containerOrigin: containerOrigin)
     }
 
     override func drawGlyphs(forGlyphRange glyphsToShow: NSRange, at origin: NSPoint) {

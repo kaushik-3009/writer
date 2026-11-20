@@ -633,6 +633,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     @objc func toggleOutline(_ sender: Any?) { togglePane(.outline) }
     @objc func toggleProperties(_ sender: Any?) { togglePane(.properties) }
 
+    // Folding works wherever focus is (the sidebar, the side panel), so these go through the window.
+    @objc func foldSection(_ sender: Any?) { editor.textView.foldSection(sender) }
+    @objc func unfoldSection(_ sender: Any?) { editor.textView.unfoldSection(sender) }
+    @objc func foldAll(_ sender: Any?) { editor.textView.foldAll(sender) }
+    @objc func unfoldAll(_ sender: Any?) { editor.textView.unfoldAll(sender) }
+
     @objc func togglePin(_ sender: Any?) {
         guard let u = editor.url else { return }
         Pins.toggle(u, in: vault)

@@ -6,6 +6,39 @@ final class EditorTextView: NSTextView {
     var noteNames: () -> [String] = { [] }
     var onFollowLink: (String) -> Void = { _ in }
     var maxContentWidth: CGFloat = 700 { didSet { updateInsets() } }
+    /// Collapsed sections (see Folding.swift).
+    let folds = Folds()
+    lazy var foldGutter: FoldGutter = {
+        let g = FoldGutter()
+        g.editor = self
+        addSubview(g)
+        return g
+    }()
+    private var foldObserver: NSObjectProtocol?
+    private var pendingEdit: NSRange?
+
+    override func shouldChangeText(in range: NSRange, replacementString: String?) -> Bool {
+        let ok = super.shouldChangeText(in: range, replacementString: replacementString)
+        if ok, !folds.isEmpty { pendingEdit = range }
+        return ok
+    }
+
+    /// Keeps folds attached to their headings as the text is edited.
+    func startFolding(fences: @escaping () -> [NSRange]) {
+        folds.fences = fences
+        (layoutManager as? MarkdownLayoutManager)?.folds = folds
+        guard let ts = textStorage else { return }
+        foldObserver = NotificationCenter.default.addObserver(forName: NSTextStorage.didProcessEditingNotification, object: ts, queue: nil) { [weak self] n in
+            guard let self, let ts = n.object as? NSTextStorage, ts.editedMask.contains(.editedCharacters), !self.folds.isEmpty else { return }
+            // The text view knows exactly what was replaced; the storage's edited range also covers restyling.
+            let delta = ts.changeInLength
+            let old = self.pendingEdit ?? NSRange(location: ts.editedRange.location, length: max(0, ts.editedRange.length - delta))
+            self.pendingEdit = nil
+            let changed = self.folds.textChanged(old: old, delta: delta, in: ts.string as NSString)
+            // The layout manager hears about this edit next; re-lay out what else changed afterwards.
+            DispatchQueue.main.async { [weak self] in self?.invalidateFolds(changed) }
+        }
+    }
 
     private static let listRx = try! NSRegularExpression(pattern: #"^([ \t]*)([-*+]|(\d{1,9})([.)]))([ \t]+)(\[[ xX]\][ \t]+)?"#)
     private static let taskRx = try! NSRegularExpression(pattern: #"^([ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+)\[([ xX])\]"#)
@@ -30,6 +63,7 @@ final class EditorTextView: NSTextView {
         let vertical = typewriter ? max(40, (visible / 2).rounded()) : 40
         let inset = NSSize(width: side, height: vertical)
         if textContainerInset != inset { textContainerInset = inset }
+        foldGutter.frame = NSRect(x: max(0, side - 26), y: 0, width: 26, height: bounds.height)
     }
 
     // MARK: Focus & typewriter
@@ -54,6 +88,7 @@ final class EditorTextView: NSTextView {
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
+        if !folds.isEmpty { drawFoldMarks(in: dirtyRect) }
         guard focusMode, let keep = focusRect() else { return }
         let veil = (backgroundColor.usingColorSpace(.deviceRGB) ?? backgroundColor).withAlphaComponent(0.72)
         veil.setFill()
@@ -69,6 +104,7 @@ final class EditorTextView: NSTextView {
 
     override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
         let before = focusMode ? focusRect() : nil
+        let ranges = folds.isEmpty ? ranges : adjustSelectionForFolds(ranges, old: selectedRange())
         super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
         if focusMode {
             if let before { setNeedsDisplay(before.insetBy(dx: -2, dy: -2)) }
@@ -123,6 +159,7 @@ final class EditorTextView: NSTextView {
     }
 
     override func mouseDown(with event: NSEvent) {
+        if event.clickCount == 1, foldClick(event) { return }
         // A click on a rendered formula or diagram opens its source for editing.
         if let lm = layoutManager as? MarkdownLayoutManager, event.clickCount == 1 {
             let p = convert(event.locationInWindow, from: nil)
@@ -202,6 +239,7 @@ final class EditorTextView: NSTextView {
 
     override func mouseMoved(with event: NSEvent) {
         super.mouseMoved(with: event)
+        updateFoldHover(event)
         updateLinkCursor(event)
     }
 
