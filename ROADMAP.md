@@ -19,10 +19,10 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.2 | Drawn checkboxes, bullets, rules, quote bars | Click a checkbox to toggle it |
 | ✅ 0.2 | Code block panels with language label | |
 | ✅ 0.2 | Rounded highlight marker | `==text==` |
-| ⬜️ | Tab / ⇧Tab indent and outdent list items | |
-| ⬜️ | Auto-pair brackets, quotes and emphasis markers | Wrap the selection when typing `*`, `_`, `` ` ``, `(`, `[` |
-| ⬜️ | Paste a URL over selected text to make a link | |
-| ⬜️ | Move line up / down | ⌥⌘↑ / ⌥⌘↓ |
+| ✅ 0.3 | Tab / ⇧Tab indent and outdent list items | |
+| ✅ 0.3 | Auto-pair brackets, quotes and emphasis markers | Wrap the selection when typing `*`, `_`, `` ` ``, `(`, `[` |
+| ✅ 0.3 | Paste a URL over selected text to make a link | |
+| ✅ 0.3 | Move line up / down | ⌥⌘↑ / ⌥⌘↓ |
 | ⬜️ | Focus mode | Dim every paragraph except the one you're writing |
 | ⬜️ | Typewriter scrolling | Keep the cursor line vertically centred |
 | ⬜️ | YAML front matter styling | Dim the `---` block at the top of a note |

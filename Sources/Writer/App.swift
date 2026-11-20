@@ -166,6 +166,9 @@ enum MainMenu {
             item("Cycle Heading", #selector(EditorTextView.cycleHeading(_:)), "t", [.command, .option]),
             item("Toggle Checkbox", #selector(EditorTextView.toggleCheckbox(_:)), "\r"),
             item("Insert Link", #selector(EditorTextView.insertWikiLink(_:)), "k"),
+            .separator(),
+            item("Move Line Up", #selector(EditorTextView.moveLineUp(_:)), String(UnicodeScalar(NSUpArrowFunctionKey)!), [.command, .option]),
+            item("Move Line Down", #selector(EditorTextView.moveLineDown(_:)), String(UnicodeScalar(NSDownArrowFunctionKey)!), [.command, .option]),
         ])
 
         submenu("View", [

@@ -190,6 +190,147 @@ final class EditorTextView: NSTextView {
         insertText("\n" + next, replacementRange: selectedRange())
     }
 
+    // MARK: Indent, pairs, paste
+
+    /// Line ranges covered by the selection (at least the caret's line).
+    private func selectedLines() -> NSRange {
+        let ns = string as NSString
+        var r = selectedRange()
+        // A selection ending at the start of a line doesn't include that line.
+        if r.length > 0, NSMaxRange(r) > 0, ns.character(at: NSMaxRange(r) - 1) == 10 { r.length -= 1 }
+        return ns.lineRange(for: r)
+    }
+
+    private func isListLine(_ line: String) -> Bool {
+        Self.bulletRx.firstMatch(in: line, range: NSRange(0, (line as NSString).length)) != nil
+    }
+
+    /// Tab indents list items (or every selected line); ⇧Tab outdents. Elsewhere Tab types a tab.
+    override func insertTab(_ sender: Any?) {
+        let ns = string as NSString
+        let lines = selectedLines()
+        let text = ns.substring(with: lines)
+        guard selectedRange().length > 0 || isListLine(text) else { super.insertTab(sender); return }
+        shift(lines, by: 1)
+    }
+
+    override func insertBacktab(_ sender: Any?) { shift(selectedLines(), by: -1) }
+
+    private func shift(_ lines: NSRange, by dir: Int) {
+        let ns = string as NSString
+        let text = ns.substring(with: lines)
+        let sel = selectedRange()
+        var parts = text.components(separatedBy: "\n")
+        let trailing = text.hasSuffix("\n")
+        if trailing { parts.removeLast() }
+        var firstDelta = 0
+        for (i, line) in parts.enumerated() {
+            var out = line
+            if dir > 0 {
+                if !line.isEmpty { out = "\t" + line }
+            } else if line.hasPrefix("\t") {
+                out = String(line.dropFirst())
+            } else {
+                out = String(line.dropFirst(min(4, line.prefix { $0 == " " }.count)))
+            }
+            if i == 0 { firstDelta = (out as NSString).length - (line as NSString).length }
+            parts[i] = out
+        }
+        let new = parts.joined(separator: "\n") + (trailing ? "\n" : "")
+        replace(lines, with: new)
+        let delta = (new as NSString).length - lines.length
+        if sel.length == 0 {
+            setSelectedRange(NSRange(max(lines.location, sel.location + firstDelta), 0))
+        } else {
+            setSelectedRange(NSRange(lines.location, max(0, lines.length + delta - (trailing ? 1 : 0))))
+        }
+    }
+
+    private static let pairs: [String: String] = ["*": "*", "_": "_", "`": "`", "~": "~", "=": "=",
+                                                    "(": ")", "[": "]", "\"": "\""]
+    private static let closers: Set<String> = [")", "]"]
+
+    override func insertText(_ text: Any, replacementRange: NSRange) {
+        guard let s = text as? String, (s as NSString).length == 1, !hasMarkedText() else {
+            super.insertText(text, replacementRange: replacementRange); return
+        }
+        let ns = string as NSString
+        let r = replacementRange.location == NSNotFound ? selectedRange() : replacementRange
+        // Typing a marker with text selected wraps the selection.
+        if r.length > 0, let close = Self.pairs[s], !ns.substring(with: r).contains("\n") {
+            let inner = ns.substring(with: r)
+            replace(r, with: s + inner + close)
+            setSelectedRange(NSRange(r.location + 1, (inner as NSString).length))
+            return
+        }
+        if r.length == 0 {
+            let next = r.location < ns.length ? ns.substring(with: NSRange(r.location, 1)) : ""
+            // Typing a closer that's already there just steps over it.
+            if Self.closers.contains(s), next == s {
+                setSelectedRange(NSRange(r.location + 1, 0)); return
+            }
+            // Brackets auto-close when nothing word-like follows.
+            if s == "(" || s == "[", next.isEmpty || next == " " || next == "\n" || next == ")" || next == "]" {
+                super.insertText(s + Self.pairs[s]!, replacementRange: r)
+                setSelectedRange(NSRange(r.location + 1, 0))
+                return
+            }
+        }
+        super.insertText(text, replacementRange: replacementRange)
+    }
+
+    override func deleteBackward(_ sender: Any?) {
+        // Deleting an opening bracket right after it auto-closed removes both.
+        let ns = string as NSString
+        let r = selectedRange()
+        if r.length == 0, r.location > 0, r.location < ns.length {
+            let pair = ns.substring(with: NSRange(r.location - 1, 2))
+            if pair == "()" || pair == "[]" { replace(NSRange(r.location - 1, 2), with: ""); return }
+        }
+        super.deleteBackward(sender)
+    }
+
+    /// Pasting a URL over selected text turns the selection into a Markdown link.
+    override func paste(_ sender: Any?) {
+        let r = selectedRange()
+        if r.length > 0, let raw = NSPasteboard.general.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !raw.contains(" "), !raw.contains("\n"), let u = URL(string: raw), let scheme = u.scheme?.lowercased(),
+           ["http", "https", "mailto"].contains(scheme) {
+            let label = (string as NSString).substring(with: r)
+            if !label.contains("\n") {
+                replace(r, with: "[\(label)](\(raw))")
+                return
+            }
+        }
+        super.paste(sender)
+    }
+
+    // MARK: Moving lines
+
+    @objc func moveLineUp(_ sender: Any?) { moveLines(up: true) }
+    @objc func moveLineDown(_ sender: Any?) { moveLines(up: false) }
+
+    private func moveLines(up: Bool) {
+        let ns = string as NSString
+        let lines = selectedLines()
+        let sel = selectedRange()
+        if up {
+            guard lines.location > 0 else { NSSound.beep(); return }
+            let prev = ns.lineRange(for: NSRange(lines.location - 1, 0))
+            var block = ns.substring(with: lines), other = ns.substring(with: prev)
+            if !block.hasSuffix("\n") { block += "\n"; other.removeLast() }   // moving the last line
+            replace(NSRange(prev.location, NSMaxRange(lines) - prev.location), with: block + other)
+            setSelectedRange(NSRange(sel.location - prev.length, sel.length))
+        } else {
+            guard NSMaxRange(lines) < ns.length else { NSSound.beep(); return }
+            let next = ns.lineRange(for: NSRange(NSMaxRange(lines), 0))
+            var block = ns.substring(with: lines), other = ns.substring(with: next)
+            if !other.hasSuffix("\n") { other += "\n"; block.removeLast() }   // swapping with the last line
+            replace(NSRange(lines.location, NSMaxRange(next) - lines.location), with: other + block)
+            setSelectedRange(NSRange(sel.location + (other as NSString).length, sel.length))
+        }
+    }
+
     // MARK: Formatting
 
     private func replace(_ r: NSRange, with s: String) {
