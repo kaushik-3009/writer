@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         VaultWindowsMenu.shared.titles = { [weak self] in self?.openVaultTitles ?? [] }
         VaultWindowsMenu.shared.key = { [weak self] in self?.keyVaultIndex }
         DispatchQueue.global(qos: .userInitiated).async { MarkdownHighlighter.warmUp() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { Updater.shared.checkInBackgroundIfDue() }
         NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
             self?.controllers.forEach { $0.saveNow() }
         }

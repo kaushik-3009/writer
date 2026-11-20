@@ -33,6 +33,11 @@ enum MainMenu {
 
         submenu("Writer", [
             item("About Writer", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+            {
+                let i = item("Check for Updates…", #selector(Updater.checkNow(_:)))
+                i.target = Updater.shared
+                return i
+            }(),
             .separator(),
             item("Settings…", Selector(("showSettings:")), ","),
             .separator(),

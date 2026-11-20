@@ -100,6 +100,7 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
     private let theme = NSPopUpButton()
     private let accent = AccentPicker()
     private let translucent = NSButton(checkboxWithTitle: "Translucent sidebar and panels", target: nil, action: nil)
+    private let updates = NSButton(checkboxWithTitle: "Check for updates once a day", target: nil, action: nil)
 
     private init() {
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 300),
@@ -117,7 +118,7 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
             b.target = self
             b.action = #selector(changed(_:))
         }
-        for c in [spell, preview, smart, capture, translucent] { c.target = self; c.action = #selector(changed(_:)) }
+        for c in [spell, preview, smart, capture, translucent, updates] { c.target = self; c.action = #selector(changed(_:)) }
         for f in [daily, template] {
             f.delegate = self
             f.widthAnchor.constraint(equalToConstant: 200).isActive = true
@@ -143,6 +144,7 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
             [NSGridCell.emptyContentView, spell],
             [NSGridCell.emptyContentView, smart],
             [NSGridCell.emptyContentView, capture],
+            [NSGridCell.emptyContentView, updates],
             [label("Daily notes folder:"), daily],
             [label("Daily note template:"), template],
         ])
@@ -150,7 +152,7 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         grid.rowSpacing = 10
         grid.columnSpacing = 10
         grid.row(at: 4).topPadding = 14
-        grid.row(at: 11).topPadding = 14
+        grid.row(at: 12).topPadding = 14
         grid.translatesAutoresizingMaskIntoConstraints = false
         let root = NSView()
         root.addSubview(grid)
@@ -171,6 +173,7 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         theme.selectItem(at: Palette.Theme.allCases.firstIndex(of: Palette.theme) ?? 0)
         accent.selected = Palette.accentChoice
         translucent.state = Palette.translucent ? .on : .off
+        updates.state = Updater.shared.automatic ? .on : .off
         font.selectItem(at: Settings.FontDesign.allCases.firstIndex(of: Settings.fontDesign) ?? 0)
         spacing.selectItem(at: Settings.Spacing.allCases.firstIndex(of: Settings.spacing) ?? 0)
         width.selectItem(at: Settings.Width.allCases.firstIndex(of: Settings.width) ?? 0)
@@ -190,6 +193,9 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         case mode: Palette.mode = Palette.Mode.allCases[mode.indexOfSelectedItem]
         case theme: Palette.theme = Palette.Theme.allCases[theme.indexOfSelectedItem]
         case translucent: Palette.translucent = translucent.state == .on
+        case updates:
+            Updater.shared.automatic = updates.state == .on
+            if Updater.shared.automatic { Updater.shared.checkInBackgroundIfDue() }
         case font: Settings.fontDesign = Settings.FontDesign.allCases[font.indexOfSelectedItem]
         case spacing: Settings.spacing = Settings.Spacing.allCases[spacing.indexOfSelectedItem]
         case width: Settings.width = Settings.Width.allCases[width.indexOfSelectedItem]
