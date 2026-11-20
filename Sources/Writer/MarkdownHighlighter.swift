@@ -23,7 +23,8 @@ final class Theme {
             ? NSColor(white: 1, alpha: 0.065) : NSColor(white: 0, alpha: 0.05)
     }
     static let markBackground = NSColor(name: nil) { app in
-        NSColor.systemYellow.withAlphaComponent(app.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? 0.28 : 0.38)
+        app.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 1.0, green: 0.84, blue: 0.2, alpha: 0.24) : NSColor(srgbRed: 1.0, green: 0.86, blue: 0.2, alpha: 0.45)
     }
     static let quoteBar = NSColor(name: nil) { app in
         app.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(white: 1, alpha: 0.22) : NSColor(white: 0, alpha: 0.18)
@@ -48,7 +49,7 @@ final class Theme {
         headingParagraphs = (0..<6).map { level in
             let h = p.mutableCopy() as! NSMutableParagraphStyle
             h.lineSpacing = (size * 0.2).rounded()
-            h.paragraphSpacingBefore = (size * (level == 0 ? 0.9 : level == 1 ? 0.75 : 0.5)).rounded()
+            h.paragraphSpacingBefore = (size * (level == 0 ? 1.5 : level == 1 ? 1.15 : 0.85)).rounded()
             h.paragraphSpacing = (size * 0.15).rounded()
             return h
         }
@@ -410,7 +411,7 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
             ends(m, 2)
         }
         each(Self.mark) { m in
-            ts.addAttribute(.backgroundColor, value: Theme.markBackground, range: m.range)
+            ts.addAttribute(.writerMark, value: true, range: m.range)
             ends(m, 2)
         }
         each(Self.tag) { m in ts.addAttribute(.foregroundColor, value: Theme.accent, range: m.range) }

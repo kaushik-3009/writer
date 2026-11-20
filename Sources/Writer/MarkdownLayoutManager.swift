@@ -15,12 +15,14 @@ extension NSAttributedString.Key {
     static let writerCodeBlock = NSAttributedString.Key("WriterCodeBlock")
     /// On the text of an inline `code` span. Gets a rounded background.
     static let writerCodeSpan = NSAttributedString.Key("WriterCodeSpan")
+    /// On ==highlighted== text. Gets a rounded marker background.
+    static let writerMark = NSAttributedString.Key("WriterMark")
 
     static let writerKeys: [NSAttributedString.Key] = [.writerHidden, .writerCheckbox, .writerBullet, .writerRule,
-                                                       .writerQuote, .writerCodeBlock, .writerCodeSpan, .writerLink]
+                                                       .writerQuote, .writerCodeBlock, .writerCodeSpan, .writerMark, .writerLink]
 }
 
-/// TextKit 1 layout manager for live preview: hides syntax characters by generating null glyphs,
+/// TextKit 1 layout manager for live preview: hides syntax characters as zero-width glyphs,
 /// and draws the bits plain text can't show (checkboxes, bullets, rules, quote bars, code backgrounds).
 /// The text itself is never changed, so the file on disk stays plain Markdown.
 final class MarkdownLayoutManager: NSLayoutManager, NSLayoutManagerDelegate {
@@ -49,7 +51,7 @@ final class MarkdownLayoutManager: NSLayoutManager, NSLayoutManagerDelegate {
             }
             if hidden {
                 if changed == nil { changed = Array(UnsafeBufferPointer(start: props, count: n)) }
-                changed![i] = .null
+                changed![i] = .controlCharacter
             }
         }
         guard let changed else { return 0 }   // 0 = keep the default glyphs
@@ -57,6 +59,15 @@ final class MarkdownLayoutManager: NSLayoutManager, NSLayoutManagerDelegate {
             lm.setGlyphs(glyphs, properties: $0.baseAddress!, characterIndexes: charIndexes, font: aFont, forGlyphRange: glyphRange)
         }
         return n
+    }
+
+    /// Hidden characters become zero-width control glyphs rather than null glyphs: TextKit ignores a
+    /// paragraph's spacing-before when its first glyphs are null, which would squash headings together.
+    func layoutManager(_ lm: NSLayoutManager, shouldUse action: NSLayoutManager.ControlCharacterAction,
+                       forControlCharacterAt charIndex: Int) -> NSLayoutManager.ControlCharacterAction {
+        guard let ts = lm.textStorage, charIndex < ts.length,
+              ts.attribute(.writerHidden, at: charIndex, effectiveRange: nil) != nil else { return action }
+        return .zeroAdvancement
     }
 
     // MARK: Geometry helpers
@@ -100,20 +111,9 @@ final class MarkdownLayoutManager: NSLayoutManager, NSLayoutManagerDelegate {
             NSBezierPath(roundedRect: rect, xRadius: 6, yRadius: 6).fill()
         }
 
-        // Inline code: a rounded chip behind the text, sized to the font rather than the line.
-        each(.writerCodeSpan, in: chars) { _, r in
-            let g = glyphs(r)
-            guard g.length > 0 else { return }
-            let f = font(at: r.location)
-            enumerateEnclosingRects(forGlyphRange: g, withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0),
-                                    in: tc) { rect, _ in
-                let base = self.baseline(self.glyphIndex(for: NSPoint(x: rect.minX + 1, y: rect.midY), in: tc), origin)
-                let chip = NSRect(x: rect.minX + origin.x - 3, y: base - f.ascender - 1.5,
-                                  width: rect.width + 6, height: f.ascender - f.descender + 3)
-                Theme.codeBackground.setFill()
-                NSBezierPath(roundedRect: chip, xRadius: 4, yRadius: 4).fill()
-            }
-        }
+        // Inline code and highlights: a rounded chip behind the text, sized to the font rather than the line.
+        chips(.writerCodeSpan, in: chars, tc, origin, color: Theme.codeBackground)
+        chips(.writerMark, in: chars, tc, origin, color: Theme.markBackground)
 
         // Block quotes: a bar in the margin, continuous across the quote's lines.
         each(.writerQuote, in: chars) { _, r in
@@ -121,6 +121,30 @@ final class MarkdownLayoutManager: NSLayoutManager, NSLayoutManagerDelegate {
                 let bar = NSRect(x: rect.minX + pad + origin.x, y: rect.minY + origin.y, width: 3, height: rect.height)
                 Theme.quoteBar.setFill()
                 NSBezierPath(roundedRect: bar, xRadius: 1.5, yRadius: 1.5).fill()
+            }
+        }
+    }
+
+    private func chips(_ key: NSAttributedString.Key, in chars: NSRange, _ tc: NSTextContainer, _ origin: NSPoint, color: NSColor) {
+        each(key, in: chars) { _, r in
+            // Skip hidden syntax at either end so the chip hugs the visible text.
+            var vis = r
+            while vis.length > 0, textStorage?.attribute(.writerHidden, at: vis.location, effectiveRange: nil) != nil {
+                vis.location += 1; vis.length -= 1
+            }
+            while vis.length > 0, textStorage?.attribute(.writerHidden, at: NSMaxRange(vis) - 1, effectiveRange: nil) != nil {
+                vis.length -= 1
+            }
+            let g = glyphs(vis)
+            guard g.length > 0 else { return }
+            let f = font(at: vis.location)
+            enumerateEnclosingRects(forGlyphRange: g, withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0),
+                                    in: tc) { rect, _ in
+                let base = self.baseline(self.glyphIndex(for: NSPoint(x: rect.minX + 1, y: rect.midY), in: tc), origin)
+                let chip = NSRect(x: rect.minX + origin.x - 3, y: base - f.ascender - 1.5,
+                                  width: rect.width + 6, height: f.ascender - f.descender + 3)
+                color.setFill()
+                NSBezierPath(roundedRect: chip, xRadius: 4, yRadius: 4).fill()
             }
         }
     }
