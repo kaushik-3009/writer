@@ -29,7 +29,7 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.3 | Footnote styling | `[^1]` references and definitions |
 | ⬜️ | Table styling | Monospaced, aligned pipes |
 | ⬜️ | Smart typography option | Curly quotes and dashes, off by default |
-| ⬜️ | Spell check toggle | |
+| ✅ 0.3 | Spell check toggle | In Settings | |
 | 💭 | Inline images | Render `![[image.png]]` and `![](path)` in the editor |
 | 💭 | Paste / drop images | Save into `attachments/` and insert a link |
 | 💭 | Heading folding | |
@@ -57,8 +57,8 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ⬜️ | Unlinked mentions in backlinks | Notes that mention the title without linking it |
 | ⬜️ | Drag and drop notes between folders | |
 | ⬜️ | Sidebar sort options | Name, modified date |
-| ⬜️ | Daily note template | `Templates/Daily.md` if present |
-| ⬜️ | Random note | |
+| ✅ 0.3 | Daily note template | `Templates/Daily.md` with `{{date}}`, `{{longdate}}`; folder configurable |
+| ✅ 0.3 | Random note | ⌥⇧⌘R | |
 | 💭 | Tabs / multiple windows | |
 | 💭 | Graph view | |
 | 💭 | Bookmarks / pinned notes | |
@@ -81,8 +81,8 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.2 | Minimal chrome: transparent titlebar, slim toolbar | |
 | ✅ 0.2 | Fading word count | |
 | ✅ 0.2 | App icon | |
-| ⬜️ | Settings window | Font, text width, line height, live preview |
-| ⬜️ | Open recent vaults | File ▸ Open Recent Vault |
+| ✅ 0.3 | Settings window | ⌘, — font (SF, New York, Rounded, Mono), line spacing, text width, live preview, spelling |
+| ✅ 0.3 | Open recent vaults | File ▸ Open Recent Vault |
 | ⬜️ | Reading time in the status | |
 | 💭 | Menu-bar quick capture with a global hotkey | |
 | 💭 | Auto-update | |

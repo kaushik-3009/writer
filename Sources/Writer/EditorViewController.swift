@@ -52,7 +52,8 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         tv.isAutomaticLinkDetectionEnabled = false
         tv.isAutomaticDataDetectionEnabled = false
         tv.smartInsertDeleteEnabled = false
-        tv.isContinuousSpellCheckingEnabled = true
+        tv.isContinuousSpellCheckingEnabled = Settings.spellCheck
+        tv.maxContentWidth = Settings.width.points
         tv.allowsDocumentBackgroundColorChange = false
         tv.drawsBackground = true
         tv.backgroundColor = .textBackgroundColor
@@ -111,6 +112,8 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         scrollView = sv
         tv.isLivePreview = { [weak self] in self?.highlighter.livePreview ?? false }
         tv.focusMode = UserDefaults.standard.bool(forKey: "focusMode")
+        NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged),
+                                               name: .writerSettingsChanged, object: nil)
         tv.typewriter = UserDefaults.standard.bool(forKey: "typewriter")
         view = root
         showEmpty(true)
@@ -179,6 +182,13 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
             scrollView.contentView.scroll(to: NSPoint(x: 0, y: -scrollView.contentView.contentInsets.top))
         }
         scrollView.reflectScrolledClipView(scrollView.contentView)
+    }
+
+    @objc private func settingsChanged() {
+        textView.isContinuousSpellCheckingEnabled = Settings.spellCheck
+        textView.maxContentWidth = Settings.width.points
+        highlighter.livePreview = !UserDefaults.standard.bool(forKey: "showSyntax")
+        applyTheme(Theme(size: highlighter.theme.size))
     }
 
     func applyTheme(_ theme: Theme) {

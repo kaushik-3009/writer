@@ -353,7 +353,31 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd"
         let name = f.string(from: Date())
-        if let u = vault.resolve(name) { open(u) } else { createAndOpen(name, in: vault.root) }
+        let folderPath = Settings.dailyFolder
+        let folder = folderPath.isEmpty ? vault.root : vault.root.appendingPathComponent(folderPath, isDirectory: true)
+        let path = folder.appendingPathComponent(name + ".md")
+        if FileManager.default.fileExists(atPath: path.path) { open(path); return }
+        if let u = vault.resolve(name) { open(u); return }
+        editor.saveNow()
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var body = ""
+        let tpl = vault.root.appendingPathComponent(Settings.dailyTemplate)
+        if !Settings.dailyTemplate.isEmpty, let t = Vault.read(tpl) {
+            let long = DateFormatter()
+            long.dateStyle = .full
+            body = t.replacingOccurrences(of: "{{date}}", with: name)
+                .replacingOccurrences(of: "{{title}}", with: name)
+                .replacingOccurrences(of: "{{longdate}}", with: long.string(from: Date()))
+        }
+        guard let u = vault.createNote(named: name, in: folder, contents: body) else { NSSound.beep(); return }
+        sidebar.reload()
+        open(u)
+    }
+
+    @objc func openRandomNote(_ sender: Any?) {
+        let others = vault.files.filter { $0.path != editor.url?.path }
+        guard let u = others.randomElement() else { NSSound.beep(); return }
+        open(u)
     }
 
     @objc func goBack(_ sender: Any?) {

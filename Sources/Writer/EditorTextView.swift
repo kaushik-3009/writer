@@ -5,7 +5,7 @@ import AppKit
 final class EditorTextView: NSTextView {
     var noteNames: () -> [String] = { [] }
     var onFollowLink: (String) -> Void = { _ in }
-    var maxContentWidth: CGFloat = 700
+    var maxContentWidth: CGFloat = 700 { didSet { updateInsets() } }
 
     private static let listRx = try! NSRegularExpression(pattern: #"^([ \t]*)([-*+]|(\d{1,9})([.)]))([ \t]+)(\[[ xX]\][ \t]+)?"#)
     private static let taskRx = try! NSRegularExpression(pattern: #"^([ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+)\[([ xX])\]"#)

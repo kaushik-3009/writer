@@ -35,15 +35,15 @@ final class Theme {
 
     init(size: CGFloat) {
         self.size = size
-        body = .systemFont(ofSize: size)
+        body = Settings.font(size)
         mono = .monospacedSystemFont(ofSize: (size * 0.88).rounded(), weight: .regular)
         fenceLabel = .monospacedSystemFont(ofSize: (size * 0.72).rounded(), weight: .medium)
         let scale: [CGFloat] = [1.75, 1.45, 1.22, 1.08, 1.0, 0.94]
         let weight: [NSFont.Weight] = [.bold, .bold, .semibold, .semibold, .semibold, .semibold]
-        headings = (0..<6).map { .systemFont(ofSize: (size * scale[$0]).rounded(), weight: weight[$0]) }
+        headings = (0..<6).map { Settings.font((size * scale[$0]).rounded(), weight: weight[$0]) }
 
         let p = NSMutableParagraphStyle()
-        p.lineSpacing = (size * 0.42).rounded()
+        p.lineSpacing = (size * Settings.spacing.factor).rounded()
         base = [.font: body, .foregroundColor: NSColor.textColor, .paragraphStyle: p]
 
         headingParagraphs = (0..<6).map { level in

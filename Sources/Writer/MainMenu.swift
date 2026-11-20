@@ -21,8 +21,14 @@ enum MainMenu {
             return m
         }
 
+        let recentVaults = NSMenuItem(title: "Open Recent Vault", action: nil, keyEquivalent: "")
+        recentVaults.submenu = NSMenu(title: "Open Recent Vault")
+        recentVaults.submenu?.delegate = RecentVaults.shared
+
         submenu("Writer", [
             item("About Writer", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+            .separator(),
+            item("Settings…", Selector(("showSettings:")), ","),
             .separator(),
             item("Hide Writer", #selector(NSApplication.hide(_:)), "h"),
             item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
@@ -35,6 +41,7 @@ enum MainMenu {
             item("New Note…", #selector(MainWindowController.newNote(_:)), "n"),
             item("New Folder…", #selector(MainWindowController.newFolder(_:)), "n", [.command, .shift]),
             item("Today’s Note", #selector(MainWindowController.openToday(_:)), "d"),
+            item("Random Note", #selector(MainWindowController.openRandomNote(_:)), "r", [.command, .option, .shift]),
             .separator(),
             item("Quick Open…", #selector(MainWindowController.quickOpen(_:)), "o"),
             item("Search All Notes…", #selector(MainWindowController.searchVault(_:)), "f", [.command, .shift]),
@@ -50,6 +57,7 @@ enum MainMenu {
             item("Print…", #selector(MainWindowController.printNote(_:)), "p"),
             .separator(),
             item("Open Vault…", Selector(("openVaultPanel:")), "o", [.command, .shift]),
+            recentVaults,
             item("Close Window", #selector(NSWindow.performClose(_:)), "w"),
         ])
 

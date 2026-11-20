@@ -75,11 +75,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func openVaultPanel(_ sender: Any?) { chooseVault() }
+    @objc func showSettings(_ sender: Any?) { SettingsWindowController.shared.present() }
+    @objc func openRecentVault(_ sender: NSMenuItem) {
+        guard let path = sender.representedObject as? String else { return }
+        guard FileManager.default.fileExists(atPath: path) else {
+            RecentVaults.shared.remove(path); NSSound.beep(); return
+        }
+        open(vault: URL(fileURLWithPath: path, isDirectory: true))
+    }
 
     private func open(vault url: URL) {
         windowController?.saveNow()
         windowController?.close()
         UserDefaults.standard.set(url.path, forKey: "vaultPath")
+        RecentVaults.shared.add(url.path)
         let wc = MainWindowController(vault: Vault(root: url))
         windowController = wc
         wc.showWindow(nil)
