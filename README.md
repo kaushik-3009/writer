@@ -18,7 +18,7 @@ Opens instantly. Stays out of the way. Your notes are just files.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site/img/hero-dark.jpg">
-  <img alt="Writer showing tabs, a note with a rendered formula and a Mermaid diagram, the backlinks panel and the status bar" src="site/img/hero-light.jpg" width="860">
+  <img alt="Writer showing tabs, a note with a rendered formula and a Mermaid diagram, the side panel on Backlinks and the status bar" src="site/img/hero-light.jpg" width="860">
 </picture>
 
 </div>
@@ -61,6 +61,7 @@ Notes are plain Markdown files in a folder you choose. Sync them with iCloud, Dr
 |---|---|
 | **Live preview** | Markdown syntax hides itself and appears on the line you're editing. Headings, **bold**, *italic*, ~~strike~~, ==highlights==, `code`, quotes, tables and rules all render inline. |
 | **Inline images** | `![[photo.png]]` shows the picture right in the note. Paste or drop an image and it is saved into `attachments/` for you. |
+| **Folding** | Collapse a section under its heading: click the chevron beside it, or **⌥⌘[** / **⌥⌘]**. Fold or unfold every heading at once with **⌥⇧⌘[** / **⌥⇧⌘]**. The file isn't touched. |
 | **Real checkboxes** | `- [ ]` tasks become clickable checkboxes. Toggle one with a click or **⌘↩**. |
 | **Wiki links** | Type `[[` to link notes, with autocomplete. Click a rendered link to follow it. Links to notes that don't exist yet create them. |
 | **Tabs** | Keep several notes open: **⌘T** new tab, **⌘W** close, **⌃Tab** to switch, **⌘-click** in the sidebar for a new tab. Tabs come back at launch. |
@@ -128,7 +129,7 @@ Other build modes:
 | Graph | **⇧⌘G** | | Pin note | **⌥⌘P** |
 | Quick capture (any app) | **⌃⌥N** | | Switch vault window | **⌃1**–**⌃9** |
 | Open vault in new window | **⇧⌘O** | | Properties | **⌥⌘I** |
-| New note from template | **⌥⌘N** | | | |
+| New note from template | **⌥⌘N** | | Fold / unfold section | **⌥⌘[** / **⌥⌘]** |
 
 ## Performance
 
@@ -148,7 +149,7 @@ Measured on an Apple Silicon MacBook with a 10,000-note test vault:
 
 ## How it works
 
-Writer is about 7,100 lines of Swift. The only third-party code is MathJax and Mermaid (bundled JavaScript, used to draw formulas and diagrams).
+Writer is about 7,500 lines of Swift. The only third-party code is MathJax and Mermaid (bundled JavaScript, used to draw formulas and diagrams).
 
 - **Editor:** TextKit 1 with a custom `NSLayoutManager`. Syntax characters are never removed from the text. In live preview they are laid out at zero width, and the layout manager draws checkboxes, bullets, rules, quote bars and code backgrounds itself, so the file on disk is always plain Markdown.
 - **Highlighting:** restyling is incremental, one paragraph at a time. Code fences are tracked across edits instead of rescanned. Very large documents are styled in slices, with the visible text first.
@@ -168,6 +169,7 @@ Sources/Writer/
 ├── Inspector.swift              side panel: backlinks, outline, graph
 ├── Properties.swift             front matter model and the Properties pane
 ├── Templates.swift              note templates and fill-ins
+├── Folding.swift                collapsed sections
 ├── Appearance.swift             themes, accent colour, translucency
 ├── BacklinksViewController.swift linked and unlinked mentions
 ├── MarkdownHTML.swift           Markdown → HTML for print and export

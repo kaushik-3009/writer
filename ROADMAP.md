@@ -32,7 +32,7 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.3 | Spell check toggle | In Settings | |
 | ✅ 0.4 | Inline images | `![[image.png]]` and `![](path)` render below the line in live preview |
 | ✅ 0.4 | Paste / drop images and files | Saved into `attachments/`, embedded or linked |
-| 💭 | Heading folding | |
+| ✅ 0.9 | Heading folding | Gutter chevrons, ⌥⌘[ / ⌥⌘], fold all |
 | ✅ 0.6 | Math rendering | `$…$` inline and `$$…$$` blocks, MathJax bundled, rendered in place |
 | ✅ 0.6 | Mermaid diagrams | ` ```mermaid ` fences rendered in place and in export |
 | ✅ 0.6 | Inline HTML | Tags kept in export, shown quietly in the editor |

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0
+
+- **Heading folding**: collapse a section under its heading. Hover a heading and click the chevron in the margin, or use Format ▸ Fold Section (⌥⌘[) and Unfold Section (⌥⌘]). Fold All Headings (⌥⇧⌘[) and Unfold All (⌥⇧⌘]) work on the whole note. A folded heading shows a "•••" marker; click it to open the section again.
+- Folding never changes the file. Folds follow their headings as you type, and searching, the outline or a link into a folded section opens it.
+- New screenshots on the website.
+
 ## 0.8.0
 
 - **Properties**: a new side-panel pane (⌥⌘I) shows a note's front matter as fields. Edit values, add and remove properties; tags, aliases and cssclasses are lists. Changes are written back to the note as one undoable edit. Front matter Writer can't safely rewrite is shown read-only.
