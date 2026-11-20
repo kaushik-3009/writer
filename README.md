@@ -59,17 +59,20 @@ Notes are plain Markdown files in a folder you choose. Sync them with iCloud, Dr
 
 | | |
 |---|---|
-| **Live preview** | Markdown syntax hides itself and appears on the line you're editing. Headings, **bold**, *italic*, ~~strike~~, ==highlights==, `code`, quotes and rules all render inline. |
+| **Live preview** | Markdown syntax hides itself and appears on the line you're editing. Headings, **bold**, *italic*, ~~strike~~, ==highlights==, `code`, quotes, tables and rules all render inline. |
+| **Inline images** | `![[photo.png]]` shows the picture right in the note. Paste or drop an image and it is saved into `attachments/` for you. |
 | **Real checkboxes** | `- [ ]` tasks become clickable checkboxes. Toggle one with a click or **⌘↩**. |
-| **Wiki links** | Type `[[` to link notes. **⌘-click** a link to follow it. Links to notes that don't exist yet create them. |
-| **Backlinks** | **⇧⌘B** shows every note that links to the current one, with readable snippets. |
-| **Quick Open** | **⌘O** fuzzy-finds any note. Type a new name to create that note. |
-| **Vault search** | **⇧⌘F** searches the text of every note, in parallel, as you type. |
-| **Daily notes** | **⌘D** opens today's note in `Journal/`. |
-| **Code blocks** | Fenced blocks get a rounded panel and a language label. |
-| **Navigation** | **⌘[** / **⌘]** go back and forward through the notes you've opened. |
-| **Focus on writing** | The text is centred in a column of comfortable width. A word count appears while you type, then fades. |
-| **Light & dark** | Follows the system appearance and accent colour. |
+| **Wiki links** | Type `[[` to link notes, with autocomplete. Click a rendered link to follow it. Links to notes that don't exist yet create them. |
+| **Backlinks** | **⇧⌘B** shows every note that links here, plus *unlinked mentions* of the note's title. |
+| **Command palette** | **⇧⌘P** runs any command by name. **⇧⌘J** jumps to a heading. |
+| **Quick Open** | **⌘O** fuzzy-finds any note, recent ones first. Type a new name to create that note. |
+| **Vault search** | **⇧⌘F** searches the text of every note, in parallel, as you type. Click a `#tag` to search for it. |
+| **Daily notes** | **⌘D** opens today's note in `Journal/`, filled from `Templates/Daily.md` if you have one. |
+| **Focus & typewriter** | **⇧⌘L** dims everything but the paragraph you're writing. **⇧⌘T** keeps your line centred. |
+| **Smart editing** | Lists continue, Tab indents them, brackets close themselves, a selection wraps in `*` `_` `` ` `` `==`, and a URL pasted over text becomes a link. Move lines with **⌥⌘↑/↓**. |
+| **Print & export** | Print or save as PDF (**⌘P**), export HTML (**⇧⌘E**), or copy as rich text (**⌥⌘C**). |
+| **Make it yours** | Settings (**⌘,**): San Francisco, New York, SF Rounded or SF Mono; line spacing; text width. Follows light and dark mode. |
+| **Organise** | Drag notes and folders around the sidebar, sort by name or date, rename with automatic link updates. |
 | **Huge notes** | Multi-megabyte files open in milliseconds and are styled in the background, visible text first. |
 
 ## Install
@@ -98,14 +101,18 @@ Other build modes:
 
 | Action | Keys | | Action | Keys |
 |---|---|---|---|---|
-| Quick Open / new note | **⌘O** | | Bold | **⌘B** |
-| Search all notes | **⇧⌘F** | | Italic | **⌘I** |
-| Today's note | **⌘D** | | Highlight | **⇧⌘H** |
-| New note | **⌘N** | | Inline code | **⇧⌘C** |
-| Backlinks | **⇧⌘B** | | Insert link | **⌘K** |
-| Back / Forward | **⌘[** / **⌘]** | | Cycle heading | **⌥⌘T** |
-| Toggle sidebar | **⌃⌘S** | | Toggle checkbox | **⌘↩** |
-| Show Markdown syntax | **⌘/** | | Text size | **⌘+** / **⌘−** / **⌘0** |
+| Quick Open / new note | **⌘O** | | Bold / Italic | **⌘B** / **⌘I** |
+| Search all notes | **⇧⌘F** | | Highlight | **⇧⌘H** |
+| Command palette | **⇧⌘P** | | Inline code | **⇧⌘C** |
+| Jump to heading | **⇧⌘J** | | Insert link | **⌘K** |
+| Today's note | **⌘D** | | Cycle heading | **⌥⌘T** |
+| New note | **⌘N** | | Toggle checkbox | **⌘↩** |
+| Backlinks | **⇧⌘B** | | Indent / outdent list | **Tab** / **⇧Tab** |
+| Back / Forward | **⌘[** / **⌘]** | | Move line up / down | **⌥⌘↑** / **⌥⌘↓** |
+| Toggle sidebar | **⌃⌘S** | | Focus mode | **⇧⌘L** |
+| Show Markdown syntax | **⌘/** | | Typewriter scrolling | **⇧⌘T** |
+| Print / PDF | **⌘P** | | Text size | **⌘+** / **⌘−** / **⌘0** |
+| Settings | **⌘,** | | Random note | **⌥⇧⌘R** |
 
 ## Performance
 
@@ -124,7 +131,7 @@ Measured on an Apple Silicon MacBook with a 10,000-note test vault:
 
 ## How it works
 
-Writer is about 3,000 lines of Swift with no third-party code.
+Writer is about 4,500 lines of Swift with no third-party code.
 
 - **Editor:** TextKit 1 with a custom `NSLayoutManager`. Syntax characters are never removed from the text. In live preview they are laid out at zero width, and the layout manager draws checkboxes, bullets, rules, quote bars and code backgrounds itself, so the file on disk is always plain Markdown.
 - **Highlighting:** restyling is incremental, one paragraph at a time. Code fences are tracked across edits instead of rescanned. Very large documents are styled in slices, with the visible text first.
@@ -139,10 +146,23 @@ Sources/Writer/
 ├── EditorTextView.swift         Markdown editing commands, link clicks
 ├── MarkdownHighlighter.swift    incremental styling
 ├── MarkdownLayoutManager.swift  hidden syntax + custom drawing
-├── QuickSwitcher.swift          ⌘O fuzzy finder and vault search
-├── BacklinksViewController.swift
-└── Vault.swift                  scanning, search, backlinks
+├── QuickSwitcher.swift          ⌘O, vault search, outline, command palette
+├── BacklinksViewController.swift linked and unlinked mentions
+├── MarkdownHTML.swift           Markdown → HTML for print and export
+├── Images.swift                 inline image thumbnails
+├── Settings.swift               preferences and the Settings window
+├── MainMenu.swift
+└── Vault.swift                  scanning, search, backlinks, attachments
+tests/                           headless tests: scripts/test.sh
 ```
+
+## Tests
+
+```bash
+scripts/test.sh
+```
+
+The tests compile the app's sources without its entry point and drive the real editor, window controller and vault headlessly: editing commands, the command palette, links, HTML export, daily notes, backlinks, moving notes and attachments.
 
 ## Website
 

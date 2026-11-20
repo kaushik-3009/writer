@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+- **Inline images**: `![[image.png]]` and `![](path)` show the picture in live preview.
+- **Paste and drop**: images and files are saved into `attachments/` and embedded or linked.
+- **Unlinked mentions** in the backlinks panel.
+- **Sidebar**: drag and drop notes and folders to move them; sort by name or date modified.
+- **Tables** are monospaced with quiet pipes, and render as real tables in HTML export.
+- Reading time next to the word count.
+
 ## 0.3.0
 
 **Editing**
