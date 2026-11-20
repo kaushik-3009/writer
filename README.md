@@ -17,8 +17,8 @@ Opens instantly. Stays out of the way. Your notes are just files.
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="site/img/hero-dark.png">
-  <img alt="Writer showing a note with live-preview Markdown, a rendered formula and a Mermaid diagram" src="site/img/hero-light.png" width="860">
+  <source media="(prefers-color-scheme: dark)" srcset="site/img/hero-dark.jpg">
+  <img alt="Writer showing tabs, a note with a rendered formula and a Mermaid diagram, the backlinks panel and the status bar" src="site/img/hero-light.jpg" width="860">
 </picture>
 
 </div>
@@ -63,11 +63,13 @@ Notes are plain Markdown files in a folder you choose. Sync them with iCloud, Dr
 | **Inline images** | `![[photo.png]]` shows the picture right in the note. Paste or drop an image and it is saved into `attachments/` for you. |
 | **Real checkboxes** | `- [ ]` tasks become clickable checkboxes. Toggle one with a click or **⌘↩**. |
 | **Wiki links** | Type `[[` to link notes, with autocomplete. Click a rendered link to follow it. Links to notes that don't exist yet create them. |
-| **Backlinks** | **⇧⌘B** shows every note that links here, plus *unlinked mentions* of the note's title. |
+| **Tabs** | Keep several notes open: **⌘T** new tab, **⌘W** close, **⌃Tab** to switch, **⌘-click** in the sidebar for a new tab. Tabs come back at launch. |
+| **Side panel** | Backlinks (**⇧⌘B**), an outline of the note (**⌥⌘O**) and the graph (**⇧⌘G**) live in one panel on the right. Backlinks include *unlinked mentions* of the note's title. |
 | **Math & diagrams** | `$inline$` and `$$block$$` LaTeX, and ` ```mermaid ` fences, render in place. Click one to edit its source. They carry over to HTML and PDF export. |
 | **HTML** | Inline tags like `<kbd>` and blocks like `<details>` pass through to export; in the editor they're shown quietly. |
 | **Multiple vaults** | **⇧⌘O** opens another vault in its own window. **⌃1**–**⌃9** switch between them, and they all reopen at launch. |
-| **Graph** | **⇧⌘G** draws your notes and their links. See the current note's neighbourhood or the whole vault; click a dot to open it. |
+| **Graph** | **⇧⌘G** draws your notes and their links in the side panel. See the current note's neighbourhood or the whole vault; click a dot to open it. |
+| **Status bar** | The note's path, word count, reading time and vault, always in view. |
 | **Pinned notes** | **⌥⌘P** keeps a note at the top of the sidebar. |
 | **Quick capture** | Turn it on in Settings, then **⌃⌥N** from any app jots a line into `Inbox.md` without leaving what you're doing. |
 | **Command palette** | **⇧⌘P** runs any command by name. **⇧⌘J** jumps to a heading. |
@@ -114,6 +116,8 @@ Other build modes:
 | Today's note | **⌘D** | | Cycle heading | **⌥⌘T** |
 | New note | **⌘N** | | Toggle checkbox | **⌘↩** |
 | Backlinks | **⇧⌘B** | | Indent / outdent list | **Tab** / **⇧Tab** |
+| Outline | **⌥⌘O** | | New tab / close tab | **⌘T** / **⌘W** |
+| Next / previous tab | **⌃Tab** / **⌃⇧Tab** | | Close window | **⇧⌘W** |
 | Back / Forward | **⌘[** / **⌘]** | | Move line up / down | **⌥⌘↑** / **⌥⌘↓** |
 | Toggle sidebar | **⌃⌘S** | | Focus mode | **⇧⌘L** |
 | Show Markdown syntax | **⌘/** | | Typewriter scrolling | **⇧⌘T** |
@@ -141,7 +145,7 @@ Measured on an Apple Silicon MacBook with a 10,000-note test vault:
 
 ## How it works
 
-Writer is about 5,500 lines of Swift. The only third-party code is MathJax and Mermaid (bundled JavaScript, used to draw formulas and diagrams).
+Writer is about 6,400 lines of Swift. The only third-party code is MathJax and Mermaid (bundled JavaScript, used to draw formulas and diagrams).
 
 - **Editor:** TextKit 1 with a custom `NSLayoutManager`. Syntax characters are never removed from the text. In live preview they are laid out at zero width, and the layout manager draws checkboxes, bullets, rules, quote bars and code backgrounds itself, so the file on disk is always plain Markdown.
 - **Highlighting:** restyling is incremental, one paragraph at a time. Code fences are tracked across edits instead of rescanned. Very large documents are styled in slices, with the visible text first.
@@ -157,6 +161,8 @@ Sources/Writer/
 ├── MarkdownHighlighter.swift    incremental styling
 ├── MarkdownLayoutManager.swift  hidden syntax + custom drawing
 ├── QuickSwitcher.swift          ⌘O, vault search, outline, command palette
+├── Chrome.swift                 tab strip and status bar
+├── Inspector.swift              side panel: backlinks, outline, graph
 ├── BacklinksViewController.swift linked and unlinked mentions
 ├── MarkdownHTML.swift           Markdown → HTML for print and export
 ├── Images.swift                 inline image thumbnails

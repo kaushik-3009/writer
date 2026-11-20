@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0
+
+- **Tabs**: keep several notes open in one window. ⌘T opens a new tab, ⌘W closes one, ⌃Tab or ⇧⌘] / ⇧⌘[ switch, and ⌘-click in the sidebar opens a note in a new tab. Tabs are remembered per vault and follow renames, moves and deletions. Close Window is now ⇧⌘W.
+- **Side panel**: backlinks, a new **outline** of the current note (⌥⌘O) and the **graph** (⇧⌘G) now share the right-hand panel instead of separate windows. Each shortcut shows its pane, or hides the panel if it's already showing.
+- **Status bar**: the note's path, word count, reading time and vault, always in view.
+- **New look**: graphite surfaces instead of the translucent sidebar, a compact toolbar, file and folder icons with note counts, and a vault header in the sidebar.
+- The graph refits as the panel resizes, until you pan or zoom it.
+- A redesigned website to match.
+
 ## 0.6.0
 
 - **LaTeX math**: `$inline$` and `$$display$$` formulas render in place with MathJax. Click one to edit it.

@@ -62,8 +62,9 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.3 | Daily note template | `Templates/Daily.md` with `{{date}}`, `{{longdate}}`; folder configurable |
 | ✅ 0.3 | Random note | ⌥⇧⌘R | |
 | ✅ 0.6 | Multiple windows | One window per vault, reopened at launch, ⌃1–⌃9 to switch |
-| 💭 | Tabs within a vault window | |
-| ✅ 0.5 | Graph view | ⇧⌘G: local neighbourhood or whole vault, zoom and pan, click to open |
+| ✅ 0.7 | Tabs within a vault window | ⌘T, ⌘W, ⌃Tab; remembered per vault |
+| ✅ 0.7 | Side panel | Backlinks, outline (⌥⌘O) and graph in one right-hand panel |
+| ✅ 0.5 | Graph view | ⇧⌘G: local neighbourhood or whole vault, zoom and pan, click to open (in the side panel since 0.7) |
 | ✅ 0.5 | Pinned notes | ⌥⌘P or right-click; shown at the top of the sidebar | |
 
 ## Output & sharing
@@ -82,7 +83,9 @@ Each shipped item names the version that introduced it. See the git tags and [CH
 | ✅ 0.1 | Remembers window, sidebar width and last note per vault | |
 | ✅ 0.1 | Text size | ⌘+ / ⌘− / ⌘0 |
 | ✅ 0.2 | Minimal chrome: transparent titlebar, slim toolbar | |
-| ✅ 0.2 | Fading word count | |
+| ✅ 0.2 | Fading word count | Replaced by the status bar in 0.7 |
+| ✅ 0.7 | Status bar | Path, words, reading time, vault |
+| ✅ 0.7 | Graphite theme | Opaque sidebar and panels, compact toolbar, icons and counts |
 | ✅ 0.2 | App icon | |
 | ✅ 0.3 | Settings window | ⌘, — font (SF, New York, Rounded, Mono), line spacing, text width, live preview, spelling |
 | ✅ 0.3 | Open recent vaults | File ▸ Open Recent Vault |
