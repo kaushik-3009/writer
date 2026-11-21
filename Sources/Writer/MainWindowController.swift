@@ -4,6 +4,8 @@ import AppKit
 private extension NSToolbarItem.Identifier {
     static let newNote = Self("newNote")
     static let search = Self("search")
+    static let actions = Self("actions")
+    static let sidebarButton = Self("sidebarButton")
     static let backlinks = Self("backlinks")
 }
 
@@ -468,17 +470,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         let isDir = url.hasDirectoryPath
         let current = isDir ? url.lastPathComponent : vault.title(url)
         prompt("Rename “\(current)”", value: current, ok: "Rename") { [weak self] name in
-            guard let self else { return }
-            self.editor.saveNow()
-            do {
-                let dest = try self.vault.rename(url, to: name)
-                if !isDir, self.vault.title(dest) != current {
-                    self.vault.updateLinks(from: current, to: self.vault.title(dest))
-                }
-                self.didMove(url, to: dest)
-            } catch {
-                self.presentError(error)
-            }
+            self?.rename(url, to: name)
         }
     }
 
@@ -542,7 +534,47 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     private var currentFolder: URL { editor.url?.deletingLastPathComponent() ?? vault.root }
 
-    @objc func newNote(_ sender: Any?) { promptNewNote(in: currentFolder) }
+    @objc func newNote(_ sender: Any?) { quickNewNote(in: currentFolder) }
+
+    /// One click: the note is made and opened at once, and its name is ready to type in the sidebar
+    /// (Return keeps it, Esc leaves “Untitled”). With the sidebar hidden, a name field instead.
+    func quickNewNote(in folder: URL) {
+        guard !sidebarCollapsed else { promptNewNote(in: folder); return }
+        editor.saveNow()
+        guard let url = vault.createNote(named: "Untitled", in: folder) else { NSSound.beep(); return }
+        sidebar.reload()
+        open(url)
+        sidebar.beginRename(url)
+    }
+
+    /// The same for folders: made at once, name ready to type.
+    func quickNewFolder(in folder: URL) {
+        guard !sidebarCollapsed else { promptNewFolder(in: folder); return }
+        guard let url = vault.createFolder(named: "New Folder", in: folder) else { NSSound.beep(); return }
+        sidebar.reload()
+        sidebar.beginRename(url)
+    }
+
+    @objc func newFolderHere(_ sender: Any?) { quickNewFolder(in: currentFolder) }
+
+    private var sidebarCollapsed: Bool { split.splitViewItems.first?.isCollapsed ?? true }
+
+    func focusEditor() { window?.makeFirstResponder(editor.textView) }
+
+    /// Renames a note or folder, fixing links to a renamed note.
+    func rename(_ url: URL, to name: String) {
+        let isDir = url.hasDirectoryPath
+        let current = isDir ? url.lastPathComponent : vault.title(url)
+        guard name != current else { return }
+        editor.saveNow()
+        do {
+            let dest = try vault.rename(url, to: name)
+            if !isDir, vault.title(dest) != current { vault.updateLinks(from: current, to: vault.title(dest)) }
+            didMove(url, to: dest)
+        } catch {
+            presentError(error)
+        }
+    }
 
     /// File ▸ New Note from Template: pick a template and a name; fill-ins are filled.
     @objc func newNoteFromTemplate(_ sender: Any?) {
@@ -863,7 +895,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     // MARK: Toolbar
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .search, .newNote]
+        [.sidebarButton, .sidebarTrackingSeparator, .flexibleSpace, .actions]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -883,6 +915,30 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             return item
         }
         switch id {
+        case .sidebarButton:
+            let item = NSToolbarItem(itemIdentifier: id)
+            let b = HoverButton("sidebar.left", "Sidebar (⌃⌘S)", target: nil, action: #selector(NSSplitViewController.toggleSidebar(_:)))
+            b.widthAnchor.constraint(equalToConstant: 30).isActive = true
+            b.heightAnchor.constraint(equalToConstant: 28).isActive = true
+            item.view = b
+            item.isBordered = false
+            item.label = "Sidebar"
+            return item
+        case .actions:
+            let item = NSToolbarItem(itemIdentifier: id)
+            let buttons = [HoverButton("magnifyingglass", "Quick Open (⌘O)", target: self, action: #selector(quickOpen(_:))),
+                           HoverButton("square.and.pencil", "New Note (⌘N)", target: self, action: #selector(newNote(_:)))]
+            let stack = NSStackView(views: buttons)
+            stack.spacing = 6
+            stack.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 8)
+            for b in buttons {
+                b.widthAnchor.constraint(equalToConstant: 30).isActive = true
+                b.heightAnchor.constraint(equalToConstant: 28).isActive = true
+            }
+            item.view = stack
+            item.isBordered = false
+            item.label = "Actions"
+            return item
         case .newNote: return button("square.and.pencil", "New Note", #selector(newNote(_:)))
         case .search: return button("magnifyingglass", "Quick Open (⌘O)", #selector(quickOpen(_:)))
         case .backlinks: return button("link", "Backlinks (⇧⌘B)", #selector(toggleBacklinks(_:)))

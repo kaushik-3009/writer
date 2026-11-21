@@ -1,5 +1,43 @@
 import AppKit
 
+/// A quiet icon button: secondary tint, and a soft rounded highlight under the pointer.
+/// Used in the toolbar, the sidebar header and the tab strip so they all look alike.
+final class HoverButton: NSButton {
+    private var hovering = false { didSet { if hovering != oldValue { needsDisplay = true; tint() } } }
+
+    convenience init(_ symbol: String, _ tip: String, size: CGFloat = 13, target: AnyObject?, action: Selector?) {
+        self.init(frame: .zero)
+        image = NSImage(systemSymbolName: symbol, accessibilityDescription: tip)?
+            .withSymbolConfiguration(.init(pointSize: size, weight: .regular))
+        imagePosition = .imageOnly
+        isBordered = false
+        toolTip = tip
+        setAccessibilityLabel(tip)
+        self.target = target
+        self.action = action
+        tint()
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect], owner: self))
+    }
+    override func mouseEntered(with event: NSEvent) { hovering = true }
+    override func mouseExited(with event: NSEvent) { hovering = false }
+    override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); hovering = false }
+
+    override func draw(_ dirtyRect: NSRect) {
+        if hovering || isHighlighted {
+            NSColor.labelColor.withAlphaComponent(isHighlighted ? 0.13 : 0.07).setFill()
+            NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 6, yRadius: 6).fill()
+        }
+        super.draw(dirtyRect)
+    }
+
+    private func tint() { contentTintColor = hovering ? .labelColor : .secondaryLabelColor }
+}
+
 /// The row of open notes above the editor.
 final class TabStrip: NSView {
     struct Tab { let title: String; let subtitle: String? }
@@ -10,20 +48,13 @@ final class TabStrip: NSView {
     private(set) var tabs: [Tab] = []
     private(set) var active = 0
     private var items: [TabItem] = []
-    private let plus = NSButton()
+    private lazy var plus = HoverButton("plus", "New Tab (⌘T)", size: 11, target: self, action: #selector(newTab))
 
     static let height: CGFloat = 34
 
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
-        plus.image = NSImage(systemSymbolName: "plus", accessibilityDescription: "New Tab")?
-            .withSymbolConfiguration(.init(pointSize: 11, weight: .medium))
-        plus.isBordered = false
-        plus.contentTintColor = .tertiaryLabelColor
-        plus.target = self
-        plus.action = #selector(newTab)
-        plus.toolTip = "New Tab (⌘T)"
         addSubview(plus)
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -60,7 +91,7 @@ final class TabStrip: NSView {
             item.frame = NSRect(x: x, y: 0, width: w, height: bounds.height)
             x += w
         }
-        plus.frame = NSRect(x: min(x, bounds.width - 32) + 4, y: (bounds.height - 24) / 2, width: 24, height: 24)
+        plus.frame = NSRect(x: min(x, bounds.width - 34) + 6, y: (bounds.height - 24) / 2, width: 24, height: 24)
     }
 
     override func draw(_ dirtyRect: NSRect) {

@@ -17,10 +17,11 @@ final class FileNode: NSObject {
 
 final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NSOutlineViewDelegate, NSMenuDelegate {
     weak var controller: MainWindowController?
-    private let outline = NSOutlineView()
+    let outline = NSOutlineView()
     private var root = FileNode(url: URL(fileURLWithPath: "/"), isDir: true)
     private var suppressSelection = false
     private var contextNode: FileNode?
+    var renaming: Renaming?
 
     override func loadView() {
         let col = NSTableColumn(identifier: .init("name"))
@@ -55,22 +56,34 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         header.font = .systemFont(ofSize: 11, weight: .semibold)
         header.textColor = .secondaryLabelColor
         header.lineBreakMode = .byTruncatingTail
+        header.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         headerCount.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
         headerCount.textColor = .tertiaryLabelColor
 
+        let addNote = HoverButton("plus", "New Note (⌘N)", size: 12, target: self, action: #selector(headerNewNote))
+        let addFolder = HoverButton("folder.badge.plus", "New Folder", size: 12, target: self, action: #selector(headerNewFolder))
+
         let root = SurfaceView(Palette.chrome, blurs: true)
         let rule = SurfaceView(Palette.border)
-        for v in [header, headerCount, scroll, rule] as [NSView] {
+        for v in [header, headerCount, addNote, addFolder, scroll, rule] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             root.addSubview(v)
         }
         NSLayoutConstraint.activate([
             header.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor, constant: 10),
             header.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 16),
-            header.trailingAnchor.constraint(lessThanOrEqualTo: headerCount.leadingAnchor, constant: -8),
+            headerCount.leadingAnchor.constraint(equalTo: header.trailingAnchor, constant: 6),
             headerCount.firstBaselineAnchor.constraint(equalTo: header.firstBaselineAnchor),
-            headerCount.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
-            scroll.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 6),
+            headerCount.trailingAnchor.constraint(lessThanOrEqualTo: addFolder.leadingAnchor, constant: -8),
+            addNote.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -10),
+            addNote.centerYAnchor.constraint(equalTo: header.centerYAnchor),
+            addNote.widthAnchor.constraint(equalToConstant: 26),
+            addNote.heightAnchor.constraint(equalToConstant: 24),
+            addFolder.trailingAnchor.constraint(equalTo: addNote.leadingAnchor, constant: -4),
+            addFolder.centerYAnchor.constraint(equalTo: header.centerYAnchor),
+            addFolder.widthAnchor.constraint(equalToConstant: 26),
+            addFolder.heightAnchor.constraint(equalToConstant: 24),
+            scroll.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 8),
             scroll.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: root.bottomAnchor),
@@ -307,8 +320,10 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         return n.isDir ? n.url : n.url.deletingLastPathComponent()
     }
 
-    @objc private func ctxNewNote() { controller?.promptNewNote(in: contextFolder) }
-    @objc private func ctxNewFolder() { controller?.promptNewFolder(in: contextFolder) }
+    @objc private func ctxNewNote() { controller?.quickNewNote(in: contextFolder) }
+    @objc private func ctxNewFolder() { controller?.quickNewFolder(in: contextFolder) }
+    @objc private func headerNewNote() { controller?.newNote(nil) }
+    @objc private func headerNewFolder() { controller?.newFolderHere(nil) }
     @objc private func ctxPin() {
         guard let n = contextNode, let v = controller?.vault else { return }
         Pins.toggle(n.url, in: v)
@@ -360,4 +375,63 @@ final class SidebarCell: NSTableCellView {
     override var backgroundStyle: NSView.BackgroundStyle {
         didSet { imageView?.contentTintColor = backgroundStyle == .emphasized ? .labelColor : .tertiaryLabelColor }
     }
+}
+
+// MARK: Inline rename (new notes and folders)
+
+extension SidebarViewController: NSTextFieldDelegate {
+    /// Puts the row's name into editing, all selected.
+    func beginRename(_ url: URL) {
+        select(url)
+        let row = outline.selectedRow
+        guard row >= 0, let tf = (outline.view(atColumn: 0, row: row, makeIfNecessary: true) as? SidebarCell)?.textField else { return }
+        renaming = Renaming(url: url, field: tf, original: tf.stringValue)
+        tf.isEditable = true
+        tf.isSelectable = true
+        tf.focusRingType = .none
+        tf.delegate = self
+        // A small inline field: editor-coloured, with an accent outline.
+        tf.drawsBackground = true
+        tf.backgroundColor = Palette.editor
+        tf.wantsLayer = true
+        tf.layer?.cornerRadius = 4
+        tf.layer?.borderWidth = 1
+        tf.layer?.borderColor = Palette.accent.cgColor
+        outline.deselectAll(nil)
+        view.window?.makeFirstResponder(tf)
+        tf.currentEditor()?.selectAll(nil)
+    }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy sel: Selector) -> Bool {
+        guard let r = renaming, control === r.field else { return false }
+        if sel == #selector(NSResponder.cancelOperation(_:)) {
+            r.field.stringValue = r.original
+            view.window?.makeFirstResponder(nil)
+            return true
+        }
+        return false
+    }
+
+    func controlTextDidEndEditing(_ note: Notification) {
+        guard let r = renaming, note.object as? NSTextField === r.field else { return }
+        renaming = nil
+        r.field.isEditable = false
+        r.field.isSelectable = false
+        r.field.delegate = nil
+        r.field.drawsBackground = false
+        r.field.layer?.borderWidth = 0
+        let name = r.field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        let isNote = !r.url.hasDirectoryPath
+        DispatchQueue.main.async { [weak self] in
+            guard let c = self?.controller else { return }
+            if !name.isEmpty, name != r.original { c.rename(r.url, to: name) } else { r.field.stringValue = r.original }
+            if isNote { c.focusEditor() }
+        }
+    }
+}
+
+struct Renaming {
+    let url: URL
+    let field: NSTextField
+    let original: String
 }
