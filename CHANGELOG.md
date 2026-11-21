@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.1
 
 - **New notes in one click**: a + button (and a new-folder button) in the sidebar header, and ⌘N, make the note at once and open it, with its name ready to type in the sidebar. Return keeps the name, Esc leaves “Untitled”. No dialog. (With the sidebar hidden, ⌘N still asks for a name.) Right-click ▸ New Note / New Folder work the same way.
 - **Quieter toolbar**: the sidebar, search and new-note buttons share one style, with a soft highlight on hover, more room between them and space from the window edge. The tab bar's + matches.
