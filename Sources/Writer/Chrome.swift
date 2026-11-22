@@ -122,14 +122,23 @@ final class TabStrip: NSView {
     override func layout() {
         super.layout()
         let available = bounds.width - 36 - CGFloat(max(0, items.count - 1)) * 4
-        let natural = items.map(\.naturalWidth)
-        let total = natural.reduce(0, +)
-        let scale = total > available && total > 0 ? available / total : 1
+        var widths = items.map(\.naturalWidth)
+        let total = widths.reduce(0, +)
+        if total > available, items.indices.contains(active) {
+            // Too many to fit: the open note keeps its whole title (within reason), the rest share what's left.
+            let own = min(widths[active], max(90, available * 0.45))
+            let others = total - widths[active]
+            let room = max(0, available - own)
+            for i in widths.indices {
+                widths[i] = i == active ? own : max(44, (others > 0 ? widths[i] * room / others : 0).rounded(.down))
+            }
+        } else if total > available, total > 0 {
+            widths = widths.map { max(44, ($0 * available / total).rounded(.down)) }
+        }
         var x: CGFloat = 0
         for (i, item) in items.enumerated() {
-            let w = max(64, (natural[i] * scale).rounded(.down))
-            item.frame = NSRect(x: x, y: 2, width: w, height: bounds.height - 4)
-            x += w + 4
+            item.frame = NSRect(x: x, y: 2, width: widths[i], height: bounds.height - 4)
+            x += widths[i] + 4
         }
         plus.frame = NSRect(x: min(x, bounds.width - 30) + 2, y: (bounds.height - 28) / 2, width: 28, height: 28)
     }
@@ -150,6 +159,7 @@ private final class TabItem: NSView {
         didSet {
             guard hovering != oldValue else { return }
             updateClose()
+            needsLayout = true
             Motion.animate(hovering ? Motion.quick : Motion.normal) { animator().glow = hovering ? 1 : 0 }
         }
     }
@@ -201,8 +211,10 @@ private final class TabItem: NSView {
         let h = bounds.height
         close.frame = NSRect(x: bounds.width - 26, y: (h - 18) / 2, width: 18, height: 18)
         label.sizeToFit()
-        let x: CGFloat = isActive ? 24 : 14
-        label.frame = NSRect(x: x, y: (h - label.frame.height) / 2, width: bounds.width - x - 30, height: label.frame.height)
+        let x: CGFloat = isActive ? 24 : 12
+        // The close button shows only on the open tab or under the pointer; otherwise the title gets that room.
+        let tail: CGFloat = isActive || hovering ? 30 : 10
+        label.frame = NSRect(x: x, y: (h - label.frame.height) / 2, width: max(0, bounds.width - x - tail), height: label.frame.height)
     }
 
     override func draw(_ dirtyRect: NSRect) {
