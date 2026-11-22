@@ -241,13 +241,14 @@ footer a { color: var(--muted); text-decoration: none; }
 
 <nav>
   <div class="wrap">
-    <a class="brand" href="#"><img src="/icon.png" alt="">Writer <span class="v">0.10</span></a>
+    <a class="brand" href="#"><img src="/icon.png" alt="">Writer <span class="v">0.11</span></a>
     <div class="links">
       <a class="hide-sm" href="#workspace">Workspace</a>
       <a class="hide-sm" href="#math">Math &amp; diagrams</a>
       <a class="hide-sm" href="#features">Features</a>
       <a class="hide-sm" href="#speed">Speed</a>
-      <a class="btn btn-primary btn-sm" href="/download/Writer.zip" download>Download</a>
+      <a class="hide-sm" href="#open">Open source</a>
+      <a class="btn btn-primary btn-sm" href="/download/Writer.dmg" download>Download</a>
     </div>
   </div>
 </nav>
@@ -255,27 +256,27 @@ footer a { color: var(--muted); text-decoration: none; }
 <header class="hero">
   <div class="wrap">
     <div class="hero-text">
-      <a class="pill" href="#features"><b>0.10</b>Vim keys, publish to the web, and updates</a>
+      <a class="pill" href="#settings"><b>0.11</b>Tabs in the title bar, a new Settings, and motion</a>
       <h1>Write in plain text. <span class="dim">Read a page.</span></h1>
       <p class="lede">A native Markdown notebook for the Mac. It opens in a blink, stays out of your way, and keeps every note as a file you own.</p>
       <div class="cta">
-        <a class="btn btn-primary" href="/download/Writer.zip" download>
+        <a class="btn btn-primary" href="/download/Writer.dmg" download>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.27-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.66 1.37-.58.67-1.1 1.76-.96 2.8 1.01.08 2.05-.52 2.68-1.28z"/></svg>
           Download for Mac
         </a>
         <a class="btn btn-ghost" href="#features">See what's inside</a>
       </div>
-      <p class="fine">Free · macOS 13 or later · Apple Silicon &amp; Intel · Under 3 MB</p>
+      <p class="fine">Free &amp; open source · macOS 13 or later · Apple Silicon &amp; Intel · Under 4 MB</p>
     </div>
 
     <div class="shot reveal">
-      <img class="only-light" src="/img/hero-light.jpg" alt="Writer in light mode: a sidebar of notes, four tabs, a note with a rendered formula and a Mermaid diagram, backlinks in the side panel, and a status bar" width="2000" height="1292">
-      <img class="only-dark" src="/img/hero-dark.jpg" alt="Writer in dark mode: a sidebar of notes, four tabs, a note with a rendered formula and a Mermaid diagram, backlinks in the side panel, and a status bar" width="2000" height="1292">
+      <img class="only-light" src="/img/hero-light.jpg" alt="Writer in light mode: a sidebar of notes, four tabs in the title bar, a note with checklists and highlights, backlinks in the side panel, and a status bar" width="2400" height="1520">
+      <img class="only-dark" src="/img/hero-dark.jpg" alt="Writer in dark mode: a sidebar of notes, four tabs in the title bar, a note with checklists and highlights, backlinks in the side panel, and a status bar" width="2400" height="1520">
     </div>
 
     <div class="anatomy reveal">
       <div><span class="n">01</span><b>Sidebar</b>Your folder, with note counts. Drag to reorganise.</div>
-      <div><span class="n">02</span><b>Tabs</b>Keep several notes open. <kbd>⌘T</kbd>, <kbd>⌘W</kbd>, <kbd>⌃Tab</kbd>.</div>
+      <div><span class="n">02</span><b>Tabs</b>In the title bar, out of the way. <kbd>⌘T</kbd>, <kbd>⌘W</kbd>, <kbd>⌃Tab</kbd>.</div>
       <div><span class="n">03</span><b>Side panel</b>Backlinks, outline and graph for the note you're in.</div>
       <div><span class="n">04</span><b>Status bar</b>Path, words and reading time, always in view.</div>
     </div>
@@ -306,7 +307,7 @@ footer a { color: var(--muted); text-decoration: none; }
         </ul>
       </div>
       <div class="shot" style="margin:0">
-        <img src="/img/graph.jpg" alt="Writer with the side panel showing the graph of a 55-note vault, clustered into writing, reading, projects, learning, life and work" width="2000" height="1292" loading="lazy">
+        <img src="/img/graph.jpg" alt="Writer with the side panel showing the graph of a 55-note vault, clustered into writing, reading, projects, learning, life and work" width="2400" height="1520" loading="lazy">
       </div>
     </div>
   </section>
@@ -493,6 +494,72 @@ graph LR
     </div>
   </section>
 
+  <section id="settings" class="reveal">
+    <div class="split flip">
+      <div>
+        <div class="kicker">New in 0.11</div>
+        <h2>Calm by default. Yours in a minute.</h2>
+        <p class="sub">Tabs moved up into the title bar, so your note gets the room. Buttons and panels move softly instead of snapping, and Settings is a quiet window you can actually find things in.</p>
+        <ul class="checks">
+          <li><b>Four themes</b>: Graphite, Midnight, Paper and Ink, with any accent colour</li>
+          <li><b>Light, dark or automatic</b>, with an optional translucent sidebar</li>
+          <li><b>Your type</b>: San Francisco, New York, SF Rounded or SF Mono; spacing and width</li>
+          <li><b>Motion that respects you</b>: everything stills with Reduce Motion</li>
+        </ul>
+      </div>
+      <div class="shot" style="margin:0">
+        <img src="/img/settings.jpg" alt="Writer's Settings window on Appearance: four theme previews, light and dark choice, accent colours and the translucency switch" width="1440" height="1040" loading="lazy">
+      </div>
+    </div>
+  </section>
+
+  <section id="open" class="reveal">
+    <div class="center">
+      <div class="kicker">Open source</div>
+      <h2>Free, open, and nothing to hide.</h2>
+      <p class="sub">Writer is open source under the MIT licence: about 9,000 lines of Swift on AppKit, with no Electron, no trackers and no account. Read it, change it, build it yourself.</p>
+    </div>
+    <div class="grid">
+      <div class="cell">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg>
+        <h4>MIT licensed</h4>
+        <p>Use it, fork it, ship your own. The only bundled code is MathJax and Mermaid.</p>
+      </div>
+      <div class="cell">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <h4>Private by design</h4>
+        <p>No telemetry, no analytics, no sign-in. The network is used only if you check for updates.</p>
+      </div>
+      <div class="cell">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+        <h4>Updates in place</h4>
+        <p>Writer ▸ Check for Updates downloads the new version, swaps it in and relaunches.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="install" class="reveal">
+    <div class="center">
+      <div class="kicker">Install</div>
+      <h2>Three steps, about a minute.</h2>
+    </div>
+    <div class="grid">
+      <div class="cell">
+        <h4>1 · Download</h4>
+        <p>Get <a href="/download/Writer.dmg" download><b>Writer.dmg</b></a> and open it.</p>
+      </div>
+      <div class="cell">
+        <h4>2 · Drag to Applications</h4>
+        <p>Drop Writer on the Applications folder in the window that appears.</p>
+      </div>
+      <div class="cell">
+        <h4>3 · Open it once</h4>
+        <p>Writer isn't notarized yet. If macOS stops it, go to System Settings ▸ Privacy &amp; Security and click <b>Open Anyway</b>.</p>
+      </div>
+    </div>
+    <p class="sub" style="text-align:center;margin:20px auto 0">Prefer the terminal? After dragging it in, run <code>xattr -dr com.apple.quarantine /Applications/Writer.app</code></p>
+  </section>
+
   <section id="shortcuts" class="reveal">
     <div class="center">
       <div class="kicker">Keyboard first</div>
@@ -524,14 +591,14 @@ graph LR
     <h2>Start writing in a second.</h2>
     <p class="sub" style="margin: 0 auto 28px">Download Writer, pick a folder, and type.</p>
     <div class="cta">
-      <a class="btn btn-primary" href="/download/Writer.zip" download>Download for Mac</a>
+      <a class="btn btn-primary" href="/download/Writer.dmg" download>Download for Mac</a>
     </div>
-    <p class="fine">Not notarized yet. The first time, right-click Writer.app and choose Open.</p>
+    <p class="fine">Free and open source · <a href="#install">Install help</a> · Prefer a zip? <a href="/download/Writer.zip" download>Writer.zip</a></p>
   </div>
 
   <footer>
-    <span>Writer · Made for the Mac</span>
-    <span><a href="#features">Features</a> &nbsp;·&nbsp; <a href="#shortcuts">Shortcuts</a></span>
+    <span>Writer · Free and open source (MIT) · Made for the Mac</span>
+    <span><a href="#features">Features</a> &nbsp;·&nbsp; <a href="#install">Install</a> &nbsp;·&nbsp; <a href="#shortcuts">Shortcuts</a></span>
   </footer>
 </main>
 

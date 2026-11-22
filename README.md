@@ -7,18 +7,20 @@
 **A tiny, native Markdown notebook for macOS.**<br>
 Opens instantly. Stays out of the way. Your notes are just files.
 
-**[writer-mac.vercel.app](https://writer-mac.vercel.app)** · [Download](https://writer-mac.vercel.app/download/Writer.zip) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
+**[writer-mac.vercel.app](https://writer-mac.vercel.app)** · [**Download for Mac**](https://writer-mac.vercel.app/download/Writer.dmg) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 <p>
   <img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-111?style=flat-square&logo=apple&logoColor=white">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-AppKit-F05138?style=flat-square&logo=swift&logoColor=white">
-  <img alt="Download size" src="https://img.shields.io/badge/download-under%203%20MB-5B5CF0?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.11.0-111?style=flat-square">
+  <img alt="Download size" src="https://img.shields.io/badge/download-under%204%20MB-5B5CF0?style=flat-square">
+  <img alt="Licence" src="https://img.shields.io/badge/licence-MIT-0ea5e9?style=flat-square">
   <img alt="Network" src="https://img.shields.io/badge/network-opt--in%20updates%20only-22c55e?style=flat-square">
 </p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site/img/hero-dark.jpg">
-  <img alt="Writer showing tabs, a note with a rendered formula and a Mermaid diagram, the side panel on Backlinks and the status bar" src="site/img/hero-light.jpg" width="860">
+  <img alt="Writer with tabs in the title bar, a note with checklists and highlights, the side panel on Backlinks and the status bar" src="site/img/hero-light.jpg" width="860">
 </picture>
 
 </div>
@@ -42,7 +44,7 @@ Launches in about 0.3 seconds. Every keystroke is under **1 ms**, even in a 5 MB
 
 ### 🪶 Light
 
-Under a **3 MB** download, most of it MathJax and Mermaid. It idles at **0% CPU** and uses about **40 MB** of memory. No background services.
+Under a **4 MB** download, most of it MathJax and Mermaid. It idles at **0% CPU** and uses about **40 MB** of memory. No background services.
 
 </td>
 <td width="33%" valign="top">
@@ -64,8 +66,8 @@ Notes are plain Markdown files in a folder you choose. Sync them with iCloud, Dr
 | **Folding** | Collapse a section under its heading: click the chevron beside it, or **⌥⌘[** / **⌥⌘]**. Fold or unfold every heading at once with **⌥⇧⌘[** / **⌥⇧⌘]**. The file isn't touched. |
 | **Real checkboxes** | `- [ ]` tasks become clickable checkboxes. Toggle one with a click or **⌘↩**. |
 | **Wiki links** | Type `[[` to link notes, with autocomplete. Click a rendered link to follow it. Links to notes that don't exist yet create them. |
-| **Tabs** | Keep several notes open: **⌘T** new tab, **⌘W** close, **⌃Tab** to switch, **⌘-click** in the sidebar for a new tab. Tabs come back at launch. |
-| **Side panel** | Properties (**⌥⌘I**), backlinks (**⇧⌘B**), an outline of the note (**⌥⌘O**) and the graph (**⇧⌘G**) live in one panel on the right. Backlinks include *unlinked mentions* of the note's title. |
+| **Tabs** | Up in the title bar, out of the way. Keep several notes open: **⌘T** new tab, **⌘W** close, **⌃Tab** to switch, **⌘-click** in the sidebar for a new tab. Tabs come back at launch. |
+| **Side panel** | Open by default (close it with **⌥⌘0** and it stays closed). Properties (**⌥⌘I**), backlinks (**⇧⌘B**), an outline of the note (**⌥⌘O**) and the graph (**⇧⌘G**) live in one panel on the right. Backlinks include *unlinked mentions* of the note's title. |
 | **Properties** | A note's front matter shown as fields: edit tags, aliases, dates and anything else, add or remove properties, and undo like any edit. YAML Writer can't safely rewrite is shown read-only. |
 | **Templates** | **⌥⌘N** creates a note from any file in `Templates/`, filling in `{{title}}`, `{{date}}`, `{{time}}`, `{{longdate}}` and `{{date:YYYY-MM-DD}}`-style formats. |
 | **Math & diagrams** | `$inline$` and `$$block$$` LaTeX, and ` ```mermaid ` fences, render in place. Click one to edit its source. They carry over to HTML and PDF export. |
@@ -85,30 +87,34 @@ Notes are plain Markdown files in a folder you choose. Sync them with iCloud, Dr
 | **Publish** | **⌥⇧⌘E** saves a note as one self-contained web page, pictures embedded, light and dark, ready for any static host. |
 | **Vim keys** | Optional (Settings): normal, insert and visual modes, counts, `hjkl w b e 0 ^ $ gg G { }`, `d c y` with motions and `iw`/`aw`, `dd yy p u ⌃R`, `/ n N`. A block caret and the mode in the status bar. |
 | **Updates** | Writer ▸ Check for Updates installs a new version in place and relaunches. A daily check is opt-in; otherwise Writer never touches the network. |
-| **Make it yours** | Settings (**⌘,**): four themes (Graphite, Midnight, Paper, Ink), any accent colour, light, dark or follow the system, and an optional translucent sidebar. San Francisco, New York, SF Rounded or SF Mono; line spacing; text width; optional smart quotes. |
+| **Calm motion** | Buttons glow on hover, the panel switcher slides, the palette eases in and notes fade up. Everything stills with Reduce Motion. |
+| **Make it yours** | A Settings window (**⌘,**) in five sections: four themes (Graphite, Midnight, Paper, Ink), any accent colour, light, dark or follow the system, and an optional translucent sidebar. San Francisco, New York, SF Rounded or SF Mono; line spacing; text width; optional smart quotes. |
 | **Organise** | Drag notes and folders around the sidebar, sort by name or date, rename with automatic link updates. |
 | **Huge notes** | Multi-megabyte files open in milliseconds and are styled in the background, visible text first. |
 
 ## Install
 
-**Build from source** (needs the Xcode command-line tools):
-
-```bash
-git clone https://github.com/kaushik-3009/writer.git
-cd writer
-./build.sh install      # builds and copies Writer.app to /Applications
-```
-
-The first time you open it, Writer asks you to pick a folder of notes or create `~/Documents/Notes`.
+1. **Download** [Writer.dmg](https://writer-mac.vercel.app/download/Writer.dmg) (or the [zip](https://writer-mac.vercel.app/download/Writer.zip)).
+2. **Open it and drag Writer to Applications.**
+3. **Open Writer.** The first time, it asks you to pick a folder of notes or create `~/Documents/Notes`.
 
 > [!NOTE]
-> Writer is ad-hoc signed, not notarized. If macOS blocks a downloaded copy, right-click **Writer.app**, choose **Open**, and confirm.
+> Writer is ad-hoc signed, not notarized yet. If macOS says it can't be opened, go to **System Settings ▸ Privacy & Security** and click **Open Anyway**. Or, in Terminal:
+>
+> ```bash
+> xattr -dr com.apple.quarantine /Applications/Writer.app
+> ```
 
-Other build modes:
+After that, **Writer ▸ Check for Updates** keeps it current in place.
+
+### Build from source
+
+Needs the Xcode command-line tools (`xcode-select --install`). From a checkout:
 
 ```bash
+./build.sh install      # build and copy Writer.app to /Applications
 ./build.sh              # build only → build/Writer.app
-./build.sh dist         # build and zip → build/Writer-<version>.zip
+./build.sh dist         # build, zip and DMG → build/Writer-<version>.{zip,dmg}
 ```
 
 ## Keyboard shortcuts
@@ -148,12 +154,12 @@ Measured on an Apple Silicon MacBook with a 10,000-note test vault:
 | Open a 5 MB note | ~11 ms |
 | Keystroke in a 5 MB note | ~1 ms |
 | Idle CPU | 0% |
-| Download | under 3 MB (6 MB installed) |
+| Download | under 4 MB (6 MB installed) |
 | Memory | ~40 MB |
 
 ## How it works
 
-Writer is about 7,500 lines of Swift. The only third-party code is MathJax and Mermaid (bundled JavaScript, used to draw formulas and diagrams).
+Writer is about 9,000 lines of Swift. The only third-party code is MathJax and Mermaid (bundled JavaScript, used to draw formulas and diagrams).
 
 - **Editor:** TextKit 1 with a custom `NSLayoutManager`. Syntax characters are never removed from the text. In live preview they are laid out at zero width, and the layout manager draws checkboxes, bullets, rules, quote bars and code backgrounds itself, so the file on disk is always plain Markdown.
 - **Highlighting:** restyling is incremental, one paragraph at a time. Code fences are tracked across edits instead of rescanned. Very large documents are styled in slices, with the visible text first.
@@ -169,7 +175,7 @@ Sources/Writer/
 ├── MarkdownHighlighter.swift    incremental styling
 ├── MarkdownLayoutManager.swift  hidden syntax + custom drawing
 ├── QuickSwitcher.swift          ⌘O, vault search, outline, command palette
-├── Chrome.swift                 tab strip and status bar
+├── Chrome.swift                 motion, hover buttons, title-bar tabs, status bar
 ├── Inspector.swift              side panel: backlinks, outline, graph
 ├── Properties.swift             front matter model and the Properties pane
 ├── Templates.swift              note templates and fill-ins
@@ -202,12 +208,12 @@ The landing page lives in [`site/`](site): one static HTML file with no build st
 cd site && npx vercel deploy --prod
 ```
 
-To publish a new download, run `./build.sh dist` and copy the zip to `site/download/Writer.zip`.
+To publish a new download, run `./build.sh dist`, copy the zip and DMG to `site/download/Writer.zip` and `site/download/Writer.dmg`, and bump `site/version.json` (the in-app updater reads it).
 
 ## Roadmap
 
 See [ROADMAP.md](ROADMAP.md) for what's planned and what has shipped.
 
-## License
+## Open source
 
-MIT
+Writer is free and open source under the [MIT licence](LICENSE). Read it, change it, build your own. There's no telemetry, no analytics and no account: the network is used only when you check for updates.
