@@ -4,8 +4,67 @@ private final class SwitcherPanel: NSPanel {
     override var canBecomeKey: Bool { true }
 }
 
+/// A rounded accent highlight for the chosen row.
 private final class EmphasizedRowView: NSTableRowView {
     override var isEmphasized: Bool { get { true } set {} }
+    override func drawSelection(in dirtyRect: NSRect) {
+        Palette.accent.setFill()
+        NSBezierPath(roundedRect: bounds.insetBy(dx: 8, dy: 1), xRadius: 8, yRadius: 8).fill()
+    }
+}
+
+/// A palette row: a title, a quieter line under it, and a shortcut on the right.
+private final class PaletteCell: NSTableCellView {
+    let title = NSTextField(labelWithString: "")
+    let detail = NSTextField(labelWithString: "")
+    let key = NSTextField(labelWithString: "")
+
+    init(id: NSUserInterfaceItemIdentifier) {
+        super.init(frame: .zero)
+        identifier = id
+        title.font = .systemFont(ofSize: 13.5, weight: .medium)
+        detail.font = .systemFont(ofSize: 11.5)
+        key.font = .systemFont(ofSize: 12, weight: .medium)
+        for f in [title, detail] {
+            f.lineBreakMode = .byTruncatingTail
+            f.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        }
+        key.setContentCompressionResistancePriority(.required, for: .horizontal)
+        key.alignment = .right
+        textField = title
+        let text = NSStackView(views: [title, detail])
+        text.orientation = .vertical
+        text.alignment = .leading
+        text.spacing = 1
+        for v in [text, key] as [NSView] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(v)
+        }
+        NSLayoutConstraint.activate([
+            text.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+            text.centerYAnchor.constraint(equalTo: centerYAnchor),
+            text.trailingAnchor.constraint(lessThanOrEqualTo: key.leadingAnchor, constant: -12),
+            key.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            key.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+        recolor()
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    func set(_ t: String, _ d: String, _ k: String) {
+        title.stringValue = t
+        detail.stringValue = d
+        detail.isHidden = d.isEmpty
+        key.stringValue = k
+    }
+
+    override var backgroundStyle: NSView.BackgroundStyle { didSet { recolor() } }
+    private func recolor() {
+        let on = backgroundStyle == .emphasized
+        title.textColor = on ? .white : .labelColor
+        detail.textColor = on ? NSColor.white.withAlphaComponent(0.78) : .secondaryLabelColor
+        key.textColor = on ? NSColor.white.withAlphaComponent(0.85) : .tertiaryLabelColor
+    }
 }
 
 enum Fuzzy {
@@ -38,6 +97,7 @@ final class QuickSwitcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource,
         var url: URL?
         var title: String
         var detail: String
+        var key: String = ""
         var range: NSRange? = nil
         var create: String? = nil
         var run: (() -> Void)? = nil
@@ -46,6 +106,7 @@ final class QuickSwitcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource,
     private struct Item {
         let title: String
         let detail: String
+        var key: String = ""
         let lower: [UInt16]
         let run: () -> Void
     }
@@ -104,7 +165,8 @@ final class QuickSwitcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource,
         table.addTableColumn(col)
         table.headerView = nil
         table.style = .inset
-        table.rowHeight = 40
+        table.rowHeight = 44
+        table.intercellSpacing = NSSize(width: 0, height: 2)
         table.backgroundColor = .clear
         table.refusesFirstResponder = true
         table.dataSource = self
@@ -152,7 +214,20 @@ final class QuickSwitcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource,
                                   width: size.width, height: size.height), display: false)
         }
         refresh()
-        panel.makeKeyAndOrderFront(nil)
+        let wasVisible = panel.isVisible
+        if !wasVisible && !Motion.reduced {
+            let end = panel.frame
+            panel.alphaValue = 0
+            panel.setFrame(end.offsetBy(dx: 0, dy: 8), display: false)
+            panel.makeKeyAndOrderFront(nil)
+            Motion.animate(Motion.normal) {
+                panel.animator().alphaValue = 1
+                panel.animator().setFrame(end, display: true)
+            }
+        } else {
+            panel.alphaValue = 1
+            panel.makeKeyAndOrderFront(nil)
+        }
         panel.makeFirstResponder(field)
         if query == nil { field.currentEditor()?.selectAll(nil) }
         else { field.currentEditor()?.selectedRange = NSRange(location: (field.stringValue as NSString).length, length: 0) }
@@ -170,7 +245,7 @@ final class QuickSwitcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource,
             let text = ns.substring(from: NSMaxRange(m.range(at: 1))).components(separatedBy: "\n")[0]
             let range = m.range
             let indent = String(repeating: "    ", count: level - 1)
-            out.append(Item(title: indent + text, detail: "H\(level)", lower: Array(text.lowercased().utf16)) { [weak ed] in
+            out.append(Item(title: indent + text, detail: "", key: "H\(level)", lower: Array(text.lowercased().utf16)) { [weak ed] in
                 ed?.reveal(range)
             })
         }
@@ -190,7 +265,7 @@ final class QuickSwitcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource,
                 let key = Self.shortcut(item)
                 let where_ = path.joined(separator: " ▸ ")
                 let target = item.target
-                out.append(Item(title: item.title, detail: key.isEmpty ? where_ : "\(where_)   \(key)",
+                out.append(Item(title: item.title, detail: where_, key: key,
                                 lower: Array(item.title.lowercased().utf16)) { [weak item, weak controller] in
                     guard let item else { return }
                     if NSApp.sendAction(action, to: target, from: item) { return }
@@ -279,12 +354,12 @@ final class QuickSwitcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource,
                 rows = scored.prefix(100).map { row(entries[$0.1]) }
                 let lq = q.lowercased()
                 let exists = entries.contains { $0.title.lowercased() == lq || String(decoding: $0.lower, as: UTF16.self) == lq }
-                if !exists { rows.append(Row(url: nil, title: "Create “\(q)”", detail: "New note", create: q)) }
+                if !exists { rows.append(Row(url: nil, title: "Create “\(q)”", detail: "New note", key: "↩", create: q)) }
             }
             reloadTable()
         case .headings, .commands:
             if q.isEmpty {
-                rows = items.map { i in Row(url: nil, title: i.title, detail: i.detail, run: i.run) }
+                rows = items.map { i in Row(url: nil, title: i.title, detail: i.detail, key: i.key, run: i.run) }
             } else {
                 let ql = Array(q.lowercased().utf16).filter { $0 != 32 }
                 var scored: [(Int, Int)] = []
@@ -293,7 +368,7 @@ final class QuickSwitcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource,
                 }
                 scored.sort { $0.0 > $1.0 }
                 rows = scored.map { items[$0.1] }.map { i in
-                    Row(url: nil, title: i.title.trimmingCharacters(in: .whitespaces), detail: i.detail, run: i.run)
+                    Row(url: nil, title: i.title.trimmingCharacters(in: .whitespaces), detail: i.detail, key: i.key, run: i.run)
                 }
             }
             reloadTable()
@@ -366,10 +441,9 @@ final class QuickSwitcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource,
 
     func tableView(_ tv: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         let id = NSUserInterfaceItemIdentifier("sw")
-        let cell = (tv.makeView(withIdentifier: id, owner: self) as? TwoLineCell) ?? TwoLineCell(id: id, titleSize: 13, detailLines: 1)
+        let cell = (tv.makeView(withIdentifier: id, owner: self) as? PaletteCell) ?? PaletteCell(id: id)
         let r = rows[row]
-        cell.title.stringValue = r.title
-        cell.detail.stringValue = r.detail
+        cell.set(r.title, r.detail, r.key)
         return cell
     }
 }

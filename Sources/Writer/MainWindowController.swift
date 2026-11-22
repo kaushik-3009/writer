@@ -81,7 +81,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         tb.delegate = self
         tb.displayMode = .iconOnly
         w.toolbar = tb
-        w.toolbarStyle = .unifiedCompact
+        w.toolbarStyle = .unified
         // Minimal chrome: no title text, and the editor runs up under the toolbar.
         w.titleVisibility = .hidden
         w.titlebarAppearsTransparent = true

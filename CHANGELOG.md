@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Motion**: buttons and tabs fade their hover highlight in and out; the side panel's tab switcher has a raised pill that slides to the chosen tab, and panes cross-fade; the command palette drops into place; a note you open eases in. All of it follows Reduce Motion.
+- **Command palette**: rows no longer clip their second line; shortcuts sit on the right, and the chosen row is a rounded highlight.
+- **Taller title bar**, so the toolbar buttons sit in the middle instead of against the top edge.
+
 ## 0.10.1
 
 - **New notes in one click**: a + button (and a new-folder button) in the sidebar header, and ⌘N, make the note at once and open it, with its name ready to type in the sidebar. Return keeps the name, Esc leaves “Untitled”. No dialog. (With the sidebar hidden, ⌘N still asks for a name.) Right-click ▸ New Note / New Folder work the same way.

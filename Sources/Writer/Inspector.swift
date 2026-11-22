@@ -16,7 +16,10 @@ final class InspectorViewController: NSViewController {
     let graph = GraphPanel()
     let properties = PropertiesPanel()
     private let tabs = NSStackView()
-    private var buttons: [NSButton] = []
+    private var buttons: [HoverButton] = []
+    /// The raised pill behind the chosen tab; it slides when you switch.
+    private let thumb = NSView()
+    private var shownOnce = false
     private let container = NSView()
     private let paneTitle = NSTextField(labelWithString: "")
     private var panes: [NSViewController] { [backlinks, outline, graph, properties] }
@@ -35,18 +38,17 @@ final class InspectorViewController: NSViewController {
         tabs.spacing = 2
         tabs.distribution = .fillEqually
         tabs.edgeInsets = NSEdgeInsets(top: 3, left: 3, bottom: 3, right: 3)
+        thumb.wantsLayer = true
+        thumb.layer?.cornerRadius = 6
+        thumb.layer?.shadowOffset = CGSize(width: 0, height: -1)
+        thumb.layer?.shadowRadius = 2
+        track.addSubview(thumb)
         for p in Pane.order {
-            let b = NSButton(image: NSImage(systemSymbolName: p.symbol, accessibilityDescription: p.title)!
-                                .withSymbolConfiguration(.init(pointSize: 14, weight: .regular))!,
-                             target: self, action: #selector(pick(_:)))
+            let b = HoverButton(p.symbol, p.title + (p.shortcut.isEmpty ? "" : "  " + p.shortcut), size: 14,
+                                target: self, action: #selector(pick(_:)))
             b.tag = p.rawValue
-            b.isBordered = false
-            b.imagePosition = .imageOnly
-            b.imageScaling = .scaleNone
-            b.wantsLayer = true
-            b.layer?.cornerRadius = 6
-            b.toolTip = p.title + (p.shortcut.isEmpty ? "" : "  " + p.shortcut)
-            b.setAccessibilityLabel(p.title)
+            b.radius = 6
+            b.heightAnchor.constraint(equalToConstant: 28).isActive = true
             buttons.append(b)
             tabs.addArrangedSubview(b)
         }
@@ -78,6 +80,22 @@ final class InspectorViewController: NSViewController {
         show(pane)
     }
 
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        placeThumb(animated: false)
+    }
+
+    private func placeThumb(animated: Bool) {
+        guard let b = buttons.first(where: { $0.tag == pane.rawValue }), b.frame.width > 0 else { return }
+        let target = b.frame
+        if animated && shownOnce && thumb.frame.width > 0 {
+            Motion.animate(Motion.normal) { thumb.animator().frame = target }
+        } else {
+            thumb.frame = target
+        }
+        shownOnce = true
+    }
+
     @objc private func pick(_ sender: NSButton) {
         guard let p = Pane(rawValue: sender.tag) else { return }
         show(p)
@@ -89,6 +107,7 @@ final class InspectorViewController: NSViewController {
         container.subviews.forEach { $0.removeFromSuperview() }
         let child = panes[p.rawValue]
         let cv = child.view
+        let animate = isViewLoaded && view.window != nil
         cv.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(cv)
         NSLayoutConstraint.activate([
@@ -97,21 +116,24 @@ final class InspectorViewController: NSViewController {
             cv.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             cv.trailingAnchor.constraint(equalTo: container.trailingAnchor),
         ])
+        if animate {
+            cv.alphaValue = 0
+            Motion.animate(Motion.normal) { cv.animator().alphaValue = 1 }
+        } else {
+            cv.alphaValue = 1
+        }
         styleButtons()
+        placeThumb(animated: animate)
         onChange?(p)
     }
 
     private func styleButtons() {
         paneTitle.stringValue = pane.title.uppercased()
         view.effectiveAppearance.performAsCurrentDrawingAppearance {
-            for b in buttons {
-                let on = b.tag == pane.rawValue
-                b.contentTintColor = on ? Palette.accent : .secondaryLabelColor
-                b.layer?.backgroundColor = on ? Palette.editor.cgColor : NSColor.clear.cgColor
-                b.layer?.shadowOpacity = on ? 0.12 : 0
-                b.layer?.shadowRadius = 1.5
-                b.layer?.shadowOffset = CGSize(width: 0, height: -0.5)
-            }
+            for b in buttons { b.isOn = b.tag == pane.rawValue }
+            let dark = view.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            thumb.layer?.backgroundColor = (dark ? NSColor.white.withAlphaComponent(0.13) : NSColor.white).cgColor
+            thumb.layer?.shadowOpacity = dark ? 0 : 0.14
         }
     }
 }

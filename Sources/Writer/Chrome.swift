@@ -1,15 +1,47 @@
 import AppKit
 
-/// A quiet icon button: secondary tint, and a soft rounded highlight under the pointer.
-/// Used in the toolbar, the sidebar header and the tab strip so they all look alike.
+/// Shared timing for the small bits of motion in the window. Honours Reduce Motion.
+enum Motion {
+    static let quick = 0.14
+    static let normal = 0.22
+    static var reduced: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+
+    static func animate(_ duration: Double = quick, _ changes: () -> Void, done: (() -> Void)? = nil) {
+        NSAnimationContext.runAnimationGroup({ c in
+            c.duration = reduced ? 0 : duration
+            c.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.8, 0.2, 1)
+            c.allowsImplicitAnimation = true
+            changes()
+        }, completionHandler: done)
+    }
+}
+
+/// A quiet icon button: secondary tint, and a soft rounded highlight that fades in under the pointer.
+/// Used in the toolbar, the sidebar header, the inspector and the tab strip so they all look alike.
 final class HoverButton: NSButton {
-    private var hovering = false { didSet { if hovering != oldValue { needsDisplay = true; tint() } } }
+    private var hovering = false {
+        didSet {
+            guard hovering != oldValue else { return }
+            tint()
+            Motion.animate(hovering ? Motion.quick : Motion.normal) { animator().glow = hovering ? 1 : 0 }
+        }
+    }
+    /// The highlight's strength, 0…1; animated.
+    @objc dynamic var glow: CGFloat = 0 { didSet { needsDisplay = true } }
+    /// A selected button: accent tint and no hover highlight (its container draws the selection).
+    var isOn = false { didSet { tint(); needsDisplay = true } }
+    var radius: CGFloat = 7
+
+    override class func defaultAnimation(forKey key: NSAnimatablePropertyKey) -> Any? {
+        key == "glow" ? CABasicAnimation() : super.defaultAnimation(forKey: key)
+    }
 
     convenience init(_ symbol: String, _ tip: String, size: CGFloat = 13, target: AnyObject?, action: Selector?) {
         self.init(frame: .zero)
         image = NSImage(systemSymbolName: symbol, accessibilityDescription: tip)?
             .withSymbolConfiguration(.init(pointSize: size, weight: .regular))
         imagePosition = .imageOnly
+        imageScaling = .scaleNone
         isBordered = false
         toolTip = tip
         setAccessibilityLabel(tip)
@@ -25,17 +57,18 @@ final class HoverButton: NSButton {
     }
     override func mouseEntered(with event: NSEvent) { hovering = true }
     override func mouseExited(with event: NSEvent) { hovering = false }
-    override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); hovering = false }
+    override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); hovering = false; glow = 0 }
 
     override func draw(_ dirtyRect: NSRect) {
-        if hovering || isHighlighted {
-            NSColor.labelColor.withAlphaComponent(isHighlighted ? 0.13 : 0.07).setFill()
-            NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 6, yRadius: 6).fill()
+        let a = isOn ? 0 : 0.08 * glow + (isHighlighted ? 0.07 : 0)
+        if a > 0.001 {
+            NSColor.labelColor.withAlphaComponent(a).setFill()
+            NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: radius, yRadius: radius).fill()
         }
         super.draw(dirtyRect)
     }
 
-    private func tint() { contentTintColor = hovering ? .labelColor : .secondaryLabelColor }
+    private func tint() { contentTintColor = isOn ? Palette.accent : hovering ? .labelColor : .secondaryLabelColor }
 }
 
 /// The row of open notes above the editor.
@@ -112,7 +145,17 @@ private final class TabItem: NSView {
     private let label = NSTextField(labelWithString: "")
     private let close = NSButton()
     private var isActive = false
-    private var hovering = false { didSet { updateClose() } }
+    private var hovering = false {
+        didSet {
+            guard hovering != oldValue else { return }
+            updateClose()
+            Motion.animate(hovering ? Motion.quick : Motion.normal) { animator().glow = hovering ? 1 : 0 }
+        }
+    }
+    @objc dynamic var glow: CGFloat = 0 { didSet { needsDisplay = true } }
+    override class func defaultAnimation(forKey key: NSAnimatablePropertyKey) -> Any? {
+        key == "glow" ? CABasicAnimation() : super.defaultAnimation(forKey: key)
+    }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -164,9 +207,9 @@ private final class TabItem: NSView {
             bounds.fill()   // also covers the strip's bottom hairline, so the tab joins the editor
             Palette.accent.setFill()
             NSRect(x: 0, y: 0, width: bounds.width, height: 2).fill()
-        } else if hovering {
-            Palette.selection.setFill()
-            bounds.fill()
+        } else if glow > 0.001 {
+            NSColor.labelColor.withAlphaComponent(0.07 * glow).setFill()
+            NSBezierPath(roundedRect: bounds.insetBy(dx: 3, dy: 4), xRadius: 6, yRadius: 6).fill()
         }
         Palette.border.setFill()
         NSRect(x: bounds.width - 1, y: 6, width: 1, height: bounds.height - 12).fill()
@@ -177,8 +220,8 @@ private final class TabItem: NSView {
         trackingAreas.forEach(removeTrackingArea)
         addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self))
     }
-    override func mouseEntered(with event: NSEvent) { hovering = true; needsDisplay = true }
-    override func mouseExited(with event: NSEvent) { hovering = false; needsDisplay = true }
+    override func mouseEntered(with event: NSEvent) { hovering = true }
+    override func mouseExited(with event: NSEvent) { hovering = false }
     override func mouseDown(with event: NSEvent) { strip?.clicked(index) }
     override func otherMouseUp(with event: NSEvent) { if event.buttonNumber == 2 { strip?.closed(index) } }
     override func accessibilityPerformPress() -> Bool { strip?.clicked(index); return true }

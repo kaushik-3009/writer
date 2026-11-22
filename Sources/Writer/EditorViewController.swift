@@ -215,6 +215,11 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
             textView.setSelectedRange(NSRange(0, 0))
             // The clip view sits under the toolbar; its top is -insets.top, not 0.
             scrollView.contentView.scroll(to: NSPoint(x: 0, y: -scrollView.contentView.contentInsets.top))
+            // A newly opened note eases in rather than snapping.
+            if view.window?.isVisible == true, !Motion.reduced {
+                textView.alphaValue = 0.25
+                Motion.animate(Motion.normal) { textView.animator().alphaValue = 1 }
+            }
         }
         scrollView.reflectScrolledClipView(scrollView.contentView)
     }
