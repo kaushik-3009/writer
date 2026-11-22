@@ -8,6 +8,7 @@ private extension NSToolbarItem.Identifier {
     static let sidebarButton = Self("sidebarButton")
     static let backlinks = Self("backlinks")
     static let tabs = Self("tabs")
+    static let panes = Self("panes")
 }
 
 final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolbarDelegate, NSMenuItemValidation {
@@ -20,6 +21,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     private var inspectorItem: NSSplitViewItem!
     private var outlineWork: DispatchWorkItem?
     private weak var inspectorButton: HoverButton?
+    private weak var panesItem: NSToolbarItem?
     private(set) var recent: [URL] = []
     private var back: [URL] = []
     private var forward: [URL] = []
@@ -110,6 +112,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         _ = editor.view
         // The side panel is open until you close it (the split view's own autosave doesn't get a say).
         inspectorItem.isCollapsed = !Self.inspectorWanted
+        showPanes(!inspectorItem.isCollapsed)
         if firstRun {
             w.layoutIfNeeded()
             split.splitView.setPosition(250, ofDividerAt: 0)
@@ -707,6 +710,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             inspectorItem.animator().isCollapsed = true
             UserDefaults.standard.set(false, forKey: "showBacklinks")
             inspectorButton?.isOn = false
+            showPanes(false)
             return
         }
         if inspector.pane != pane { inspector.show(pane) }
@@ -714,8 +718,14 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             inspectorItem.animator().isCollapsed = false
             UserDefaults.standard.set(true, forKey: "showBacklinks")
             inspectorButton?.isOn = true
+            showPanes(true)
         }
         refreshInspector(delay: 0)
+    }
+
+    /// The title bar's panel switcher shows only while the panel does.
+    private func showPanes(_ on: Bool) {
+        if #available(macOS 15.0, *) { panesItem?.isHidden = !on } else { inspector.switcher.isHidden = !on }
     }
 
     /// Open by default; closed only once you've closed it.
@@ -730,6 +740,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         UserDefaults.standard.set(open, forKey: "showBacklinks")
         if open { refreshInspector(delay: 0) }
         inspectorButton?.isOn = open
+        showPanes(open)
     }
 
     private func paneShowing(_ p: InspectorViewController.Pane) -> Bool { !inspectorItem.isCollapsed && inspector.pane == p }
@@ -914,7 +925,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     // MARK: Toolbar
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.sidebarButton, .sidebarTrackingSeparator, .tabs, .actions]
+        if #available(macOS 14.0, *) {
+            return [.sidebarButton, .sidebarTrackingSeparator, .tabs, .actions, .inspectorTrackingSeparator, .panes]
+        }
+        return [.sidebarButton, .sidebarTrackingSeparator, .tabs, .actions, .panes]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -957,6 +971,18 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             item.isBordered = false
             item.label = "Tabs"
             item.visibilityPriority = .high
+            return item
+        case .panes:
+            // The side panel's switcher, in line with the tabs, over the panel itself.
+            let item = NSToolbarItem(itemIdentifier: id)
+            let track = inspector.switcher
+            _ = inspector.view
+            track.translatesAutoresizingMaskIntoConstraints = false
+            item.view = track
+            item.isBordered = false
+            item.label = "Panels"
+            panesItem = item
+            showPanes(!inspectorItem.isCollapsed)
             return item
         case .actions:
             let item = NSToolbarItem(itemIdentifier: id)

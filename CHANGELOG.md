@@ -5,6 +5,9 @@
 - **Motion**: buttons and tabs fade their hover highlight in and out; the side panel's tab switcher has a raised pill that slides to the chosen tab, and panes cross-fade; the command palette drops into place; a note you open eases in. All of it follows Reduce Motion.
 - **Command palette**: rows no longer clip their second line; shortcuts sit on the right, and the chosen row is a rounded highlight.
 - **Tabs in the title bar**: open notes sit as pills beside the traffic lights, with search, new note and a side-panel button on the right. No separate tab row, so the note gets more room.
+- **Side panel switcher in the title bar**, in line with the tabs.
+- **Tabs are distinct pills**, so a row of open notes doesn't read as loose text.
+- **Empty notes show a quiet prompt** with a few Markdown and keyboard hints, gone with the first keystroke.
 - **Side panel open by default**; it stays closed once you close it (title-bar button or ⌥⌘0).
 - **New Settings window**: sections down the side (General, Appearance, Editor, Keys, Updates), grouped rows with switches, and theme previews you click to choose.
 

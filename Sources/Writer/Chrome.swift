@@ -212,9 +212,14 @@ private final class TabItem: NSView {
             pill.fill()
             Palette.accent.setFill()
             NSBezierPath(ovalIn: NSRect(x: 11, y: bounds.midY - 3, width: 6, height: 6)).fill()
-        } else if glow > 0.001 {
-            NSColor.labelColor.withAlphaComponent(0.06 * glow).setFill()
+        } else {
+            // Every tab is a visible shape, so a row of them doesn't read as loose text.
+            NSColor.labelColor.withAlphaComponent(0.035 + 0.04 * glow).setFill()
             pill.fill()
+            Palette.border.setStroke()
+            let edge = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 8, yRadius: 8)
+            edge.lineWidth = 1
+            edge.stroke()
         }
     }
 

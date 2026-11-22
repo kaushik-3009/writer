@@ -16,6 +16,16 @@ final class InspectorViewController: NSViewController {
     let graph = GraphPanel()
     let properties = PropertiesPanel()
     private let tabs = NSStackView()
+    /// The pane switcher. The window puts it in the title bar, above the panel, in line with the tabs.
+    let switcher = SwitcherTrack()
+    /// Keeps the switcher as wide as the panel under it.
+    private lazy var switcherWidth = switcher.widthAnchor.constraint(equalToConstant: 216)
+
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        let w = max(150, view.bounds.width - 24)
+        if abs(switcherWidth.constant - w) > 0.5 { switcherWidth.constant = w }
+    }
     private var buttons: [HoverButton] = []
     /// The raised pill behind the chosen tab; it slides when you switch.
     private let thumb = NSView()
@@ -31,9 +41,9 @@ final class InspectorViewController: NSViewController {
         let v = SurfaceView(Palette.panel, blurs: true)
         v.onAppearance = { [weak self] in self?.styleButtons() }
 
-        // A segmented track of roomy icon buttons, then the pane's name as a section header.
-        let track = SurfaceView(Palette.selection)
-        track.layer?.cornerRadius = 8
+        // A segmented track of roomy icon buttons (shown in the title bar), then the pane's name as a section header.
+        let track = switcher
+        track.onLayout = { [weak self] in self?.placeThumb(animated: false) }
         tabs.orientation = .horizontal
         tabs.spacing = 2
         tabs.distribution = .fillEqually
@@ -54,20 +64,20 @@ final class InspectorViewController: NSViewController {
         }
         paneTitle.font = .systemFont(ofSize: 11, weight: .semibold)
         paneTitle.textColor = .secondaryLabelColor
-        for s in [track, tabs, paneTitle, container] as [NSView] {
+        tabs.translatesAutoresizingMaskIntoConstraints = false
+        track.addSubview(tabs)
+        for s in [paneTitle, container] as [NSView] {
             s.translatesAutoresizingMaskIntoConstraints = false
             v.addSubview(s)
         }
         NSLayoutConstraint.activate([
-            track.topAnchor.constraint(equalTo: v.safeAreaLayoutGuide.topAnchor, constant: 10),
-            track.leadingAnchor.constraint(equalTo: v.leadingAnchor, constant: 12),
-            track.trailingAnchor.constraint(equalTo: v.trailingAnchor, constant: -12),
+            switcherWidth,
             track.heightAnchor.constraint(equalToConstant: 34),
             tabs.topAnchor.constraint(equalTo: track.topAnchor),
             tabs.bottomAnchor.constraint(equalTo: track.bottomAnchor),
             tabs.leadingAnchor.constraint(equalTo: track.leadingAnchor),
             tabs.trailingAnchor.constraint(equalTo: track.trailingAnchor),
-            paneTitle.topAnchor.constraint(equalTo: track.bottomAnchor, constant: 16),
+            paneTitle.topAnchor.constraint(equalTo: v.safeAreaLayoutGuide.topAnchor, constant: 16),
             paneTitle.leadingAnchor.constraint(equalTo: v.leadingAnchor, constant: 16),
             paneTitle.trailingAnchor.constraint(lessThanOrEqualTo: v.trailingAnchor, constant: -16),
             container.topAnchor.constraint(equalTo: paneTitle.bottomAnchor, constant: 6),
@@ -78,11 +88,6 @@ final class InspectorViewController: NSViewController {
         view = v
         for c in panes { addChild(c) }
         show(pane)
-    }
-
-    override func viewDidLayout() {
-        super.viewDidLayout()
-        placeThumb(animated: false)
     }
 
     private func placeThumb(animated: Bool) {
@@ -107,7 +112,7 @@ final class InspectorViewController: NSViewController {
         container.subviews.forEach { $0.removeFromSuperview() }
         let child = panes[p.rawValue]
         let cv = child.view
-        let animate = isViewLoaded && view.window != nil
+        let animate = isViewLoaded && view.window != nil && switcher.window != nil
         cv.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(cv)
         NSLayoutConstraint.activate([
@@ -135,6 +140,17 @@ final class InspectorViewController: NSViewController {
             thumb.layer?.backgroundColor = (dark ? NSColor.white.withAlphaComponent(0.13) : NSColor.white).cgColor
             thumb.layer?.shadowOpacity = dark ? 0 : 0.14
         }
+    }
+}
+
+/// The rounded track behind the side panel's pane buttons.
+final class SwitcherTrack: NSView {
+    var onLayout: (() -> Void)?
+    override func layout() { super.layout(); onLayout?() }
+    override var mouseDownCanMoveWindow: Bool { false }
+    override func draw(_ dirtyRect: NSRect) {
+        Palette.selection.setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: 9, yRadius: 9).fill()
     }
 }
 

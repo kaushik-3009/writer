@@ -130,6 +130,9 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         }
         for f in [daily, template] {
             f.delegate = self
+            f.bezelStyle = .roundedBezel
+            f.controlSize = .large
+            f.font = .systemFont(ofSize: 13)
             f.widthAnchor.constraint(equalToConstant: 220).isActive = true
         }
         daily.placeholderString = "Journal"
@@ -388,6 +391,8 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         control.setContentCompressionResistancePriority(.required, for: .horizontal)
         NSLayoutConstraint.activate([
             r.heightAnchor.constraint(greaterThanOrEqualToConstant: 46),
+            // Hug the content: without this the row's height is free and can balloon after a relayout.
+            { let h = r.heightAnchor.constraint(equalToConstant: 46); h.priority = .defaultLow; return h }(),
             text.leadingAnchor.constraint(equalTo: r.leadingAnchor, constant: 14),
             text.topAnchor.constraint(greaterThanOrEqualTo: r.topAnchor, constant: 9),
             text.bottomAnchor.constraint(lessThanOrEqualTo: r.bottomAnchor, constant: -9),

@@ -115,8 +115,29 @@ final class EditorTextView: NSTextView {
         return rect.offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y).insetBy(dx: -8, dy: -2)
     }
 
+    /// An empty note gets a quiet prompt instead of a blank page. It disappears with the first keystroke.
+    private func drawEmptyHint() {
+        let body = font ?? .systemFont(ofSize: 16)
+        let pad = textContainer?.lineFragmentPadding ?? 5
+        let origin = NSPoint(x: textContainerOrigin.x + pad, y: textContainerOrigin.y)
+        let title = NSAttributedString(string: "Start writing", attributes: [
+            .font: NSFont.systemFont(ofSize: round(body.pointSize * 1.75), weight: .bold),
+            .foregroundColor: NSColor.tertiaryLabelColor])
+        title.draw(at: origin)
+        let lines = ["# heading    - list    [ ] task    [[ link to a note", "⌘O find a note    ⇧⌘P every command"]
+        var y = origin.y + title.size().height + 10
+        for l in lines {
+            let a = NSAttributedString(string: l, attributes: [
+                .font: NSFont.systemFont(ofSize: max(12, body.pointSize - 2)),
+                .foregroundColor: NSColor.tertiaryLabelColor])
+            a.draw(at: NSPoint(x: origin.x, y: y))
+            y += a.size().height + 4
+        }
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
+        if string.isEmpty { drawEmptyHint() }
         if !folds.isEmpty { drawFoldMarks(in: dirtyRect) }
         if vimOn { drawVimBlock(in: dirtyRect) }
         guard focusMode, let keep = focusRect() else { return }
@@ -345,7 +366,7 @@ final class EditorTextView: NSTextView {
 
     override func didChangeText() {
         super.didChangeText()
-        if focusMode { setNeedsDisplay(visibleRect) }
+        if focusMode || (string as NSString).length <= 1 { setNeedsDisplay(visibleRect) }
         if typewriter { centerCaret() }
         let sel = selectedRange()
         guard sel.length == 0, sel.location >= 2 else { return }
