@@ -7,6 +7,7 @@ private extension NSToolbarItem.Identifier {
     static let actions = Self("actions")
     static let sidebarButton = Self("sidebarButton")
     static let backlinks = Self("backlinks")
+    static let tabs = Self("tabs")
 }
 
 final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolbarDelegate, NSMenuItemValidation {
@@ -18,6 +19,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     private let split = NSSplitViewController()
     private var inspectorItem: NSSplitViewItem!
     private var outlineWork: DispatchWorkItem?
+    private weak var inspectorButton: HoverButton?
     private(set) var recent: [URL] = []
     private var back: [URL] = []
     private var forward: [URL] = []
@@ -70,7 +72,6 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         inspectorItem.minimumThickness = 240
         inspectorItem.maximumThickness = 520
         inspectorItem.canCollapse = true
-        inspectorItem.isCollapsed = !UserDefaults.standard.bool(forKey: "showBacklinks")
         [sidebarItem, editorItem, inspectorItem].forEach(split.addSplitViewItem)
         let splitKey = "WriterSplit2"
         let firstRun = UserDefaults.standard.object(forKey: "NSSplitView Subview Frames " + splitKey) == nil
@@ -107,6 +108,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         }
 
         _ = editor.view
+        // The side panel is open until you close it (the split view's own autosave doesn't get a say).
+        inspectorItem.isCollapsed = !Self.inspectorWanted
         if firstRun {
             w.layoutIfNeeded()
             split.splitView.setPosition(250, ofDividerAt: 0)
@@ -703,14 +706,30 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         if visible && inspector.pane == pane {
             inspectorItem.animator().isCollapsed = true
             UserDefaults.standard.set(false, forKey: "showBacklinks")
+            inspectorButton?.isOn = false
             return
         }
         if inspector.pane != pane { inspector.show(pane) }
         if !visible {
             inspectorItem.animator().isCollapsed = false
             UserDefaults.standard.set(true, forKey: "showBacklinks")
+            inspectorButton?.isOn = true
         }
         refreshInspector(delay: 0)
+    }
+
+    /// Open by default; closed only once you've closed it.
+    static var inspectorWanted: Bool {
+        UserDefaults.standard.object(forKey: "showBacklinks") == nil || UserDefaults.standard.bool(forKey: "showBacklinks")
+    }
+
+    /// The title bar's panel button: shows or hides the side panel on its current pane.
+    @objc func toggleInspector(_ sender: Any?) {
+        let open = inspectorItem.isCollapsed
+        inspectorItem.animator().isCollapsed = !open
+        UserDefaults.standard.set(open, forKey: "showBacklinks")
+        if open { refreshInspector(delay: 0) }
+        inspectorButton?.isOn = open
     }
 
     private func paneShowing(_ p: InspectorViewController.Pane) -> Bool { !inspectorItem.isCollapsed && inspector.pane == p }
@@ -895,11 +914,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     // MARK: Toolbar
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.sidebarButton, .sidebarTrackingSeparator, .flexibleSpace, .actions]
+        [.sidebarButton, .sidebarTrackingSeparator, .tabs, .actions]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        toolbarDefaultItemIdentifiers(toolbar) + [.backlinks, .space]
+        toolbarDefaultItemIdentifiers(toolbar) + [.backlinks, .space, .flexibleSpace]
     }
 
     func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier,
@@ -924,16 +943,35 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             item.isBordered = false
             item.label = "Sidebar"
             return item
+        case .tabs:
+            // The open notes live in the title bar, Safari-style; the strip takes whatever width is free.
+            let item = NSToolbarItem(itemIdentifier: id)
+            let strip = editor.tabStrip
+            strip.translatesAutoresizingMaskIntoConstraints = false
+            strip.heightAnchor.constraint(equalToConstant: TabStrip.height).isActive = true
+            strip.widthAnchor.constraint(greaterThanOrEqualToConstant: 160).isActive = true
+            let wide = strip.widthAnchor.constraint(equalToConstant: 4000)
+            wide.priority = .init(1)
+            wide.isActive = true
+            item.view = strip
+            item.isBordered = false
+            item.label = "Tabs"
+            item.visibilityPriority = .high
+            return item
         case .actions:
             let item = NSToolbarItem(itemIdentifier: id)
+            let panel = HoverButton("sidebar.right", "Side Panel (⌥⌘0)", target: self, action: #selector(toggleInspector(_:)))
+            panel.isOn = Self.inspectorWanted
+            inspectorButton = panel
             let buttons = [HoverButton("magnifyingglass", "Quick Open (⌘O)", target: self, action: #selector(quickOpen(_:))),
-                           HoverButton("square.and.pencil", "New Note (⌘N)", target: self, action: #selector(newNote(_:)))]
+                           HoverButton("square.and.pencil", "New Note (⌘N)", target: self, action: #selector(newNote(_:))),
+                           panel]
             let stack = NSStackView(views: buttons)
-            stack.spacing = 6
-            stack.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 8)
+            stack.spacing = 4
+            stack.edgeInsets = NSEdgeInsets(top: 0, left: 8, bottom: 0, right: 10)
             for b in buttons {
-                b.widthAnchor.constraint(equalToConstant: 30).isActive = true
-                b.heightAnchor.constraint(equalToConstant: 28).isActive = true
+                b.widthAnchor.constraint(equalToConstant: 32).isActive = true
+                b.heightAnchor.constraint(equalToConstant: 32).isActive = true
             }
             item.view = stack
             item.isBordered = false

@@ -83,125 +83,332 @@ enum Settings {
     }
 }
 
-/// Writer ▸ Settings… (⌘,): a small form; every change applies immediately.
+/// Writer ▸ Settings… (⌘,): sections down the side, grouped rows on the right; every change applies at once.
 final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
     static let shared = SettingsWindowController()
 
+    enum Section: Int, CaseIterable {
+        case general, appearance, editor, keys, updates
+        var title: String { ["General", "Appearance", "Editor", "Keys", "Updates"][rawValue] }
+        var symbol: String { ["gearshape", "circle.lefthalf.filled", "textformat", "keyboard", "arrow.down.circle"][rawValue] }
+    }
+
     private let font = NSPopUpButton()
-    private let spacing = NSPopUpButton()
-    private let width = NSPopUpButton()
-    private let spell = NSButton(checkboxWithTitle: "Check spelling while typing", target: nil, action: nil)
-    private let smart = NSButton(checkboxWithTitle: "Smart quotes and dashes", target: nil, action: nil)
-    private let capture = NSButton(checkboxWithTitle: "Quick capture with ⌃⌥N from any app (to Inbox)", target: nil, action: nil)
-    private let preview = NSButton(checkboxWithTitle: "Hide Markdown syntax away from the cursor", target: nil, action: nil)
+    private let spacing = NSSegmentedControl(labels: Settings.Spacing.allCases.map(\.title), trackingMode: .selectOne, target: nil, action: nil)
+    private let width = NSSegmentedControl(labels: Settings.Width.allCases.map(\.title), trackingMode: .selectOne, target: nil, action: nil)
+    private let mode = NSSegmentedControl(labels: Palette.Mode.allCases.map { $0 == .system ? "Auto" : $0.title },
+                                          trackingMode: .selectOne, target: nil, action: nil)
+    private let spell = NSSwitch()
+    private let smart = NSSwitch()
+    private let capture = NSSwitch()
+    private let preview = NSSwitch()
+    private let translucent = NSSwitch()
+    private let updates = NSSwitch()
+    private let vim = NSSwitch()
     private let daily = NSTextField()
     private let template = NSTextField()
-    private let mode = NSPopUpButton()
-    private let theme = NSPopUpButton()
     private let accent = AccentPicker()
-    private let translucent = NSButton(checkboxWithTitle: "Translucent sidebar and panels", target: nil, action: nil)
-    private let updates = NSButton(checkboxWithTitle: "Check for updates once a day", target: nil, action: nil)
-    private let vim = NSButton(checkboxWithTitle: "Vim keys (Esc for normal mode, i to type)", target: nil, action: nil)
+    private var themeCards: [ThemeCard] = []
+    private var sectionButtons: [SectionButton] = []
+    private let heading = NSTextField(labelWithString: "")
+    private let page = NSView()
+    private(set) var section: Section = Section(rawValue: UserDefaults.standard.integer(forKey: "settingsSection")) ?? .general
 
     private init() {
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 300),
-                         styleMask: [.titled, .closable], backing: .buffered, defer: true)
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 720, height: 500),
+                         styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: true)
         w.title = "Settings"
+        w.titleVisibility = .hidden
+        w.titlebarAppearsTransparent = true
         w.isReleasedWhenClosed = false
         super.init(window: w)
 
-        for (b, cases) in [(mode, Palette.Mode.allCases.map(\.title)),
-                           (theme, Palette.Theme.allCases.map(\.title)),
-                           (font, Settings.FontDesign.allCases.map(\.title)),
-                           (spacing, Settings.Spacing.allCases.map(\.title)),
-                           (width, Settings.Width.allCases.map(\.title))] {
-            b.addItems(withTitles: cases)
-            b.target = self
-            b.action = #selector(changed(_:))
+        font.addItems(withTitles: Settings.FontDesign.allCases.map(\.title))
+        for c in [font, spacing, width, mode, spell, smart, capture, preview, translucent, updates, vim] as [NSControl] {
+            c.target = self
+            c.action = #selector(changed(_:))
         }
-        for c in [spell, preview, smart, capture, translucent, updates, vim] { c.target = self; c.action = #selector(changed(_:)) }
         for f in [daily, template] {
             f.delegate = self
-            f.widthAnchor.constraint(equalToConstant: 200).isActive = true
+            f.widthAnchor.constraint(equalToConstant: 220).isActive = true
         }
         daily.placeholderString = "Journal"
         template.placeholderString = "Templates/Daily.md"
-
-        func label(_ s: String) -> NSTextField {
-            let l = NSTextField(labelWithString: s)
-            l.alignment = .right
-            return l
-        }
         accent.onPick = { Palette.accentChoice = $0 }
-        let grid = NSGridView(views: [
-            [label("Appearance:"), mode],
-            [label("Theme:"), theme],
-            [label("Accent:"), accent],
-            [NSGridCell.emptyContentView, translucent],
-            [label("Font:"), font],
-            [label("Line spacing:"), spacing],
-            [label("Text width:"), width],
-            [NSGridCell.emptyContentView, preview],
-            [NSGridCell.emptyContentView, spell],
-            [NSGridCell.emptyContentView, smart],
-            [NSGridCell.emptyContentView, vim],
-            [NSGridCell.emptyContentView, capture],
-            [NSGridCell.emptyContentView, updates],
-            [label("Daily notes folder:"), daily],
-            [label("Daily note template:"), template],
-        ])
-        grid.column(at: 0).xPlacement = .trailing
-        grid.rowSpacing = 10
-        grid.columnSpacing = 10
-        grid.row(at: 4).topPadding = 14
-        grid.row(at: 13).topPadding = 14
-        grid.translatesAutoresizingMaskIntoConstraints = false
+
+        // Sidebar
+        let side = SurfaceView(Palette.chrome, blurs: true)
+        let list = NSStackView()
+        list.orientation = .vertical
+        list.alignment = .leading
+        list.spacing = 2
+        for s in Section.allCases {
+            let b = SectionButton(s.title, s.symbol, target: self, action: #selector(pick(_:)))
+            b.tag = s.rawValue
+            b.widthAnchor.constraint(equalToConstant: 168).isActive = true
+            b.heightAnchor.constraint(equalToConstant: 30).isActive = true
+            sectionButtons.append(b)
+            list.addArrangedSubview(b)
+        }
+        let line = Hairline()
+
+        // Content
+        let main = SurfaceView(Palette.editor)
+        heading.font = .systemFont(ofSize: 20, weight: .bold)
+        for v in [side, line, main, list, heading, page] as [NSView] { v.translatesAutoresizingMaskIntoConstraints = false }
         let root = NSView()
-        root.addSubview(grid)
+        for v in [side, line, main] { root.addSubview(v) }
+        side.addSubview(list)
+        main.addSubview(heading)
+        main.addSubview(page)
         NSLayoutConstraint.activate([
-            grid.topAnchor.constraint(equalTo: root.topAnchor, constant: 24),
-            grid.bottomAnchor.constraint(lessThanOrEqualTo: root.bottomAnchor, constant: -24),
-            grid.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 28),
-            grid.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -28),
+            side.topAnchor.constraint(equalTo: root.topAnchor),
+            side.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            side.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            side.widthAnchor.constraint(equalToConstant: 190),
+            line.topAnchor.constraint(equalTo: root.topAnchor),
+            line.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            line.leadingAnchor.constraint(equalTo: side.trailingAnchor),
+            line.widthAnchor.constraint(equalToConstant: 1),
+            main.topAnchor.constraint(equalTo: root.topAnchor),
+            main.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            main.leadingAnchor.constraint(equalTo: line.trailingAnchor),
+            main.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            list.topAnchor.constraint(equalTo: side.topAnchor, constant: 52),
+            list.leadingAnchor.constraint(equalTo: side.leadingAnchor, constant: 11),
+            heading.topAnchor.constraint(equalTo: main.topAnchor, constant: 22),
+            heading.leadingAnchor.constraint(equalTo: main.leadingAnchor, constant: 32),
+            page.topAnchor.constraint(equalTo: heading.bottomAnchor, constant: 18),
+            page.leadingAnchor.constraint(equalTo: main.leadingAnchor, constant: 32),
+            page.trailingAnchor.constraint(equalTo: main.trailingAnchor, constant: -32),
+            page.bottomAnchor.constraint(lessThanOrEqualTo: main.bottomAnchor, constant: -24),
         ])
         w.contentView = root
-        let fit = grid.fittingSize
-        w.setContentSize(NSSize(width: fit.width + 56, height: fit.height + 48))
+        w.setContentSize(NSSize(width: 720, height: 520))
+        show(section, animated: false)
     }
     required init?(coder: NSCoder) { fatalError() }
 
     func present() {
-        mode.selectItem(at: Palette.Mode.allCases.firstIndex(of: Palette.mode) ?? 0)
-        theme.selectItem(at: Palette.Theme.allCases.firstIndex(of: Palette.theme) ?? 0)
+        sync()
+        if window?.isVisible != true { window?.center() }
+        showWindow(nil)
+        window?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Puts every control in step with the stored settings.
+    private func sync() {
+        mode.selectedSegment = Palette.Mode.allCases.firstIndex(of: Palette.mode) ?? 0
         accent.selected = Palette.accentChoice
         translucent.state = Palette.translucent ? .on : .off
         updates.state = Updater.shared.automatic ? .on : .off
         vim.state = Vim.enabled ? .on : .off
         font.selectItem(at: Settings.FontDesign.allCases.firstIndex(of: Settings.fontDesign) ?? 0)
-        spacing.selectItem(at: Settings.Spacing.allCases.firstIndex(of: Settings.spacing) ?? 0)
-        width.selectItem(at: Settings.Width.allCases.firstIndex(of: Settings.width) ?? 0)
+        spacing.selectedSegment = Settings.Spacing.allCases.firstIndex(of: Settings.spacing) ?? 0
+        width.selectedSegment = Settings.Width.allCases.firstIndex(of: Settings.width) ?? 0
         spell.state = Settings.spellCheck ? .on : .off
         smart.state = Settings.smartTypography ? .on : .off
         capture.state = QuickCapture.enabled ? .on : .off
         preview.state = UserDefaults.standard.bool(forKey: "showSyntax") ? .off : .on
         daily.stringValue = Settings.dailyFolder
         template.stringValue = Settings.dailyTemplate
-        if window?.isVisible != true { window?.center() }
-        showWindow(nil)
-        window?.makeKeyAndOrderFront(nil)
+        themeCards.forEach { $0.needsDisplay = true }
+    }
+
+    @objc private func pick(_ sender: NSButton) {
+        guard let s = Section(rawValue: sender.tag), s != section else { return }
+        show(s, animated: true)
+    }
+
+    /// Shows one section (for the menu, tests and the sidebar).
+    func show(_ s: Section, animated: Bool) {
+        section = s
+        UserDefaults.standard.set(s.rawValue, forKey: "settingsSection")
+        for b in sectionButtons { b.isSelected = b.tag == s.rawValue }
+        heading.stringValue = s.title
+        page.subviews.forEach { $0.removeFromSuperview() }
+        let v = build(s)
+        v.translatesAutoresizingMaskIntoConstraints = false
+        page.addSubview(v)
+        NSLayoutConstraint.activate([
+            v.topAnchor.constraint(equalTo: page.topAnchor),
+            v.leadingAnchor.constraint(equalTo: page.leadingAnchor),
+            v.trailingAnchor.constraint(equalTo: page.trailingAnchor),
+            v.bottomAnchor.constraint(equalTo: page.bottomAnchor),
+        ])
+        if animated {
+            v.alphaValue = 0
+            Motion.animate(Motion.normal) { v.animator().alphaValue = 1 }
+        }
+    }
+
+    private func build(_ s: Section) -> NSView {
+        switch s {
+        case .general:
+            return Self.stack([
+                Self.group([
+                    Self.row("Daily notes folder", "A folder inside your vault.", daily),
+                    Self.row("Daily note template", "Its text starts each new day.", template),
+                ]),
+                Self.group([
+                    Self.row("Quick capture", "Press ⌃⌥N in any app to jot into Inbox.", capture),
+                ]),
+            ])
+        case .appearance:
+            let cards = NSStackView()
+            cards.distribution = .fillEqually
+            cards.spacing = 12
+            themeCards = Palette.Theme.allCases.map { t in
+                let c = ThemeCard(t)
+                c.onPick = { [weak self] in Palette.theme = t; self?.themeCards.forEach { $0.needsDisplay = true } }
+                cards.addArrangedSubview(c)
+                c.heightAnchor.constraint(equalToConstant: 92).isActive = true
+                return c
+            }
+            return Self.stack([
+                Self.caption("Theme"),
+                cards,
+                Self.group([
+                    Self.row("Appearance", nil, mode),
+                    Self.row("Accent colour", nil, accent),
+                    Self.row("Translucent sidebar and panels", "Lets the desktop show through softly.", translucent),
+                ]),
+            ])
+        case .editor:
+            return Self.stack([
+                Self.group([
+                    Self.row("Font", nil, font),
+                    Self.row("Line spacing", nil, spacing),
+                    Self.row("Text width", nil, width),
+                ]),
+                Self.group([
+                    Self.row("Hide Markdown syntax", "Shows **marks** only on the line you’re editing.", preview),
+                    Self.row("Check spelling while typing", nil, spell),
+                    Self.row("Smart quotes and dashes", "Curly quotes and em dashes as you type.", smart),
+                ]),
+            ])
+        case .keys:
+            return Self.stack([
+                Self.group([
+                    Self.row("Vim keys", "Esc for normal mode, i to type. ⌘ shortcuts work in every mode.", vim),
+                ]),
+                Self.note("Every command, with its shortcut, is in the command palette: ⇧⌘P."),
+            ])
+        case .updates:
+            let now = NSButton(title: "Check Now", target: Updater.shared, action: #selector(Updater.checkNow(_:)))
+            now.bezelStyle = .push
+            return Self.stack([
+                Self.group([
+                    Self.row("Check for updates once a day", "Writer goes online only for this, and only if it’s on.", updates),
+                    Self.row("Writer \(Updater.currentVersion)", nil, now),
+                ]),
+            ])
+        }
+    }
+
+    // MARK: Building blocks
+
+    private static func stack(_ views: [NSView]) -> NSView {
+        let s = NSStackView(views: views)
+        s.orientation = .vertical
+        s.alignment = .leading
+        s.spacing = 14
+        for v in views where !(v is NSTextField) {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            v.widthAnchor.constraint(equalTo: s.widthAnchor).isActive = true
+        }
+        return s
+    }
+
+    private static func caption(_ s: String) -> NSTextField {
+        let l = NSTextField(labelWithString: s)
+        l.font = .systemFont(ofSize: 12, weight: .semibold)
+        l.textColor = .secondaryLabelColor
+        return l
+    }
+
+    private static func note(_ s: String) -> NSTextField {
+        let l = NSTextField(wrappingLabelWithString: s)
+        l.font = .systemFont(ofSize: 12)
+        l.textColor = .secondaryLabelColor
+        return l
+    }
+
+    /// Rows in a rounded box, divided by hairlines.
+    private static func group(_ rows: [NSView]) -> NSView {
+        let box = GroupBox()
+        let s = NSStackView()
+        s.orientation = .vertical
+        s.spacing = 0
+        s.translatesAutoresizingMaskIntoConstraints = false
+        for (i, r) in rows.enumerated() {
+            if i > 0 {
+                let h = Hairline()
+                h.translatesAutoresizingMaskIntoConstraints = false
+                h.heightAnchor.constraint(equalToConstant: 1).isActive = true
+                s.addArrangedSubview(h)
+                h.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 14).isActive = true
+                h.trailingAnchor.constraint(equalTo: s.trailingAnchor).isActive = true
+            }
+            s.addArrangedSubview(r)
+            r.translatesAutoresizingMaskIntoConstraints = false
+            r.widthAnchor.constraint(equalTo: s.widthAnchor).isActive = true
+        }
+        box.addSubview(s)
+        NSLayoutConstraint.activate([
+            s.topAnchor.constraint(equalTo: box.topAnchor),
+            s.bottomAnchor.constraint(equalTo: box.bottomAnchor),
+            s.leadingAnchor.constraint(equalTo: box.leadingAnchor),
+            s.trailingAnchor.constraint(equalTo: box.trailingAnchor),
+        ])
+        return box
+    }
+
+    /// A setting: its name (and a line of explanation) on the left, the control on the right.
+    private static func row(_ title: String, _ detail: String?, _ control: NSView) -> NSView {
+        let t = NSTextField(labelWithString: title)
+        t.font = .systemFont(ofSize: 13)
+        let text = NSStackView(views: [t])
+        text.orientation = .vertical
+        text.alignment = .leading
+        text.spacing = 2
+        if let detail {
+            let d = NSTextField(wrappingLabelWithString: detail)
+            d.font = .systemFont(ofSize: 11.5)
+            d.textColor = .secondaryLabelColor
+            d.preferredMaxLayoutWidth = 300
+            text.addArrangedSubview(d)
+        }
+        let r = NSView()
+        for v in [text, control] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            r.addSubview(v)
+        }
+        text.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        control.setContentCompressionResistancePriority(.required, for: .horizontal)
+        NSLayoutConstraint.activate([
+            r.heightAnchor.constraint(greaterThanOrEqualToConstant: 46),
+            text.leadingAnchor.constraint(equalTo: r.leadingAnchor, constant: 14),
+            text.topAnchor.constraint(greaterThanOrEqualTo: r.topAnchor, constant: 9),
+            text.bottomAnchor.constraint(lessThanOrEqualTo: r.bottomAnchor, constant: -9),
+            text.centerYAnchor.constraint(equalTo: r.centerYAnchor),
+            text.trailingAnchor.constraint(lessThanOrEqualTo: control.leadingAnchor, constant: -16),
+            control.trailingAnchor.constraint(equalTo: r.trailingAnchor, constant: -14),
+            control.centerYAnchor.constraint(equalTo: r.centerYAnchor),
+        ])
+        return r
     }
 
     @objc private func changed(_ sender: Any?) {
         switch sender as? NSObject {
-        case mode: Palette.mode = Palette.Mode.allCases[mode.indexOfSelectedItem]
-        case theme: Palette.theme = Palette.Theme.allCases[theme.indexOfSelectedItem]
+        case mode: Palette.mode = Palette.Mode.allCases[mode.selectedSegment]
         case translucent: Palette.translucent = translucent.state == .on
         case updates:
             Updater.shared.automatic = updates.state == .on
             if Updater.shared.automatic { Updater.shared.checkInBackgroundIfDue() }
         case font: Settings.fontDesign = Settings.FontDesign.allCases[font.indexOfSelectedItem]
-        case spacing: Settings.spacing = Settings.Spacing.allCases[spacing.indexOfSelectedItem]
-        case width: Settings.width = Settings.Width.allCases[width.indexOfSelectedItem]
+        case spacing: Settings.spacing = Settings.Spacing.allCases[spacing.selectedSegment]
+        case width: Settings.width = Settings.Width.allCases[width.selectedSegment]
         case spell: Settings.spellCheck = spell.state == .on
         case smart: Settings.smartTypography = smart.state == .on
         case vim: Vim.enabled = vim.state == .on
@@ -218,6 +425,111 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         if (obj.object as? NSTextField) === daily { Settings.dailyFolder = clean(daily.stringValue) }
         if (obj.object as? NSTextField) === template { Settings.dailyTemplate = clean(template.stringValue) }
     }
+}
+
+/// A rounded box behind a group of settings rows.
+private final class GroupBox: NSView {
+    override func draw(_ dirtyRect: NSRect) {
+        let p = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 10, yRadius: 10)
+        NSColor.labelColor.withAlphaComponent(0.035).setFill()
+        p.fill()
+        Palette.border.setStroke()
+        p.stroke()
+    }
+}
+
+/// A section in the Settings sidebar: icon and name, a soft accent pill when chosen, a fade on hover.
+private final class SectionButton: NSButton {
+    var isSelected = false { didSet { needsDisplay = true; contentTintColor = isSelected ? .labelColor : .secondaryLabelColor } }
+    private var hovering = false {
+        didSet { guard hovering != oldValue else { return }; Motion.animate { animator().glow = hovering ? 1 : 0 } }
+    }
+    @objc dynamic var glow: CGFloat = 0 { didSet { needsDisplay = true } }
+    override class func defaultAnimation(forKey key: NSAnimatablePropertyKey) -> Any? {
+        key == "glow" ? CABasicAnimation() : super.defaultAnimation(forKey: key)
+    }
+
+    convenience init(_ title: String, _ symbol: String, target: AnyObject, action: Selector) {
+        self.init(frame: .zero)
+        self.title = "  " + title
+        image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 13, weight: .regular))
+        imagePosition = .imageLeading
+        alignment = .left
+        isBordered = false
+        font = .systemFont(ofSize: 13)
+        contentTintColor = .secondaryLabelColor
+        self.target = target
+        self.action = action
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect], owner: self))
+    }
+    override func mouseEntered(with event: NSEvent) { hovering = true }
+    override func mouseExited(with event: NSEvent) { hovering = false }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let p = NSBezierPath(roundedRect: bounds, xRadius: 7, yRadius: 7)
+        if isSelected {
+            Palette.accent.withAlphaComponent(0.22).setFill(); p.fill()
+        } else if glow > 0.001 {
+            NSColor.labelColor.withAlphaComponent(0.06 * glow).setFill(); p.fill()
+        }
+        // Inset the icon and title from the pill's edge.
+        NSGraphicsContext.saveGraphicsState()
+        let t = NSAffineTransform()
+        t.translateX(by: 8, yBy: 0)
+        t.concat()
+        super.draw(dirtyRect)
+        NSGraphicsContext.restoreGraphicsState()
+    }
+}
+
+/// A small picture of a theme: sidebar, a heading and two lines of text, in the theme's own colours.
+private final class ThemeCard: NSView {
+    let theme: Palette.Theme
+    var onPick: (() -> Void)?
+    init(_ t: Palette.Theme) {
+        theme = t
+        super.init(frame: .zero)
+        setAccessibilityRole(.button)
+        setAccessibilityLabel(t.title)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    override var isFlipped: Bool { true }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let c = Palette.preview(theme)
+        let on = Palette.theme == theme
+        let card = NSRect(x: 1, y: 1, width: bounds.width - 2, height: bounds.height - 24)
+        let path = NSBezierPath(roundedRect: card, xRadius: 9, yRadius: 9)
+        c.editor.setFill(); path.fill()
+        NSGraphicsContext.saveGraphicsState()
+        path.addClip()
+        c.chrome.setFill()
+        NSRect(x: card.minX, y: card.minY, width: card.width * 0.28, height: card.height).fill()
+        NSGraphicsContext.restoreGraphicsState()
+        let x = card.minX + card.width * 0.36
+        NSColor.labelColor.withAlphaComponent(0.85).setFill()
+        NSBezierPath(roundedRect: NSRect(x: x, y: card.minY + 14, width: card.width * 0.4, height: 6), xRadius: 3, yRadius: 3).fill()
+        NSColor.secondaryLabelColor.withAlphaComponent(0.5).setFill()
+        NSBezierPath(roundedRect: NSRect(x: x, y: card.minY + 28, width: card.width * 0.52, height: 4), xRadius: 2, yRadius: 2).fill()
+        NSBezierPath(roundedRect: NSRect(x: x, y: card.minY + 38, width: card.width * 0.38, height: 4), xRadius: 2, yRadius: 2).fill()
+        (on ? Palette.accent : c.border).setStroke()
+        path.lineWidth = on ? 2 : 1
+        path.stroke()
+        let title = NSAttributedString(string: theme.title, attributes: [
+            .font: NSFont.systemFont(ofSize: 12, weight: on ? .medium : .regular),
+            .foregroundColor: on ? NSColor.labelColor : NSColor.secondaryLabelColor])
+        let size = title.size()
+        title.draw(at: NSPoint(x: (bounds.width - size.width) / 2, y: card.maxY + 5))
+    }
+
+    override func mouseDown(with event: NSEvent) { onPick?() }
+    override func accessibilityPerformPress() -> Bool { onPick?(); return true }
 }
 
 /// A row of colour swatches for the accent; the first follows the system accent.

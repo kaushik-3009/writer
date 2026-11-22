@@ -103,21 +103,22 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         placeholder.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(placeholder)
 
-        for v in [tabStrip, statusBar] as [NSView] {
+        let hairline = Hairline()
+        for v in [hairline, statusBar] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             root.addSubview(v)
         }
 
         NSLayoutConstraint.activate([
-            tabStrip.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor),
-            tabStrip.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-            tabStrip.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            tabStrip.heightAnchor.constraint(equalToConstant: TabStrip.height),
+            hairline.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor),
+            hairline.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            hairline.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            hairline.heightAnchor.constraint(equalToConstant: 1),
             statusBar.bottomAnchor.constraint(equalTo: root.bottomAnchor),
             statusBar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             statusBar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             statusBar.heightAnchor.constraint(equalToConstant: StatusBar.height),
-            sv.topAnchor.constraint(equalTo: tabStrip.bottomAnchor),
+            sv.topAnchor.constraint(equalTo: hairline.bottomAnchor),
             sv.bottomAnchor.constraint(equalTo: statusBar.topAnchor),
             sv.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             sv.trailingAnchor.constraint(equalTo: root.trailingAnchor),

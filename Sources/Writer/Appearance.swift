@@ -80,6 +80,13 @@ enum Palette {
         }
     }
 
+    /// A theme's own colours (for the previews in Settings), following light and dark mode.
+    static func preview(_ t: Theme) -> (editor: NSColor, chrome: NSColor, border: NSColor) {
+        (NSColor(name: nil) { rgb(isDark($0) ? t.hex.editor.1 : t.hex.editor.0) },
+         NSColor(name: nil) { rgb(isDark($0) ? t.hex.chrome.1 : t.hex.chrome.0) },
+         NSColor(name: nil) { rgb(isDark($0) ? t.hex.border.1 : t.hex.border.0) })
+    }
+
     /// The writing surface.
     static let editor = themed { $0.hex.editor }
     /// Sidebar, tab strip, status bar and side panel. Partly see-through when translucent.

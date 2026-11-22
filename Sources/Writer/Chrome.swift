@@ -71,7 +71,12 @@ final class HoverButton: NSButton {
     private func tint() { contentTintColor = isOn ? Palette.accent : hovering ? .labelColor : .secondaryLabelColor }
 }
 
-/// The row of open notes above the editor.
+/// A one-point rule in the theme's border colour.
+final class Hairline: NSView {
+    override func draw(_ dirtyRect: NSRect) { Palette.border.setFill(); bounds.fill() }
+}
+
+/// The open notes, shown as pills in the title bar.
 final class TabStrip: NSView {
     struct Tab { let title: String; let subtitle: String? }
     var onSelect: ((Int) -> Void)?
@@ -83,7 +88,7 @@ final class TabStrip: NSView {
     private var items: [TabItem] = []
     private lazy var plus = HoverButton("plus", "New Tab (⌘T)", size: 11, target: self, action: #selector(newTab))
 
-    static let height: CGFloat = 34
+    static let height: CGFloat = 36
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -93,6 +98,8 @@ final class TabStrip: NSView {
     required init?(coder: NSCoder) { fatalError() }
 
     override var isFlipped: Bool { true }
+    // Empty space between and after the tabs still drags the window, like the rest of the title bar.
+    override var mouseDownCanMoveWindow: Bool { true }
 
     func set(_ tabs: [Tab], active: Int) {
         self.tabs = tabs
@@ -114,23 +121,17 @@ final class TabStrip: NSView {
 
     override func layout() {
         super.layout()
-        let available = bounds.width - 36
+        let available = bounds.width - 36 - CGFloat(max(0, items.count - 1)) * 4
         let natural = items.map(\.naturalWidth)
         let total = natural.reduce(0, +)
         let scale = total > available && total > 0 ? available / total : 1
         var x: CGFloat = 0
         for (i, item) in items.enumerated() {
             let w = max(64, (natural[i] * scale).rounded(.down))
-            item.frame = NSRect(x: x, y: 0, width: w, height: bounds.height)
-            x += w
+            item.frame = NSRect(x: x, y: 2, width: w, height: bounds.height - 4)
+            x += w + 4
         }
-        plus.frame = NSRect(x: min(x, bounds.width - 34) + 6, y: (bounds.height - 24) / 2, width: 24, height: 24)
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        if !Palette.translucent { Palette.chrome.setFill(); bounds.fill() }
-        Palette.border.setFill()
-        NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).fill()
+        plus.frame = NSRect(x: min(x, bounds.width - 30) + 2, y: (bounds.height - 28) / 2, width: 28, height: 28)
     }
 
     @objc private func newTab() { onNew?() }
@@ -175,8 +176,9 @@ private final class TabItem: NSView {
     required init?(coder: NSCoder) { fatalError() }
 
     override var isFlipped: Bool { true }
+    override var mouseDownCanMoveWindow: Bool { false }
 
-    var naturalWidth: CGFloat { min(220, max(110, label.intrinsicContentSize.width + 52)) }
+    var naturalWidth: CGFloat { min(220, max(110, label.intrinsicContentSize.width + 62)) }
 
     func configure(_ t: TabStrip.Tab, active: Bool) {
         isActive = active
@@ -188,6 +190,7 @@ private final class TabItem: NSView {
         setAccessibilityLabel(t.title)
         setAccessibilityValue(active)
         updateClose()
+        needsLayout = true
         needsDisplay = true
     }
 
@@ -198,21 +201,21 @@ private final class TabItem: NSView {
         let h = bounds.height
         close.frame = NSRect(x: bounds.width - 26, y: (h - 18) / 2, width: 18, height: 18)
         label.sizeToFit()
-        label.frame = NSRect(x: 14, y: (h - label.frame.height) / 2, width: bounds.width - 44, height: label.frame.height)
+        let x: CGFloat = isActive ? 24 : 14
+        label.frame = NSRect(x: x, y: (h - label.frame.height) / 2, width: bounds.width - x - 30, height: label.frame.height)
     }
 
     override func draw(_ dirtyRect: NSRect) {
+        let pill = NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8)
         if isActive {
-            Palette.editor.setFill()
-            bounds.fill()   // also covers the strip's bottom hairline, so the tab joins the editor
+            NSColor.labelColor.withAlphaComponent(0.09).setFill()
+            pill.fill()
             Palette.accent.setFill()
-            NSRect(x: 0, y: 0, width: bounds.width, height: 2).fill()
+            NSBezierPath(ovalIn: NSRect(x: 11, y: bounds.midY - 3, width: 6, height: 6)).fill()
         } else if glow > 0.001 {
-            NSColor.labelColor.withAlphaComponent(0.07 * glow).setFill()
-            NSBezierPath(roundedRect: bounds.insetBy(dx: 3, dy: 4), xRadius: 6, yRadius: 6).fill()
+            NSColor.labelColor.withAlphaComponent(0.06 * glow).setFill()
+            pill.fill()
         }
-        Palette.border.setFill()
-        NSRect(x: bounds.width - 1, y: 6, width: 1, height: bounds.height - 12).fill()
     }
 
     override func updateTrackingAreas() {
