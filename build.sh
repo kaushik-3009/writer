@@ -2,7 +2,8 @@
 # Builds a release Writer.app into ./build
 #   ./build.sh            build only
 #   ./build.sh install    build and copy to /Applications
-#   ./build.sh dist       build and zip into build/Writer-<version>.zip
+#   ./build.sh dist       build, then package build/Writer-<version>.zip (for in-app updates)
+#                         and build/Writer-<version>.dmg (drag to Applications)
 set -e
 cd "$(dirname "$0")"
 swift build -c release
@@ -30,5 +31,13 @@ case "$1" in
     rm -f "$ZIP"
     ditto -c -k --keepParent "$APP" "$ZIP"
     echo "Packaged $ZIP ($(du -sh "$ZIP" | cut -f1))"
+    DMG="build/Writer-$VERSION.dmg"
+    STAGE=$(mktemp -d)
+    cp -R "$APP" "$STAGE/"
+    ln -s /Applications "$STAGE/Applications"
+    rm -f "$DMG"
+    hdiutil create -quiet -volname "Writer $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO -imagekey zlib-level=9 "$DMG"
+    rm -rf "$STAGE"
+    echo "Packaged $DMG ($(du -sh "$DMG" | cut -f1))"
     ;;
 esac
