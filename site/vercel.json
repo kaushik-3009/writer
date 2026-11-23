@@ -1,7 +1,8 @@
 {
   "cleanUrls": true,
   "headers": [
-    { "source": "/download/(.*)", "headers": [{ "key": "Content-Disposition", "value": "attachment; filename=Writer.zip" }] },
+    { "source": "/download/Writer.zip", "headers": [{ "key": "Content-Disposition", "value": "attachment; filename=Writer.zip" }] },
+    { "source": "/download/Writer.dmg", "headers": [{ "key": "Content-Disposition", "value": "attachment; filename=Writer.dmg" }] },
     { "source": "/img/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
   ]
 }
