@@ -401,17 +401,22 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
     }
 
+    /// Words are runs between spaces, tabs and line breaks. Those are single ASCII bytes in UTF-8, so
+    /// walking the bytes gives the same count as walking characters, without transcoding a big note.
     static func countWords(_ s: String) -> Int {
-        var count = 0
-        var inWord = false
-        for u in s.utf16 {
-            if u == 32 || u == 10 || u == 9 || u == 13 {
-                inWord = false
-            } else if !inWord {
-                inWord = true
-                count += 1
+        func count<S: Sequence>(_ bytes: S) -> Int where S.Element == UInt8 {
+            var n = 0
+            var inWord = false
+            for b in bytes {
+                if b == 32 || b == 10 || b == 9 || b == 13 {
+                    inWord = false
+                } else if !inWord {
+                    inWord = true
+                    n += 1
+                }
             }
+            return n
         }
-        return count
+        return s.utf8.withContiguousStorageIfAvailable { count($0) } ?? count(s.utf8)
     }
 }

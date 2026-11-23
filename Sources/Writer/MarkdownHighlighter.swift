@@ -178,7 +178,10 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
         let para = ns.paragraphRange(for: NSRange(edited.location, min(edited.length + 1, ns.length - edited.location)))
 
         // A fence line is affected if the edit overlaps it, its leading spaces, or the newline before it.
-        var touched = markers.contains { $0 - 1 <= oldEnd && edited.location <= $0 + 6 }
+        // A large insertion (opening a note, a big paste) rescans fences outright: searching it three
+        // times first would cost more than the scan itself.
+        var touched = para.length > Self.syncLimit
+            || markers.contains { $0 - 1 <= oldEnd && edited.location <= $0 + 6 }
         if !touched {
             touched = ns.range(of: "```", options: .literal, range: para).location != NSNotFound
                 || ns.range(of: "~~~", options: .literal, range: para).location != NSNotFound
