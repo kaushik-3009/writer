@@ -19,8 +19,8 @@ Opens instantly. Stays out of the way. Your notes are just files.
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="site/img/hero-dark.jpg">
-  <img alt="Writer with tabs in the title bar, a note with checklists and highlights, the side panel on Backlinks and the status bar" src="site/img/hero-light.jpg" width="860">
+  <source media="(prefers-color-scheme: dark)" srcset="site/img/hero-dark.webp">
+  <img alt="Writer with tabs in the title bar, a note with checklists and highlights, the side panel on Backlinks and the status bar" src="site/img/hero-light.webp" width="900">
 </picture>
 
 </div>

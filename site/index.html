@@ -7,7 +7,7 @@
 <meta name="description" content="Writer is a free, open-source Markdown notebook for macOS. It opens in about a third of a second, keeps every note as a plain .md file in a folder you choose, and downloads at under 4 MB.">
 <meta property="og:title" content="Writer: a fast, native Markdown notebook for Mac">
 <meta property="og:description" content="Plain-text notes with live preview, tabs, backlinks, a link graph, math and diagrams. Free and open source, under 4 MB.">
-<meta property="og:image" content="/img/hero-light.jpg">
+<meta property="og:image" content="/img/og.jpg">
 <meta name="theme-color" content="#faf9f6">
 <link rel="icon" href="/icon.png">
 <link rel="apple-touch-icon" href="/icon.png">
@@ -103,16 +103,28 @@ nav .links a:hover { color: var(--text); }
 .btn-sm { padding: 8px 13px; font-size: 13.5px; }
 
 /* Opening */
-.hero { padding: 76px 0 0; }
-.hero h1 { font-size: clamp(40px, 6vw, 68px); line-height: 1.13; letter-spacing: -0.02em; margin: 0 0 24px; max-width: 17ch; }
-.hero .lede { font-size: clamp(18px, 2vw, 21px); color: var(--muted); max-width: 54ch; margin: 0 0 32px; line-height: 1.55; }
+.hero { padding: 80px 0 0; text-align: center; }
+.pill {
+  display: inline-flex; gap: 8px; align-items: center; padding: 4px 12px 4px 4px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--paper); font-size: 13.5px; color: var(--muted); text-decoration: none;
+}
+.pill b { font: 600 11.5px/1 var(--mono); background: var(--mark); color: var(--mark-text); padding: 5px 8px; border-radius: 999px; }
+.pill:hover { border-color: var(--line-2); color: var(--text); }
+.hero h1 {
+  font: 700 clamp(42px, 7vw, 78px)/1.02 var(--sans); letter-spacing: -0.045em;
+  margin: 26px auto 22px; font-size: clamp(38px, 6.4vw, 76px);
+}
+.hero h1 .dim { color: var(--faint); }
+@media (max-width: 600px) { .hero h1 br { display: none; } .hero h1 { text-wrap: balance; } }
+.hero .lede { font-size: clamp(18px, 2vw, 21px); color: var(--muted); max-width: 52ch; margin: 0 auto 32px; line-height: 1.55; }
 .cta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.meta { margin: 20px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14px; color: var(--faint); }
+.hero .cta { justify-content: center; }
+.meta { margin: 20px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; font-size: 14px; color: var(--faint); }
 .meta b { color: var(--muted); font-weight: 600; }
 
-figure { margin: 56px 0 0; }
-figure img { width: 100%; height: auto; display: block; border-radius: 10px; box-shadow: var(--shadow); }
-figcaption { margin-top: 16px; font: italic 15px/1.5 var(--serif); color: var(--faint); max-width: 70ch; }
+figure { margin: 40px -3.5% 0; }
+figure img { width: 100%; height: auto; display: block; }
+figcaption { margin: -2% auto 0; text-align: center; font: italic 15px/1.5 var(--serif); color: var(--faint); max-width: 70ch; }
 
 /* Sections: heading in the margin, content beside it */
 section { padding: 96px 0 0; }
@@ -162,7 +174,8 @@ section { padding: 96px 0 0; }
 .hint { font-size: 13px; color: var(--faint); margin-top: 14px; }
 .stack { display: grid; gap: 14px; }
 .figure-pane img { width: 100%; height: auto; display: block; }
-.shot img { width: 100%; height: auto; display: block; border-radius: 10px; box-shadow: var(--shadow); }
+.shot img { width: 100%; height: auto; display: block; }
+.shot { margin: -2% -4% -5%; }
 .tree { font: 13.5px/2 var(--mono); color: var(--muted); }
 .tree .d { color: var(--text); }
 
@@ -219,7 +232,8 @@ footer a:hover { color: var(--text); }
 
 <header class="hero">
   <div class="wrap">
-    <h1>Plain-text notes, in a Mac app that <mark>opens in a third of a second</mark>.</h1>
+    <a class="pill" href="#speed"><b>0.11.1</b>Big notes open six times faster</a>
+    <h1>Plain-text notes that open<br> <span class="dim">in a third of a second.</span></h1>
     <p class="lede">Writer is a Markdown notebook written in Swift for macOS. Every note is a <code>.md</code> file in a folder you choose, so iCloud, Dropbox, git and Obsidian all keep working. It's free and open source.</p>
     <div class="cta">
       <a class="btn btn-ink" href="/download/Writer.dmg" download>
@@ -237,8 +251,8 @@ footer a:hover { color: var(--text); }
     </ul>
 
     <figure>
-      <img class="only-light" src="/img/hero-light.jpg" alt="Writer in light mode: a sidebar of notes, four tabs in the title bar, a note with checklists and highlights, backlinks in the side panel, and a status bar" width="2400" height="1520">
-      <img class="only-dark" src="/img/hero-dark.jpg" alt="Writer in dark mode: a sidebar of notes, four tabs in the title bar, a note with checklists and highlights, backlinks in the side panel, and a status bar" width="2400" height="1520">
+      <img class="only-light" src="/img/hero-light.webp" alt="Writer in light mode: a sidebar of notes, four tabs in the title bar, a note with checklists and highlights, backlinks in the side panel, and a status bar" width="2688" height="1808">
+      <img class="only-dark" src="/img/hero-dark.webp" alt="Writer in dark mode: a sidebar of notes, four tabs in the title bar, a note with checklists and highlights, backlinks in the side panel, and a status bar" width="2688" height="1808">
       <figcaption>Folders on the left, tabs in the title bar, and the side panel showing which notes link to this one. The status bar keeps the word count and reading time in view.</figcaption>
     </figure>
   </div>
@@ -293,8 +307,8 @@ Ship the <span class="s">**</span>first build<span class="s">**</span> and the
         </ul>
       </div>
       <div class="shot">
-        <img class="only-light" src="/img/graph-light.jpg" alt="Writer with the side panel showing the link graph of a 55-note vault" width="2400" height="1520" loading="lazy">
-        <img class="only-dark" src="/img/graph-dark.jpg" alt="Writer with the side panel showing the link graph of a 55-note vault" width="2400" height="1520" loading="lazy">
+        <img class="only-light" src="/img/graph-light.webp" alt="Writer with the side panel showing the link graph of a 55-note vault" width="2688" height="1808" loading="lazy">
+        <img class="only-dark" src="/img/graph-dark.webp" alt="Writer with the side panel showing the link graph of a 55-note vault" width="2688" height="1808" loading="lazy">
       </div>
     </div>
   </section>
@@ -358,8 +372,8 @@ graph LR
         <p class="intro">Tabs moved into the title bar, so the note gets the room. Buttons and panels ease in and out, and everything stays still if you've turned on Reduce Motion. Settings is a new window with five sections.</p>
       </div>
       <div class="shot">
-        <img class="only-light" src="/img/settings-light.jpg" alt="Writer's Settings window on Appearance: four theme previews, the light and dark choice, accent colours and the translucency switch" width="1440" height="1040" loading="lazy">
-        <img class="only-dark" src="/img/settings-dark.jpg" alt="Writer's Settings window on Appearance: four theme previews, the light and dark choice, accent colours and the translucency switch" width="1440" height="1040" loading="lazy">
+        <img class="only-light" src="/img/settings-light.webp" alt="Writer's Settings window on Appearance: four theme previews, the light and dark choice, accent colours and the translucency switch" width="1612" height="1212" loading="lazy">
+        <img class="only-dark" src="/img/settings-dark.webp" alt="Writer's Settings window on Appearance: four theme previews, the light and dark choice, accent colours and the translucency switch" width="1612" height="1212" loading="lazy">
       </div>
     </div>
   </section>
