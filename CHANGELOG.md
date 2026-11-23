@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.1
+
+- **Big notes open about 6× faster**: a 5 MB note now opens in about 16 ms instead of 92 ms. Opening a note no longer searches the whole text three times for code and math fences before rescanning them, and the word count reads the text's UTF-8 bytes instead of transcoding it.
+- **Slightly lighter launch**: the graph's Local / All notes control is built the first time you open the graph, not at startup.
+- **`scripts/bench.sh`** measures launch, typing, search, memory and idle CPU against a generated 10,000-note vault, so performance can be checked release to release.
+
 ## 0.11.0
 
 - **Easy install**: a disk image (Writer.dmg) you open and drag to Applications, alongside the zip.
