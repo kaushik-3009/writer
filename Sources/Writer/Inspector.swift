@@ -248,7 +248,9 @@ final class OutlinePanel: NSViewController, NSTableViewDataSource, NSTableViewDe
 /// The link graph in the side panel: the current note's neighbourhood, or the whole vault.
 final class GraphPanel: NSViewController {
     let graphView = GraphView()
-    private let scope = NSSegmentedControl(labels: ["Local", "All notes"], trackingMode: .selectOne, target: nil, action: nil)
+    // Lazy: a segmented control pulls in SwiftUI on recent macOS, which launch shouldn't pay for
+    // until the graph is actually shown.
+    private lazy var scope = NSSegmentedControl(labels: ["Local", "All notes"], trackingMode: .selectOne, target: nil, action: nil)
     private let status = NSTextField(labelWithString: "")
     weak var controller: MainWindowController?
     private var full: LinkGraph?
