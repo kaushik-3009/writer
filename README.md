@@ -37,14 +37,14 @@ Most note apps are web pages in a costume. Writer is a real Mac app: written in 
 
 ### ⚡️ Fast
 
-Launches in about 0.3 seconds. Every keystroke is under **1 ms**, even in a 5 MB note. Searching 10,000 notes takes about **60 ms**.
+Opens in about **0.2 seconds** (0.35 s with 10,000 notes). A keystroke takes **0.4 ms**, and about 2 ms in a 5 MB note. Searching 10,000 notes takes about **0.1 s**.
 
 </td>
 <td width="33%" valign="top">
 
 ### 🪶 Light
 
-Under a **4 MB** download, most of it MathJax and Mermaid. It idles at **0% CPU** and uses about **40 MB** of memory. No background services.
+Under a **4 MB** download, most of it MathJax and Mermaid. At rest it uses **under 0.1% CPU** and about **55 MB** of memory, and nothing runs in the background.
 
 </td>
 <td width="33%" valign="top">
@@ -143,19 +143,27 @@ Needs the Xcode command-line tools (`xcode-select --install`). From a checkout:
 
 ## Performance
 
-Measured on an Apple Silicon MacBook with a 10,000-note test vault:
+Measured with `scripts/bench.sh` on an Apple Silicon MacBook, warm start. The script generates a 10,000-note vault plus a 5 MB note, opens a real window behind your other apps, and leaves your own notes and settings alone.
 
 | | Writer |
 |---|---|
-| Launch to first window | ~300 ms (small vault), ~475 ms (10k notes) |
-| Scan 10,000 notes | ~55 ms |
-| Full-text search, no match (worst case) | ~62 ms |
-| Backlinks for a note | ~105 ms |
-| Open a 5 MB note | ~11 ms |
-| Keystroke in a 5 MB note | ~1 ms |
-| Idle CPU | 0% |
-| Download | under 4 MB (6 MB installed) |
-| Memory | ~40 MB |
+| Launch to a window with a note open | ~0.2 s (a few hundred notes), ~0.35 s (10,000 notes) |
+| Scan 10,000 notes | ~40 ms |
+| Full-text search of 10,000 notes, no match | ~65–160 ms |
+| Backlinks for a note, 10,000 notes | ~0.1–0.2 s |
+| Open a 5 MB note | ~16 ms |
+| Keystroke, short note / 5 MB note | ~0.4 ms / ~2 ms |
+| CPU at rest | 0.02% (hidden) to ~0.1% (caret blinking) |
+| Memory, idle with a note open | ~40–60 MB, depending on window size |
+| Memory after opening 900 notes in a row | flat (no growth) |
+| Download | 3.6 MB disk image (6.7 MB installed) |
+
+The first search after a restart is slower (around a second for 10,000 notes) while macOS reads the files from disk; after that they're cached.
+
+```bash
+scripts/bench.sh          # 10,000 notes
+scripts/bench.sh 300      # a smaller vault
+```
 
 ## How it works
 
@@ -202,7 +210,7 @@ The tests compile the app's sources without its entry point and drive the real e
 
 ## Website
 
-The landing page lives in [`site/`](site): one static HTML file with no build step. To deploy it:
+The landing page lives in [`site/`](site): one static HTML file with no build step. It opens in a light theme, and the button in the top bar switches to dark (remembered per browser). To deploy it:
 
 ```bash
 cd site && npx vercel deploy --prod
