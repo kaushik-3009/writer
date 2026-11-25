@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.2
+
+- **New app icon**: an ink W on paper white with a stroke of highlighter yellow, matching the website. Drawn by `scripts/make-icon.swift`.
+
 ## 0.11.1
 
 - **Big notes open about 6× faster**: a 5 MB note now opens in about 16 ms instead of 92 ms. Opening a note no longer searches the whole text three times for code and math fences before rescanning them, and the word count reads the text's UTF-8 bytes instead of transcoding it.

@@ -4,18 +4,18 @@
 
 # Writer
 
-**A tiny, native Markdown notebook for macOS.**<br>
-Opens instantly. Stays out of the way. Your notes are just files.
+**Plain-text notes that open in a third of a second.**<br>
+A lightweight Obsidian alternative for the Mac. Every note stays a Markdown file in a folder you choose.
 
 **[writer-mac.vercel.app](https://writer-mac.vercel.app)** · [**Download for Mac**](https://writer-mac.vercel.app/download/Writer.dmg) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 <p>
   <img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-111?style=flat-square&logo=apple&logoColor=white">
-  <img alt="Swift" src="https://img.shields.io/badge/Swift-AppKit-F05138?style=flat-square&logo=swift&logoColor=white">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.11.0-111?style=flat-square">
-  <img alt="Download size" src="https://img.shields.io/badge/download-under%204%20MB-5B5CF0?style=flat-square">
-  <img alt="Licence" src="https://img.shields.io/badge/licence-MIT-0ea5e9?style=flat-square">
-  <img alt="Network" src="https://img.shields.io/badge/network-opt--in%20updates%20only-22c55e?style=flat-square">
+  <img alt="Swift" src="https://img.shields.io/badge/Swift-AppKit-111?style=flat-square&logo=swift&logoColor=white">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.11.2-FFD84A?style=flat-square">
+  <img alt="Download size" src="https://img.shields.io/badge/download-2.2%20MB-111?style=flat-square">
+  <img alt="Licence" src="https://img.shields.io/badge/licence-MIT-111?style=flat-square">
+  <img alt="Network" src="https://img.shields.io/badge/network-opt--in%20updates%20only-111?style=flat-square">
 </p>
 
 <picture>
@@ -29,7 +29,7 @@ Opens instantly. Stays out of the way. Your notes are just files.
 
 ## Why Writer
 
-Most note apps are web pages in a costume. Writer is a real Mac app: written in Swift on AppKit, with no Electron, no database and no account. (A hidden web view appears only to render math and diagrams, and closes a few seconds later.) Point it at a folder of `.md` files (an Obsidian vault works as-is) and start typing.
+Writer is a native Mac app built in Swift on AppKit and TextKit. There's no database and no account. Point it at a folder of `.md` files and start typing. A hidden web view appears only to render math and diagrams, and closes a few seconds later.
 
 <table>
 <tr>
@@ -44,18 +44,30 @@ Opens in about **0.2 seconds** (0.35 s with 10,000 notes). A keystroke takes **0
 
 ### 🪶 Light
 
-Under a **4 MB** download, most of it MathJax and Mermaid. At rest it uses **under 0.1% CPU** and about **55 MB** of memory, and nothing runs in the background.
+A **2.2 MB** download, most of it MathJax and Mermaid. At rest it uses **under 0.1% CPU** and about **55 MB** of memory, and nothing runs in the background.
 
 </td>
 <td width="33%" valign="top">
 
 ### 📄 Yours
 
-Notes are plain Markdown files in a folder you choose. Sync them with iCloud, Dropbox or git. Edit them in any app. There is nothing to export because nothing was ever locked in.
+Notes are plain Markdown files in a folder you choose. Sync them with iCloud, Dropbox or git, and edit them in any app.
 
 </td>
 </tr>
 </table>
+
+## Coming from Obsidian
+
+Choose your vault folder and start writing. Writer reads the same files Obsidian does, so you can use both apps on one vault.
+
+- **Links:** `[[wiki links]]`, `![[embeds]]` and Markdown links
+- **Markup:** `#tags`, `==highlights==`, tables and footnotes
+- **Properties:** front matter, read and edited as fields
+- **Daily notes:** templates with the same date formats
+- **Graph:** backlinks, unlinked mentions and a link graph
+
+Writer has no plugins. If your setup depends on community plugins, Obsidian is still the better fit.
 
 ## Features
 
@@ -156,7 +168,7 @@ Measured with `scripts/bench.sh` on an Apple Silicon MacBook, warm start. The sc
 | CPU at rest | 0.02% (hidden) to ~0.1% (caret blinking) |
 | Memory, idle with a note open | ~40–60 MB, depending on window size |
 | Memory after opening 900 notes in a row | flat (no growth) |
-| Download | 3.6 MB disk image (6.7 MB installed) |
+| Download | 2.2 MB disk image (5.9 MB installed) |
 
 The first search after a restart is slower (around a second for 10,000 notes) while macOS reads the files from disk; after that they're cached.
 
@@ -210,7 +222,7 @@ The tests compile the app's sources without its entry point and drive the real e
 
 ## Website
 
-The landing page lives in [`site/`](site): one static HTML file with no build step. It opens in a light theme, and the button in the top bar switches to dark (remembered per browser). To deploy it:
+The landing page lives in [`site/`](site): one static HTML file with no build step. It opens in a light theme, and the button in the top bar switches to dark (remembered per browser). The app icon is drawn by `swift scripts/make-icon.swift`, which writes `Resources/AppIcon.icns` and `site/icon.png`. To deploy it:
 
 ```bash
 cd site && npx vercel deploy --prod
@@ -224,4 +236,4 @@ See [ROADMAP.md](ROADMAP.md) for what's planned and what has shipped.
 
 ## Open source
 
-Writer is free and open source under the [MIT licence](LICENSE). Read it, change it, build your own. There's no telemetry, no analytics and no account: the network is used only when you check for updates.
+Writer is free and open source under the [MIT licence](LICENSE). There's no telemetry, no analytics and no account. The network is used only when you check for updates.
