@@ -34,31 +34,50 @@ func render(_ px: Int) -> NSBitmapImageRep {
     NSGradient(colors: [rgb(0xFFFFFF), rgb(0xF3F4F7), rgb(0xE6E8ED)], atLocations: [0, 0.6, 1], colorSpace: .sRGB)!
         .draw(in: shape, angle: -90)
 
-    // The W, as a glyph outline so it can be centred on its ink rather than its line box.
-    let font = NSFont.systemFont(ofSize: 540, weight: .black) as CTFont
-    var ch: [UniChar] = Array("W".utf16), glyph = CGGlyph(0)
+    // A note in Markdown: a "#" heading, lines of text, one phrase marked with the
+    // highlighter, and the caret where you're typing.
+    func bar(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ c: NSColor) {
+        c.setFill()
+        NSBezierPath(roundedRect: NSRect(x: x, y: y, width: w, height: h), xRadius: h / 2, yRadius: h / 2).fill()
+    }
+    let inkC = rgb(0x111318), textC = rgb(0xC4C8D1)
+
+    // "#", drawn from the system font's black weight and placed by its ink bounds.
+    let font = NSFont.systemFont(ofSize: 260, weight: .black) as CTFont
+    var ch: [UniChar] = Array("#".utf16), glyph = CGGlyph(0)
     CTFontGetGlyphsForCharacters(font, &ch, &glyph, 1)
-    let outline = CTFontCreatePathForGlyph(font, glyph, nil)!
-    let ink = outline.boundingBoxOfPath
-    let ox = 512 - ink.midX, oy = 528 - ink.midY
-
-    // Highlighter stroke across the lower half, slightly tilted like a real swipe.
-    NSGraphicsContext.saveGraphicsState()
-    let swipe = NSAffineTransform()
-    swipe.translateX(by: 512, yBy: 400)
-    swipe.rotate(byDegrees: 3)
-    swipe.translateX(by: -512, yBy: -400)
-    swipe.concat()
-    rgb(0xFFD84A).setFill()
-    NSBezierPath(roundedRect: NSRect(x: 226, y: 322, width: 572, height: 150), xRadius: 20, yRadius: 20).fill()
-    NSGraphicsContext.restoreGraphicsState()
-
+    let hash = CTFontCreatePathForGlyph(font, glyph, nil)!
+    let hb = hash.boundingBoxOfPath
+    let left: CGFloat = 214, width: CGFloat = 596, headTop: CGFloat = 742
     ctx.saveGState()
-    ctx.translateBy(x: ox, y: oy)
-    ctx.addPath(outline)
-    ctx.setFillColor(rgb(0x111318).cgColor)
+    ctx.translateBy(x: left - hb.minX, y: headTop - hb.maxY)
+    ctx.addPath(hash)
+    ctx.setFillColor(inkC.cgColor)
     ctx.fillPath()
     ctx.restoreGState()
+    let headMid = headTop - hb.height / 2
+    let headX = left + hb.width + 44
+    bar(headX, headMid - 32, left + width - headX, 64, inkC)   // heading text
+
+    // Three body lines, evenly spaced; the middle one has a ==highlighted== phrase.
+    let l1: CGFloat = 498, l2: CGFloat = 406, l3: CGFloat = 314, h: CGFloat = 40
+    bar(left, l1 - h / 2, width, h, textC)
+    bar(left, l2 - h / 2, 196, h, textC)
+    NSGraphicsContext.saveGraphicsState()
+    let tilt = NSAffineTransform()
+    tilt.translateX(by: left + 410, yBy: l2)
+    tilt.rotate(byDegrees: 2)
+    tilt.translateX(by: -(left + 410), yBy: -l2)
+    tilt.concat()
+    rgb(0xFFD84A).setFill()
+    NSBezierPath(roundedRect: NSRect(x: left + 222, y: l2 - 40, width: width - 222 + 8, height: 80), xRadius: 14, yRadius: 14).fill()
+    NSGraphicsContext.restoreGraphicsState()
+    bar(left + 248, l2 - h / 2, width - 248 - 22, h, inkC)
+    bar(left, l3 - h / 2, 380, h, textC)
+    // The caret, where you're typing.
+    inkC.setFill()
+    NSBezierPath(roundedRect: NSRect(x: left + 406, y: l3 - 34, width: 18, height: 68), xRadius: 9, yRadius: 9).fill()
+
     NSGraphicsContext.restoreGraphicsState()
 
     // Hairline edge so the white tile holds its shape on a light Dock.

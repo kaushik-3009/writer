@@ -12,8 +12,8 @@ A lightweight Obsidian alternative for the Mac. Every note stays a Markdown file
 <p>
   <img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-111?style=flat-square&logo=apple&logoColor=white">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-AppKit-111?style=flat-square&logo=swift&logoColor=white">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.11.2-FFD84A?style=flat-square">
-  <img alt="Download size" src="https://img.shields.io/badge/download-2.2%20MB-111?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.11.3-FFD84A?style=flat-square">
+  <img alt="Download size" src="https://img.shields.io/badge/download-2.1%20MB-111?style=flat-square">
   <img alt="Licence" src="https://img.shields.io/badge/licence-MIT-111?style=flat-square">
   <img alt="Network" src="https://img.shields.io/badge/network-opt--in%20updates%20only-111?style=flat-square">
 </p>
@@ -44,7 +44,7 @@ Opens in about **0.2 seconds** (0.35 s with 10,000 notes). A keystroke takes **0
 
 ### 🪶 Light
 
-A **2.2 MB** download, most of it MathJax and Mermaid. At rest it uses **under 0.1% CPU** and about **55 MB** of memory, and nothing runs in the background.
+A **2.1 MB** download, most of it MathJax and Mermaid. At rest it uses **under 0.1% CPU** and about **55 MB** of memory, and nothing runs in the background.
 
 </td>
 <td width="33%" valign="top">
@@ -168,7 +168,7 @@ Measured with `scripts/bench.sh` on an Apple Silicon MacBook, warm start. The sc
 | CPU at rest | 0.02% (hidden) to ~0.1% (caret blinking) |
 | Memory, idle with a note open | ~40–60 MB, depending on window size |
 | Memory after opening 900 notes in a row | flat (no growth) |
-| Download | 2.2 MB disk image (5.9 MB installed) |
+| Download | 2.1 MB disk image (5.9 MB installed) |
 
 The first search after a restart is slower (around a second for 10,000 notes) while macOS reads the files from disk; after that they're cached.
 

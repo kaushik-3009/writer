@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.3
+
+- **App icon redrawn as a note**: a Markdown `#` heading, lines of text, a phrase marked in highlighter yellow and the caret where you're typing, on paper white.
+
 ## 0.11.2
 
 - **New app icon**: an ink W on paper white with a stroke of highlighter yellow, matching the website. Drawn by `scripts/make-icon.swift`.
