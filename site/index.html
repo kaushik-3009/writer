@@ -8,7 +8,7 @@
 <meta property="og:title" content="Writer: a fast, native Markdown notebook for Mac">
 <meta property="og:description" content="Plain-text notes with live preview, tabs, backlinks, a link graph, math and diagrams. Free and open source, under 4 MB.">
 <meta property="og:image" content="/img/og.jpg">
-<meta name="theme-color" content="#faf9f6">
+<meta name="theme-color" content="#fbfbfc">
 <link rel="icon" href="/icon.png">
 <link rel="apple-touch-icon" href="/icon.png">
 <script>
@@ -16,207 +16,251 @@
   try { if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
 </script>
 <style>
+/* Crisp gallery light, ink text, and one accent: the highlighter yellow of ==marked== text. */
 :root {
-  --bg: #faf9f6;
+  --bg: #fbfbfc;
+  --surface: #f0f1f4;
   --paper: #ffffff;
-  --raised: #f3f1ec;
-  --text: #1c1b18;
-  --muted: #5e5a52;
-  --faint: #8d887e;
-  --line: #e6e2d9;
-  --line-2: #d5d0c4;
-  --accent: #2456c9;
-  --mark: #fde68a;
-  --mark-text: #1c1b18;
-  --shadow: 0 1px 2px rgba(40, 32, 16, .06), 0 24px 60px -24px rgba(40, 32, 16, .28);
-  --serif: ui-serif, "New York", "Iowan Old Style", Charter, Georgia, serif;
-  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --text: #111318;
+  --muted: #4f5461;
+  --faint: #6a6f7c;
+  --line: #e2e4e9;
+  --line-2: #cfd2d9;
+  --hi: #ffd84a;
+  --hi-text: #16130a;
+  --link: #1f4fcf;
+  --t-h2: clamp(30px, 3.4vw, 42px);
+  --t-body: 17px;
+  --t-sm: 15px;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --bg: #151513;
-  --paper: #1c1b19;
-  --raised: #23221f;
-  --text: #ecebe6;
-  --muted: #a8a49a;
-  --faint: #78746b;
-  --line: #2e2c28;
-  --line-2: #3b3934;
-  --accent: #8fb0ff;
-  --mark: #463813;
-  --mark-text: #fde68a;
-  --shadow: 0 0 0 1px rgba(255, 255, 255, .05), 0 30px 70px -24px rgba(0, 0, 0, .75);
+  --bg: #0e0f12;
+  --surface: #16171c;
+  --paper: #1b1c22;
+  --text: #ededf0;
+  --muted: #a7abb6;
+  --faint: #8d919d;
+  --line: #262830;
+  --line-2: #363944;
+  --hi: #ffd84a;
+  --hi-text: #16130a;
+  --link: #8fb0ff;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 72px; }
 body {
   margin: 0; background: var(--bg); color: var(--text);
-  font: 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden;
-  transition: background-color .2s ease, color .2s ease;
+  font: var(--t-body)/1.6 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden;
 }
-a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-::selection { background: var(--mark); color: var(--mark-text); }
-mark { background: var(--mark); color: var(--mark-text); padding: 0 .1em; margin: 0 -.1em; border-radius: 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-code { font: .86em var(--mono); background: var(--raised); border: 1px solid var(--line); padding: 1px 5px; border-radius: 4px; }
+a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+::selection { background: var(--hi); color: var(--hi-text); }
+code { font-family: var(--mono); font-size: .9em; background: var(--surface); border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; }
 kbd {
-  font: 500 12px/1 var(--sans); padding: 3px 6px; border-radius: 5px; white-space: nowrap;
+  font: 500 var(--t-sm)/1 var(--sans); padding: 2px 6px; border-radius: 5px; white-space: nowrap;
   border: 1px solid var(--line-2); border-bottom-width: 2px; background: var(--paper); color: var(--text);
 }
-.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
-h1, h2, h3 { font-family: var(--serif); font-weight: 600; color: var(--text); }
+h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.03em; }
+h2 { font-size: var(--t-h2); line-height: 1.1; }
+p { margin: 0; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+.muted { color: var(--muted); }
+.small { font-size: var(--t-sm); }
 
 /* Light and dark pictures */
 .only-dark { display: none !important; }
 :root[data-theme="dark"] .only-light { display: none !important; }
 :root[data-theme="dark"] .only-dark { display: block !important; }
 
-/* Nav */
-nav { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 10; }
-nav .wrap { display: flex; align-items: center; height: 60px; gap: 28px; }
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font: 600 19px/1 var(--serif); }
-.brand img { width: 26px; height: 26px; }
-nav .links { margin-left: auto; display: flex; gap: 24px; align-items: center; font-size: 14.5px; }
-nav .links a { color: var(--muted); text-decoration: none; }
-nav .links a:hover { color: var(--text); }
-@media (max-width: 780px) { nav .links .hide-sm { display: none; } }
-
+/* Header: borderless over the hero, a clean surface once you scroll */
+header.top {
+  position: fixed; inset: 0 0 auto; z-index: 20; height: 64px;
+  transition: background-color .2s var(--ease), border-color .2s var(--ease);
+  border-bottom: 1px solid transparent;
+}
+header.top.scrolled { background: color-mix(in srgb, var(--bg) 88%, transparent); border-color: var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+header.top .wrap { height: 100%; display: flex; align-items: center; gap: 28px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 750; font-size: 21px; letter-spacing: -0.03em; }
+.brand img { width: 28px; height: 28px; }
+.nav { margin-left: auto; display: flex; align-items: center; gap: 24px; font-size: var(--t-sm); }
+.nav a { color: var(--muted); text-decoration: none; transition: color .15s var(--ease); }
+.nav a:hover { color: var(--text); }
+@media (max-width: 820px) { .nav .hide-sm { display: none; } }
 .theme {
-  width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--paper);
+  width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--paper);
   color: var(--muted); display: grid; place-items: center; cursor: pointer; padding: 0;
+  transition: color .15s var(--ease), border-color .15s var(--ease);
 }
 .theme:hover { color: var(--text); border-color: var(--faint); }
-.theme svg { width: 16px; height: 16px; }
-.theme .moon { display: block; } .theme .sun { display: none; }
+.theme svg { width: 17px; height: 17px; }
+.theme .sun { display: none; }
 :root[data-theme="dark"] .theme .moon { display: none; }
 :root[data-theme="dark"] .theme .sun { display: block; }
 
 .btn {
-  display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 8px;
-  font: 600 15px/1 var(--sans); text-decoration: none; white-space: nowrap; border: 1px solid transparent;
+  display: inline-flex; align-items: center; gap: 9px; padding: 13px 22px; border-radius: 10px;
+  font: 600 var(--t-body)/1 var(--sans); text-decoration: none; white-space: nowrap;
+  background: var(--text); color: var(--bg); transition: transform .16s var(--ease), opacity .16s var(--ease);
 }
-.btn-ink, nav .links a.btn-ink { background: var(--text); color: var(--bg); }
-.btn-ink:hover { opacity: .88; }
-.btn-line { border-color: var(--line-2); color: var(--text); background: var(--paper); }
-.btn-line:hover { border-color: var(--faint); }
-.btn-sm { padding: 8px 13px; font-size: 13.5px; }
+.btn:hover { transform: translateY(-1px); opacity: .9; }
+.btn-sm { padding: 9px 14px; font-size: var(--t-sm); border-radius: 9px; }
 
-/* Opening */
-.hero { padding: 80px 0 0; text-align: center; }
-.pill {
-  display: inline-flex; gap: 8px; align-items: center; padding: 4px 12px 4px 4px; border-radius: 999px;
-  border: 1px solid var(--line); background: var(--paper); font-size: 13.5px; color: var(--muted); text-decoration: none;
+/* Hero: centred, bleeding to the top edge, the app window rising out of a stage */
+.hero { padding: 152px 0 0; text-align: center; position: relative; }
+.hero::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 620px; z-index: -1; pointer-events: none;
+  background: radial-gradient(70% 100% at 50% 0%, color-mix(in srgb, var(--hi) 22%, transparent), transparent 70%);
 }
-.pill b { font: 600 11.5px/1 var(--mono); background: var(--mark); color: var(--mark-text); padding: 5px 8px; border-radius: 999px; }
+.pill {
+  display: inline-flex; align-items: center; gap: 10px; padding: 5px 14px 5px 5px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--paper); color: var(--muted); text-decoration: none; font-size: var(--t-sm);
+  transition: border-color .15s var(--ease), color .15s var(--ease);
+}
+.pill b { background: var(--hi); color: var(--hi-text); padding: 4px 10px; border-radius: 999px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .pill:hover { border-color: var(--line-2); color: var(--text); }
 .hero h1 {
-  font: 700 clamp(42px, 7vw, 78px)/1.02 var(--sans); letter-spacing: -0.045em;
-  margin: 26px auto 22px; font-size: clamp(38px, 6.4vw, 76px);
+  font-size: clamp(42px, 7.2vw, 92px); line-height: 0.98; letter-spacing: -0.05em;
+  margin: 28px auto 26px;
 }
 .hero h1 .dim { color: var(--faint); }
-@media (max-width: 600px) { .hero h1 br { display: none; } .hero h1 { text-wrap: balance; } }
-.hero .lede { font-size: clamp(18px, 2vw, 21px); color: var(--muted); max-width: 52ch; margin: 0 auto 32px; line-height: 1.55; }
-.cta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.hero .cta { justify-content: center; }
-.meta { margin: 20px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; font-size: 14px; color: var(--faint); }
-.meta b { color: var(--muted); font-weight: 600; }
+@media (max-width: 640px) { .hero h1 br { display: none; } .hero h1 { text-wrap: balance; } }
+.hero .lede { color: var(--muted); max-width: 46ch; margin: 0 auto 34px; font-size: 19px; }
+.hero .fine { margin-top: 16px; color: var(--faint); font-size: var(--t-sm); }
+.rise > * { animation: rise .7s var(--ease) both; }
+.rise > :nth-child(2) { animation-delay: .06s; }
+.rise > :nth-child(3) { animation-delay: .12s; }
+.rise > :nth-child(4) { animation-delay: .18s; }
+.rise > :nth-child(5) { animation-delay: .24s; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
-figure { margin: 40px -3.5% 0; }
-figure img { width: 100%; height: auto; display: block; }
-figcaption { margin: -2% auto 0; text-align: center; font: italic 15px/1.5 var(--serif); color: var(--faint); max-width: 70ch; }
+.stage { position: relative; margin-top: 52px; }
+.stage::after { content: ""; position: absolute; inset: 38% 0 0; background: var(--surface); z-index: -1; border-top: 1px solid var(--line); }
+.stage .wrap { max-width: 1240px; }
+.stage img { width: 100%; height: auto; display: block; }
+.caption { text-align: center; color: var(--muted); font-size: var(--t-sm); padding: 4px 24px 72px; max-width: 70ch; margin: -2% auto 0; }
 
-/* Sections: heading in the margin, content beside it */
-section { padding: 96px 0 0; }
-.row { display: grid; grid-template-columns: 300px 1fr; gap: 56px; border-top: 1px solid var(--line); padding-top: 32px; }
-@media (max-width: 900px) { .row { grid-template-columns: 1fr; gap: 20px; } }
-.row h2 { font-size: clamp(28px, 3.2vw, 36px); line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 12px; }
-.row .intro { color: var(--muted); margin: 0; font-size: 16.5px; }
-.row > div { min-width: 0; }
-.prose p { margin: 0 0 16px; max-width: 64ch; }
-.prose p:last-child { margin-bottom: 0; }
+/* Sections */
+section { margin-top: 120px; }
+.head { max-width: 640px; }
+.head h2 { margin-bottom: 14px; }
+.head p { color: var(--muted); max-width: 60ch; }
+.center { text-align: center; margin: 0 auto; }
+.split { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 64px; align-items: center; }
+.split.flip { grid-template-columns: 1.15fr 0.85fr; }
+.split.flip > :first-child { order: 2; }
+@media (max-width: 920px) { .split, .split.flip { grid-template-columns: 1fr; gap: 28px; } .split.flip > :first-child { order: 0; } }
+.split > * { min-width: 0; }
+.shot { margin: -3% -5% -6%; }
+.shot img { width: 100%; height: auto; display: block; }
 
-/* Feature list: name, then one plain sentence */
-.features { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; margin: 0; }
-@media (max-width: 640px) { .features { grid-template-columns: 1fr; } }
-.features div { padding: 16px 0; border-bottom: 1px solid var(--line); }
-.features dt { font-weight: 650; margin-bottom: 3px; }
-.features dd { margin: 0; color: var(--muted); font-size: 15.5px; }
-
-.list { list-style: none; padding: 0; margin: 20px 0 0; }
-.list li { padding: 10px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 15.5px; }
-.list li:first-child { border-top: 1px solid var(--line); }
+.list { list-style: none; padding: 0; margin: 28px 0 0; }
+.list li { padding: 12px 0; border-top: 1px solid var(--line); color: var(--muted); display: flex; gap: 12px; align-items: baseline; }
+.list li:last-child { border-bottom: 1px solid var(--line); }
 .list b { color: var(--text); font-weight: 600; }
+.list kbd { margin-left: auto; }
 
-/* Window-like panes for the demos */
-.pane { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; min-width: 0; overflow: hidden; }
-.pane .bar { height: 34px; display: flex; align-items: center; padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--raised); font-size: 12.5px; color: var(--faint); }
-.pane .body { padding: 22px 24px; }
-.raw { font: 13.5px/1.85 var(--mono); color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+/* The live-preview demo: one window, two views */
+.demo { margin-top: 44px; max-width: 860px; margin-left: auto; margin-right: auto; }
+.window { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(16, 20, 30, .05), 0 24px 60px -30px rgba(16, 20, 30, .35); }
+.window .bar { height: 46px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.dots { display: flex; gap: 7px; }
+.dots i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+.dots i:nth-child(1) { background: #ff5f57; } .dots i:nth-child(2) { background: #febc2e; } .dots i:nth-child(3) { background: #28c840; }
+.bar .name { color: var(--faint); font-size: var(--t-sm); margin-left: 10px; }
+.seg { margin-left: auto; display: inline-flex; padding: 3px; border-radius: 9px; background: var(--bg); border: 1px solid var(--line); }
+.seg button {
+  font: 500 var(--t-sm)/1 var(--sans); color: var(--muted); background: none; border: 0; padding: 7px 12px; border-radius: 7px; cursor: pointer;
+  transition: background-color .16s var(--ease), color .16s var(--ease);
+}
+.seg button[aria-pressed="true"] { background: var(--paper); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.views { display: grid; }
+.view { grid-area: 1 / 1; padding: 34px 40px 36px; transition: opacity .22s var(--ease), transform .22s var(--ease); }
+.view[hidden] { display: block; opacity: 0; transform: translateY(6px); pointer-events: none; visibility: hidden; }
+.raw { font: var(--t-sm)/1.95 var(--mono); color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 .raw .s { color: var(--faint); }
-.raw .k { color: var(--accent); }
-.demo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-@media (max-width: 760px) { .demo { grid-template-columns: 1fr; } }
-.rendered { font-size: 16px; line-height: 1.75; }
-.rendered h3 { margin: 0 0 8px; font: 700 23px/1.3 var(--sans); letter-spacing: -0.01em; }
-.rendered p { margin: 0 0 12px; }
-.rendered .line { border-radius: 5px; margin: 0 -8px; padding: 0 8px; transition: background .15s; }
-.rendered .line:hover { background: var(--raised); }
-.rendered .md { color: var(--faint); display: none; font-weight: 400; }
-.rendered .line:hover .md { display: inline; }
-.rendered code { font-size: 13px; }
-.rendered .wl { color: var(--accent); }
+.rendered .doc-h { font-size: 26px; letter-spacing: -0.02em; margin: 0 0 10px; }
+.rendered p { margin-bottom: 14px; }
+.line { border-radius: 6px; margin: 0 -8px; padding: 0 8px; transition: background-color .15s var(--ease); }
+.line:hover { background: var(--surface); }
+.md { color: var(--faint); display: none; font-weight: 400; }
+.line:hover .md { display: inline; }
+mark { background: var(--hi); color: var(--hi-text); border-radius: 3px; padding: 0 2px; }
+.wl { color: var(--link); }
 .task { display: flex; align-items: center; gap: 10px; }
-.box { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--faint); flex: none; display: grid; place-items: center; cursor: pointer; }
-.box.on { background: var(--accent); border-color: var(--accent); }
+.box { width: 17px; height: 17px; border-radius: 5px; border: 1.5px solid var(--faint); flex: none; display: grid; place-items: center; cursor: pointer; transition: background-color .15s var(--ease), border-color .15s var(--ease); }
+.box.on { background: var(--link); border-color: var(--link); }
 .box.on::after { content: ""; width: 8px; height: 4px; border: 2px solid var(--paper); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
 .task.done span:last-child { text-decoration: line-through; color: var(--faint); }
-.hint { font-size: 13px; color: var(--faint); margin-top: 14px; }
-.stack { display: grid; gap: 14px; }
-.figure-pane img { width: 100%; height: auto; display: block; }
-.shot img { width: 100%; height: auto; display: block; }
-.shot { margin: -2% -4% -5%; }
-.tree { font: 13.5px/2 var(--mono); color: var(--muted); }
+.hint { color: var(--faint); font-size: var(--t-sm); text-align: center; margin-top: 16px; }
+
+/* Math pair */
+.pair { display: grid; gap: 14px; }
+.pair .window .body { padding: 22px 26px; }
+.pair img { width: 100%; height: auto; display: block; }
+
+/* Features: two columns of plain entries */
+.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; margin-top: 48px; }
+@media (max-width: 920px) { .features { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .features { grid-template-columns: 1fr; } }
+.features div { padding: 20px 0 22px; border-top: 1px solid var(--line); }
+.features h3 { font-size: var(--t-body); letter-spacing: -0.01em; margin-bottom: 4px; }
+.features p { color: var(--muted); font-size: var(--t-sm); }
+
+/* Speed: a full-bleed band */
+.band { margin-top: 120px; padding: 96px 0; background: var(--surface); border-block: 1px solid var(--line); }
+.band section { margin-top: 0; }
+.figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin: 48px 0 40px; }
+@media (max-width: 820px) { .figures { grid-template-columns: 1fr 1fr; } }
+.figures div { border-top: 2px solid var(--text); padding-top: 14px; }
+.figures strong { display: block; font-size: var(--t-h2); line-height: 1.05; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.figures span { color: var(--muted); font-size: var(--t-sm); }
+table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+th, td { text-align: left; padding: 11px 0; border-bottom: 1px solid var(--line-2); }
+th { font-weight: 400; color: var(--muted); padding-right: 24px; }
+td { font-weight: 600; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.note { color: var(--faint); font-size: var(--t-sm); margin-top: 16px; max-width: 80ch; }
+
+.tree { font: var(--t-sm)/2 var(--mono); color: var(--muted); padding: 22px 26px; }
 .tree .d { color: var(--text); }
 
-/* Measurements */
-table { width: 100%; border-collapse: collapse; font-size: 15.5px; }
-th, td { text-align: left; padding: 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-th { font-weight: 500; color: var(--muted); padding-right: 24px; }
-td { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; text-align: right; }
-tr:first-child th, tr:first-child td { border-top: 1px solid var(--line); }
-.note { font-size: 14px; color: var(--faint); margin-top: 14px; }
+/* Install steps: a real sequence */
+.steps { list-style: none; counter-reset: step; padding: 0; margin: 40px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+@media (max-width: 820px) { .steps { grid-template-columns: 1fr; gap: 20px; } }
+.steps li { counter-increment: step; border-top: 1px solid var(--line); padding-top: 18px; }
+.steps li::before { content: counter(step); display: block; font-size: var(--t-h2); font-weight: 700; letter-spacing: -0.04em; line-height: 1; margin-bottom: 14px; color: var(--faint); }
+.steps h3 { font-size: var(--t-body); margin-bottom: 4px; letter-spacing: -0.01em; }
+.steps p { color: var(--muted); font-size: var(--t-sm); }
 
-/* Install steps */
-.steps { list-style: none; counter-reset: step; padding: 0; margin: 0; }
-.steps li { counter-increment: step; position: relative; padding: 0 0 22px 52px; }
-.steps li::before {
-  content: counter(step); position: absolute; left: 0; top: -6px;
-  font: 600 32px/1 var(--serif); color: var(--faint);
-}
-.steps b { display: block; margin-bottom: 2px; }
-.steps span { color: var(--muted); font-size: 15.5px; }
-
-/* Shortcuts */
-.keys { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
+.keys { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; margin-top: 40px; }
 @media (max-width: 640px) { .keys { grid-template-columns: 1fr; } }
-.keys div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.keys div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .keys span { color: var(--muted); }
 
-.closing { margin-top: 112px; border-top: 1px solid var(--line); padding: 56px 0 0; display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; flex-wrap: wrap; }
-.closing h2 { font-size: clamp(30px, 4vw, 44px); line-height: 1.1; margin: 0 0 10px; letter-spacing: -0.01em; }
-.closing p { margin: 0; color: var(--muted); }
-footer { margin-top: 64px; padding: 24px 0 48px; border-top: 1px solid var(--line); color: var(--faint); font-size: 14px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.closing { margin-top: 140px; padding: 96px 24px 104px; text-align: center; background: var(--text); color: var(--bg); }
+.closing h2 { font-size: clamp(36px, 5.4vw, 64px); letter-spacing: -0.045em; line-height: 1; margin-bottom: 18px; }
+.closing p { color: color-mix(in srgb, var(--bg) 72%, var(--text)); margin-bottom: 32px; }
+.closing .btn { background: var(--hi); color: var(--hi-text); }
+footer { padding: 28px 0 44px; color: var(--faint); font-size: var(--t-sm); }
+footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 footer a { color: var(--muted); text-decoration: none; }
 footer a:hover { color: var(--text); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise > * { animation: none; }
+  .view, .btn, .seg button, header.top { transition: none; }
+}
 </style>
 </head>
 <body>
 
-<nav>
+<header class="top">
   <div class="wrap">
     <a class="brand" href="#"><img src="/icon.png" alt="">Writer</a>
-    <div class="links">
+    <nav class="nav" aria-label="Main">
       <a class="hide-sm" href="#features">Features</a>
       <a class="hide-sm" href="#speed">Speed</a>
       <a class="hide-sm" href="#open">Open source</a>
@@ -225,85 +269,84 @@ footer a:hover { color: var(--text); }
         <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
         <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
       </button>
-      <a class="btn btn-ink btn-sm" href="/download/Writer.dmg" download>Download</a>
-    </div>
-  </div>
-</nav>
-
-<header class="hero">
-  <div class="wrap">
-    <a class="pill" href="#speed"><b>0.11.1</b>Big notes open six times faster</a>
-    <h1>Plain-text notes that open<br> <span class="dim">in a third of a second.</span></h1>
-    <p class="lede">Writer is a Markdown notebook written in Swift for macOS. Every note is a <code>.md</code> file in a folder you choose, so iCloud, Dropbox, git and Obsidian all keep working. It's free and open source.</p>
-    <div class="cta">
-      <a class="btn btn-ink" href="/download/Writer.dmg" download>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.27-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.66 1.37-.58.67-1.1 1.76-.96 2.8 1.01.08 2.05-.52 2.68-1.28z"/></svg>
-        Download for Mac
-      </a>
-      <a class="btn btn-line" href="#install">How to install</a>
-    </div>
-    <ul class="meta">
-      <li><b>Version 0.11.1</b></li>
-      <li>macOS 13 or later</li>
-      <li>Apple Silicon and Intel</li>
-      <li>3.6 MB</li>
-      <li>MIT licence</li>
-    </ul>
-
-    <figure>
-      <img class="only-light" src="/img/hero-light.webp" alt="Writer in light mode: a sidebar of notes, four tabs in the title bar, a note with checklists and highlights, backlinks in the side panel, and a status bar" width="2688" height="1808">
-      <img class="only-dark" src="/img/hero-dark.webp" alt="Writer in dark mode: a sidebar of notes, four tabs in the title bar, a note with checklists and highlights, backlinks in the side panel, and a status bar" width="2688" height="1808">
-      <figcaption>Folders on the left, tabs in the title bar, and the side panel showing which notes link to this one. The status bar keeps the word count and reading time in view.</figcaption>
-    </figure>
+      <a class="btn btn-sm" href="/download/Writer.dmg" download>Download</a>
+    </nav>
   </div>
 </header>
 
-<main class="wrap">
+<div class="hero">
+  <div class="wrap rise">
+    <a class="pill" href="#speed"><b>0.11.1</b>Big notes open six times faster</a>
+    <h1>Plain-text notes that open<br> <span class="dim">in a third of a second.</span></h1>
+    <p class="lede">A Markdown notebook for the Mac. Every note stays a plain file in a folder you choose. Free and open source.</p>
+    <div>
+      <a class="btn" href="/download/Writer.dmg" download>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.27-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.66 1.37-.58.67-1.1 1.76-.96 2.8 1.01.08 2.05-.52 2.68-1.28z"/></svg>
+        Download for Mac
+      </a>
+    </div>
+    <p class="fine">Version 0.11.1 for macOS 13 or later, Apple Silicon and Intel. 3.6 MB.</p>
+  </div>
+  <div class="stage">
+    <div class="wrap">
+      <img class="only-light" src="/img/hero-light.webp" alt="Writer in light mode: a sidebar of notes, four tabs in the title bar, a note with checklists and highlights, backlinks in the side panel, and a status bar" width="2688" height="1808">
+      <img class="only-dark" src="/img/hero-dark.webp" alt="Writer in dark mode: a sidebar of notes, four tabs in the title bar, a note with checklists and highlights, backlinks in the side panel, and a status bar" width="2688" height="1808" loading="lazy">
+    </div>
+    <p class="caption">Folders on the left, open notes as tabs in the title bar, and the side panel showing which notes link to this one.</p>
+  </div>
+</div>
 
-  <section id="preview">
-    <div class="row">
-      <div>
-        <h2>The syntax steps aside while you read.</h2>
-        <p class="intro">Markdown marks show only on the line you're editing. Everywhere else you see a clean page, and the file on disk stays plain text.</p>
-      </div>
-      <div class="demo">
-        <div class="pane">
-          <div class="bar">Launch plan.md, on disk</div>
-          <div class="body">
+<main>
+  <section id="preview" class="wrap">
+    <div class="head center">
+      <h2>Read a clean page while you write.</h2>
+      <p>Markdown marks show only on the line you're editing. The file on disk stays plain text that any app can open.</p>
+    </div>
+    <div class="demo">
+      <div class="window">
+        <div class="bar">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="name">Launch plan.md</span>
+          <div class="seg" role="group" aria-label="View">
+            <button type="button" data-view="writer" aria-pressed="true">In Writer</button>
+            <button type="button" data-view="disk" aria-pressed="false">On disk</button>
+          </div>
+        </div>
+        <div class="views">
+          <div class="view rendered" id="view-writer">
+            <div class="doc-h line"><span class="md">## </span>Launch plan</div>
+            <p class="line">Ship the <b><span class="md">**</span>first build<span class="md">**</span></b> and the <mark><span class="md">==</span>landing page<span class="md">==</span></mark>. See <span class="wl"><span class="md">[[</span>Ideas<span class="md">]]</span></span>.</p>
+            <div class="task done line"><span class="box on" role="checkbox" aria-checked="true" aria-label="Live preview" tabindex="0"></span><span>Live preview</span></div>
+            <div class="task line"><span class="box" role="checkbox" aria-checked="false" aria-label="Tell friends" tabindex="0"></span><span>Tell friends</span></div>
+            <div class="task line"><span class="box" role="checkbox" aria-checked="false" aria-label="Run the build" tabindex="0"></span><span>Run <code>./build.sh dist</code></span></div>
+          </div>
+          <div class="view" id="view-disk" hidden>
 <pre class="raw"><span class="s">## </span>Launch plan
-Ship the <span class="s">**</span>first build<span class="s">**</span> and the
-<span class="s">==</span>landing page<span class="s">==</span>. See <span class="s">[[</span>Ideas<span class="s">]]</span>.
+
+Ship the <span class="s">**</span>first build<span class="s">**</span> and the <span class="s">==</span>landing page<span class="s">==</span>. See <span class="s">[[</span>Ideas<span class="s">]]</span>.
 
 <span class="s">- [x] </span>Live preview
 <span class="s">- [ ] </span>Tell friends
 <span class="s">- [ ] </span>Run <span class="s">`</span>./build.sh dist<span class="s">`</span></pre>
           </div>
         </div>
-        <div class="pane">
-          <div class="bar">Launch plan.md, in Writer</div>
-          <div class="body rendered">
-            <h3 class="line"><span class="md">## </span>Launch plan</h3>
-            <p class="line">Ship the <b><span class="md">**</span>first build<span class="md">**</span></b> and the <mark><span class="md">==</span>landing page<span class="md">==</span></mark>. See <span class="wl"><span class="md">[[</span>Ideas<span class="md">]]</span></span>.</p>
-            <div class="task done line"><span class="box on" role="checkbox" aria-checked="true" tabindex="0"></span><span>Live preview</span></div>
-            <div class="task line"><span class="box" role="checkbox" aria-checked="false" tabindex="0"></span><span>Tell friends</span></div>
-            <div class="task line"><span class="box" role="checkbox" aria-checked="false" tabindex="0"></span><span>Run <code>./build.sh dist</code></span></div>
-            <div class="hint">Hover a line to see its syntax. Click a box to tick it.</div>
-          </div>
-        </div>
       </div>
+      <p class="hint">Hover a line to see its syntax, tick a box, or switch to the file on disk.</p>
     </div>
   </section>
 
-  <section id="workspace">
-    <div class="row">
+  <section id="workspace" class="wrap">
+    <div class="split">
       <div>
-        <h2>Everything about a note, beside it.</h2>
-        <p class="intro">The side panel has four views of the note you're in. It's open by default, and stays closed once you close it.</p>
+        <div class="head">
+          <h2>Everything about a note, beside it.</h2>
+          <p>The side panel shows four views of the note you're in. It's open by default and stays closed once you close it.</p>
+        </div>
         <ul class="list">
-          <li><b>Properties</b> <kbd>⌥⌘I</kbd> front matter as editable fields</li>
-          <li><b>Backlinks</b> <kbd>⇧⌘B</kbd> links here, and mentions not yet linked</li>
-          <li><b>Outline</b> <kbd>⌥⌘O</kbd> headings, following your cursor</li>
-          <li><b>Graph</b> <kbd>⇧⌘G</kbd> this note's neighbours, or the whole vault</li>
+          <li><b>Properties</b> front matter as fields <kbd>⌥⌘I</kbd></li>
+          <li><b>Backlinks</b> and unlinked mentions <kbd>⇧⌘B</kbd></li>
+          <li><b>Outline</b> that follows your cursor <kbd>⌥⌘O</kbd></li>
+          <li><b>Graph</b> of links, near or whole <kbd>⇧⌘G</kbd></li>
         </ul>
       </div>
       <div class="shot">
@@ -313,28 +356,28 @@ Ship the <span class="s">**</span>first build<span class="s">**</span> and the
     </div>
   </section>
 
-  <section id="math">
-    <div class="row">
-      <div>
-        <h2>Formulas and diagrams in the note.</h2>
-        <p class="intro">Write <code>$e^{i\pi}$</code> inline, <code>$$</code> for display math, or a <code>```mermaid</code> fence for a flowchart. They render in place and turn back into source when you click them. MathJax and Mermaid are bundled, so it works offline, and the renderer shuts down when it's done.</p>
+  <section id="math" class="wrap">
+    <div class="split flip">
+      <div class="head">
+        <h2>Formulas and diagrams, drawn in place.</h2>
+        <p>Write LaTeX between <code>$</code> signs or a <code>```mermaid</code> fence. Writer renders it in the note and shows the source again when you click. MathJax and Mermaid are bundled, so it works offline.</p>
       </div>
-      <div class="stack">
-        <div class="pane">
-          <div class="bar">You type</div>
+      <div class="pair">
+        <div class="window">
+          <div class="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="name">You type</span></div>
           <div class="body">
-<pre class="raw"><span class="k">$$</span>
+<pre class="raw"><span class="s">$$</span>
 A = P\left(1 + \frac{r}{n}\right)^{nt}
-<span class="k">$$</span>
+<span class="s">$$</span>
 
-<span class="k">```mermaid</span>
+<span class="s">```mermaid</span>
 graph LR
   Save --&gt; Invest --&gt; Wait --&gt; Save
-<span class="k">```</span></pre>
+<span class="s">```</span></pre>
           </div>
         </div>
-        <div class="pane figure-pane">
-          <div class="bar">You see</div>
+        <div class="window">
+          <div class="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="name">You see</span></div>
           <img class="only-light" src="/img/math-light.png" alt="The formula and diagram as Writer renders them" width="640" height="260" loading="lazy">
           <img class="only-dark" src="/img/math-dark.png" alt="The formula and diagram as Writer renders them" width="640" height="260" loading="lazy">
         </div>
@@ -342,34 +385,29 @@ graph LR
     </div>
   </section>
 
-  <section id="features">
-    <div class="row">
-      <div>
-        <h2>What's in it.</h2>
-        <p class="intro">The parts of a daily notebook, each one a shortcut away.</p>
-      </div>
-      <dl class="features">
-        <div><dt>Quick Open and search</dt><dd><kbd>⌘O</kbd> finds a note by name. <kbd>⇧⌘F</kbd> searches the text of every note as you type.</dd></div>
-        <div><dt>Tabs</dt><dd>Up in the title bar. <kbd>⌘</kbd>-click in the sidebar opens a new one; they come back at launch.</dd></div>
-        <div><dt>Wiki links</dt><dd>Type <code>[[</code> for autocomplete. Renaming a note updates the links to it.</dd></div>
-        <div><dt>Daily notes and templates</dt><dd><kbd>⌘D</kbd> opens today's page; <kbd>⌥⌘N</kbd> starts a note from any template.</dd></div>
-        <div><dt>Quick capture</dt><dd><kbd>⌃⌥N</kbd> from any app adds a line to your inbox without switching windows.</dd></div>
-        <div><dt>Inline images</dt><dd>Paste or drop a picture. It's saved next to your notes and shown in the text.</dd></div>
-        <div><dt>Focus and folding</dt><dd><kbd>⇧⌘L</kbd> dims all but the paragraph you're on. <kbd>⌥⌘[</kbd> folds a section.</dd></div>
-        <div><dt>Command palette and Vim</dt><dd><kbd>⇧⌘P</kbd> runs any command by name. Vim keys are an option in Settings.</dd></div>
-        <div><dt>Export and publish</dt><dd>PDF, HTML or rich text. <kbd>⌥⇧⌘E</kbd> saves a single web page with pictures embedded.</dd></div>
-        <div><dt>Several vaults</dt><dd>Each in its own window; <kbd>⌃1</kbd> to <kbd>⌃9</kbd> switch between them.</dd></div>
-        <div><dt>Themes</dt><dd>Graphite, Midnight, Paper and Ink; any accent colour; light, dark or automatic.</dd></div>
-        <div><dt>Updates</dt><dd>Writer ▸ Check for Updates installs the new version in place and relaunches.</dd></div>
-      </dl>
+  <section id="features" class="wrap">
+    <div class="head">
+      <h2>Made for writing every day.</h2>
+      <p>The parts of a daily notebook, each one a shortcut away.</p>
+    </div>
+    <div class="features">
+      <div><h3>Find any note</h3><p><kbd>⌘O</kbd> by name, <kbd>⇧⌘F</kbd> through the text of every note as you type.</p></div>
+      <div><h3>Tabs that stay put</h3><p>Up in the title bar and back again at launch. <kbd>⌘</kbd>-click a note to open a new one.</p></div>
+      <div><h3>Links that keep up</h3><p>Type <code>[[</code> for suggestions. Renaming a note updates every link to it.</p></div>
+      <div><h3>A page for today</h3><p><kbd>⌘D</kbd> opens today's note; <kbd>⌥⌘N</kbd> starts one from any template.</p></div>
+      <div><h3>Capture from anywhere</h3><p><kbd>⌃⌥N</kbd> in any app adds a line to your inbox without switching windows.</p></div>
+      <div><h3>Pictures in the text</h3><p>Paste or drop an image. It's saved beside your notes and shown inline.</p></div>
+      <div><h3>Focus when you need it</h3><p><kbd>⇧⌘L</kbd> dims all but your paragraph; <kbd>⌥⌘[</kbd> folds a section away.</p></div>
+      <div><h3>Every command by name</h3><p><kbd>⇧⌘P</kbd> runs anything. Vim keys are a switch in Settings.</p></div>
+      <div><h3>Share a page</h3><p>PDF, HTML or rich text, or <kbd>⌥⇧⌘E</kbd> for one web page with pictures inside.</p></div>
     </div>
   </section>
 
-  <section id="settings">
-    <div class="row">
-      <div>
-        <h2>New in 0.11.</h2>
-        <p class="intro">Tabs moved into the title bar, so the note gets the room. Buttons and panels ease in and out, and everything stays still if you've turned on Reduce Motion. Settings is a new window with five sections.</p>
+  <section id="settings" class="wrap">
+    <div class="split flip">
+      <div class="head">
+        <h2>More room for the note.</h2>
+        <p>Version 0.11 moved tabs into the title bar and gave Settings a window of its own. Pick from four themes, any accent colour, and light, dark or automatic. Buttons and panels ease in and out, and hold still if you've turned on Reduce Motion.</p>
       </div>
       <div class="shot">
         <img class="only-light" src="/img/settings-light.webp" alt="Writer's Settings window on Appearance: four theme previews, the light and dark choice, accent colours and the translucency switch" width="1612" height="1212" loading="lazy">
@@ -378,40 +416,41 @@ graph LR
     </div>
   </section>
 
-  <section id="speed">
-    <div class="row">
-      <div>
-        <h2>How fast, measured.</h2>
-        <p class="intro">Writer uses AppKit and TextKit directly, with no browser engine behind the editor. These are the numbers from its benchmark script.</p>
+  <div class="band" id="speed">
+    <section class="wrap">
+      <div class="head">
+        <h2>Quick, even with 10,000 notes.</h2>
+        <p>Writer is built on AppKit and TextKit, with no browser engine behind the editor. These are the numbers from its own benchmark.</p>
       </div>
-      <div>
-        <table>
-          <tr><th>Launch to a window with a note open, 10,000-note vault</th><td>0.35 s</td></tr>
-          <tr><th>Launch, a vault of a few hundred notes</th><td>0.2 s</td></tr>
-          <tr><th>A keystroke in a short note</th><td>0.4 ms</td></tr>
-          <tr><th>A keystroke in a 5 MB note</th><td>2 ms</td></tr>
-          <tr><th>Open a 5 MB note</th><td>16 ms</td></tr>
-          <tr><th>Search the text of 10,000 notes</th><td>~0.1 s</td></tr>
-          <tr><th>Memory, idle with a note open</th><td>~55 MB</td></tr>
-          <tr><th>CPU while you're not typing</th><td>&lt;0.1%</td></tr>
-        </table>
-        <p class="note">Apple Silicon MacBook, warm start, <code>scripts/bench.sh</code>. Memory stays flat after opening 900 notes in a row. The first search after a restart is slower while macOS reads the files from disk.</p>
+      <div class="figures">
+        <div><strong>0.35 s</strong><span>to a window with a note open</span></div>
+        <div><strong>0.4 ms</strong><span>per keystroke in a short note</span></div>
+        <div><strong>~0.1 s</strong><span>to search every note's text</span></div>
+        <div><strong>&lt;0.1%</strong><span>CPU while you're not typing</span></div>
       </div>
-    </div>
-  </section>
+      <table>
+        <tr><th>Launch, a vault of a few hundred notes</th><td>0.2 s</td></tr>
+        <tr><th>Open a 5 MB note</th><td>16 ms</td></tr>
+        <tr><th>A keystroke in a 5 MB note</th><td>2 ms</td></tr>
+        <tr><th>Memory, idle with a note open</th><td>~55 MB</td></tr>
+        <tr><th>Memory after opening 900 notes in a row</th><td>no growth</td></tr>
+      </table>
+      <p class="note">Apple Silicon MacBook, warm start, measured with <code>scripts/bench.sh</code> on a generated 10,000-note vault. The first search after a restart is slower while macOS reads the files from disk.</p>
+    </section>
+  </div>
 
-  <section id="files">
-    <div class="row">
-      <div>
-        <h2>Your notes are files.</h2>
-        <p class="intro">Writer reads and writes the <code>.md</code> files in a folder you pick and watches it for changes. Edit a note in another app and Writer shows the change. Obsidian vaults open as they are.</p>
+  <section id="files" class="wrap">
+    <div class="split">
+      <div class="head">
+        <h2>Your notes stay plain files.</h2>
+        <p>Writer reads and writes <code>.md</code> files in a folder you pick and watches it for changes, so iCloud Drive, Dropbox and git keep working. Obsidian vaults open as they are.</p>
       </div>
-      <div class="pane">
-        <div class="bar">~/Documents/Notes</div>
-        <div class="body tree">
+      <div class="window">
+        <div class="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="name">~/Documents/Notes</span></div>
+        <div class="tree">
           <div>├── <span class="d">Journal/</span></div>
-          <div>│&nbsp;&nbsp;&nbsp;├── 2026-11-21.md</div>
-          <div>│&nbsp;&nbsp;&nbsp;└── 2026-11-22.md</div>
+          <div>│&nbsp;&nbsp;&nbsp;├── 2026-11-23.md</div>
+          <div>│&nbsp;&nbsp;&nbsp;└── 2026-11-24.md</div>
           <div>├── <span class="d">Projects/</span></div>
           <div>│&nbsp;&nbsp;&nbsp;└── Writer launch.md</div>
           <div>├── <span class="d">attachments/</span></div>
@@ -423,88 +462,90 @@ graph LR
     </div>
   </section>
 
-  <section id="open">
-    <div class="row">
-      <div>
+  <section id="open" class="wrap">
+    <div class="split">
+      <div class="head">
         <h2>Free and open source.</h2>
       </div>
-      <div class="prose">
-        <p>Writer is released under the MIT licence. It's about 9,000 lines of Swift, and the only third-party code is MathJax and Mermaid, bundled to draw formulas and diagrams. You're free to read it, change it and ship your own version.</p>
-        <p>It has no account and sends no analytics. The only network request it ever makes is the update check, and that's off unless you turn it on or choose Check for Updates.</p>
+      <div class="muted">
+        <p style="margin-bottom:16px">Writer is released under the MIT licence: about 9,000 lines of Swift. The only third-party code is MathJax and Mermaid, bundled to draw formulas and diagrams. You can read it, change it and ship your own version.</p>
+        <p>There's no account and no analytics. The only network request Writer makes is the update check, and that only happens when you turn it on or choose Check for Updates.</p>
       </div>
     </div>
   </section>
 
-  <section id="install">
-    <div class="row">
-      <div>
-        <h2>Installing it.</h2>
-        <p class="intro">About a minute.</p>
-      </div>
-      <div>
-        <ol class="steps">
-          <li><b>Download <a href="/download/Writer.dmg" download>Writer.dmg</a></b><span>and open it.</span></li>
-          <li><b>Drag Writer to Applications</b><span>in the window that appears.</span></li>
-          <li><b>Open it once</b><span>Writer isn't notarized yet, so macOS may stop it the first time. Go to System Settings ▸ Privacy &amp; Security and click Open Anyway.</span></li>
-        </ol>
-        <p class="note">Or from Terminal, after step 2: <code>xattr -dr com.apple.quarantine /Applications/Writer.app</code>. There's also a <a href="/download/Writer.zip" download>zip</a> if you'd rather not use a disk image.</p>
-      </div>
+  <section id="install" class="wrap">
+    <div class="head">
+      <h2>Install it in a minute.</h2>
     </div>
+    <ol class="steps">
+      <li><h3>Download</h3><p>Get <a href="/download/Writer.dmg" download>Writer.dmg</a> and open it.</p></li>
+      <li><h3>Drag to Applications</h3><p>Drop Writer on the Applications folder in the window that appears.</p></li>
+      <li><h3>Open it once</h3><p>Writer isn't notarized yet. If macOS stops it, open System Settings, then Privacy &amp; Security, and click Open Anyway.</p></li>
+    </ol>
+    <p class="note">From Terminal instead: <code>xattr -dr com.apple.quarantine /Applications/Writer.app</code>. Prefer a zip? <a href="/download/Writer.zip" download>Writer.zip</a>.</p>
   </section>
 
-  <section id="shortcuts">
-    <div class="row">
-      <div>
-        <h2>Shortcuts.</h2>
-        <p class="intro">The ones you'll use every day.</p>
-      </div>
-      <div class="keys">
-        <div><span>Quick Open or create</span><kbd>⌘O</kbd></div>
-        <div><span>New tab, close tab</span><span><kbd>⌘T</kbd> <kbd>⌘W</kbd></span></div>
-        <div><span>Search all notes</span><kbd>⇧⌘F</kbd></div>
-        <div><span>Next, previous tab</span><span><kbd>⌃Tab</kbd> <kbd>⌃⇧Tab</kbd></span></div>
-        <div><span>Today's note</span><kbd>⌘D</kbd></div>
-        <div><span>Side panel</span><kbd>⌥⌘0</kbd></div>
-        <div><span>Command palette</span><kbd>⇧⌘P</kbd></div>
-        <div><span>Backlinks</span><kbd>⇧⌘B</kbd></div>
-        <div><span>Bold, italic</span><span><kbd>⌘B</kbd> <kbd>⌘I</kbd></span></div>
-        <div><span>Graph</span><kbd>⇧⌘G</kbd></div>
-        <div><span>Insert link</span><kbd>⌘K</kbd></div>
-        <div><span>Fold, unfold section</span><span><kbd>⌥⌘[</kbd> <kbd>⌥⌘]</kbd></span></div>
-      </div>
+  <section id="shortcuts" class="wrap">
+    <div class="head">
+      <h2>Keep your hands on the keys.</h2>
+    </div>
+    <div class="keys">
+      <div><span>Quick Open or create</span><kbd>⌘O</kbd></div>
+      <div><span>New tab, close tab</span><span><kbd>⌘T</kbd> <kbd>⌘W</kbd></span></div>
+      <div><span>Search all notes</span><kbd>⇧⌘F</kbd></div>
+      <div><span>Next, previous tab</span><span><kbd>⌃Tab</kbd> <kbd>⌃⇧Tab</kbd></span></div>
+      <div><span>Today's note</span><kbd>⌘D</kbd></div>
+      <div><span>Side panel</span><kbd>⌥⌘0</kbd></div>
+      <div><span>Command palette</span><kbd>⇧⌘P</kbd></div>
+      <div><span>Backlinks</span><kbd>⇧⌘B</kbd></div>
+      <div><span>Bold, italic</span><span><kbd>⌘B</kbd> <kbd>⌘I</kbd></span></div>
+      <div><span>Graph</span><kbd>⇧⌘G</kbd></div>
     </div>
   </section>
 
   <div class="closing">
-    <div>
-      <h2>Download Writer.</h2>
-      <p>Version 0.11.1 · macOS 13 or later · 3.6 MB</p>
-    </div>
-    <a class="btn btn-ink" href="/download/Writer.dmg" download>Download for Mac</a>
+    <h2>Start writing in a second.</h2>
+    <p>Free for macOS 13 or later. 3.6 MB.</p>
+    <a class="btn" href="/download/Writer.dmg" download>Download Writer</a>
   </div>
-
-  <footer>
-    <span>Writer · MIT licence</span>
-    <span><a href="#features">Features</a> &nbsp;·&nbsp; <a href="#speed">Speed</a> &nbsp;·&nbsp; <a href="#install">Install</a> &nbsp;·&nbsp; <a href="#shortcuts">Shortcuts</a></span>
-  </footer>
 </main>
 
+<footer>
+  <div class="wrap">
+    <span>Writer, MIT licence</span>
+    <span><a href="#features">Features</a> &nbsp;·&nbsp; <a href="#speed">Speed</a> &nbsp;·&nbsp; <a href="#install">Install</a> &nbsp;·&nbsp; <a href="#shortcuts">Shortcuts</a></span>
+  </div>
+</footer>
+
 <script>
-  // Theme switch: light by default, dark remembered once chosen.
-  const root = document.documentElement, btn = document.querySelector('.theme');
-  const meta = document.querySelector('meta[name="theme-color"]');
-  function paint() {
+  const root = document.documentElement;
+  // Theme: light by default, dark remembered once chosen.
+  const themeBtn = document.querySelector('.theme');
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  function paintTheme() {
     const dark = root.dataset.theme === 'dark';
-    btn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
-    meta.setAttribute('content', dark ? '#151513' : '#faf9f6');
+    themeBtn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+    themeMeta.setAttribute('content', dark ? '#0e0f12' : '#fbfbfc');
   }
-  btn.addEventListener('click', () => {
+  themeBtn.addEventListener('click', () => {
     if (root.dataset.theme === 'dark') delete root.dataset.theme; else root.dataset.theme = 'dark';
     try { localStorage.setItem('theme', root.dataset.theme === 'dark' ? 'dark' : 'light'); } catch (e) {}
-    paint();
+    paintTheme();
   });
-  paint();
-  // Ticking boxes in the live-preview demo.
+  paintTheme();
+
+  // Header gets a surface once the page scrolls.
+  const bar = document.querySelector('header.top');
+  const onScroll = () => bar.classList.toggle('scrolled', window.scrollY > 8);
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+  // Live-preview demo: switch views, tick boxes.
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.seg button').forEach(o => o.setAttribute('aria-pressed', o === b));
+    document.getElementById('view-writer').hidden = b.dataset.view !== 'writer';
+    document.getElementById('view-disk').hidden = b.dataset.view !== 'disk';
+  }));
   document.querySelectorAll('.box').forEach(b => {
     const toggle = () => {
       const on = b.classList.toggle('on');
