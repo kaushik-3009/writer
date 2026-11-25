@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Writer: a fast, native Markdown notebook for Mac</title>
-<meta name="description" content="Writer is a free, open-source Markdown notebook for macOS. It opens in about a third of a second, keeps every note as a plain .md file in a folder you choose, and downloads at under 4 MB.">
-<meta property="og:title" content="Writer: a fast, native Markdown notebook for Mac">
-<meta property="og:description" content="Plain-text notes with live preview, tabs, backlinks, a link graph, math and diagrams. Free and open source, under 4 MB.">
+<title>Writer: a lightweight Obsidian alternative for Mac, written in Swift</title>
+<meta name="description" content="Writer is a lightweight Obsidian alternative for macOS, written in Swift. It opens your existing vault in about a third of a second, idles at around 55 MB of memory, and downloads at 3.6 MB. Free and open source.">
+<meta property="og:title" content="Writer: a lightweight Obsidian alternative for Mac">
+<meta property="og:description" content="A native Swift app that opens your Obsidian vault as it is: wiki links, backlinks, a link graph, math and diagrams. Free and open source, 3.6 MB.">
 <meta property="og:image" content="/img/og.jpg">
 <meta name="theme-color" content="#fbfbfc">
 <link rel="icon" href="/icon.png">
@@ -35,6 +35,8 @@
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --section: 128px;  /* between sections */
+  --gap: 48px;       /* from a section's heading to its content */
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -51,6 +53,7 @@
   --link: #8fb0ff;
   color-scheme: dark;
 }
+@media (max-width: 820px) { :root { --section: 88px; --gap: 36px; } }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 72px; }
 body {
@@ -65,7 +68,7 @@ kbd {
   border: 1px solid var(--line-2); border-bottom-width: 2px; background: var(--paper); color: var(--text);
 }
 h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.03em; }
-h2 { font-size: var(--t-h2); line-height: 1.1; }
+h2 { font-size: var(--t-h2); line-height: 1.1; text-wrap: balance; }
 p { margin: 0; }
 .wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 .muted { color: var(--muted); }
@@ -141,30 +144,36 @@ header.top .wrap { height: 100%; display: flex; align-items: center; gap: 28px; 
 .stage::after { content: ""; position: absolute; inset: 38% 0 0; background: var(--surface); z-index: -1; border-top: 1px solid var(--line); }
 .stage .wrap { max-width: 1240px; }
 .stage img { width: 100%; height: auto; display: block; }
-.caption { text-align: center; color: var(--muted); font-size: var(--t-sm); padding: 4px 24px 72px; max-width: 70ch; margin: -2% auto 0; }
+.caption { text-align: center; color: var(--muted); font-size: var(--t-sm); padding: 0 24px; max-width: 70ch; margin: -1.5% auto 0; }
+.stage { padding-bottom: 40px; }
 
 /* Sections */
-section { margin-top: 120px; }
+section.wrap { margin-top: var(--section); }
 .head { max-width: 640px; }
 .head h2 { margin-bottom: 14px; }
 .head p { color: var(--muted); max-width: 60ch; }
+.head .aside { margin-top: 16px; color: var(--faint); font-size: var(--t-sm); }
+.prose { color: var(--muted); }
+.prose p + p { margin-top: 16px; }
 .center { text-align: center; margin: 0 auto; }
-.split { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 64px; align-items: center; }
+.split { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 72px; align-items: center; }
 .split.flip { grid-template-columns: 1.15fr 0.85fr; }
 .split.flip > :first-child { order: 2; }
-@media (max-width: 920px) { .split, .split.flip { grid-template-columns: 1fr; gap: 28px; } .split.flip > :first-child { order: 0; } }
+@media (max-width: 920px) { .split, .split.flip { grid-template-columns: 1fr; gap: var(--gap); } .split.flip > :first-child { order: 0; } }
 .split > * { min-width: 0; }
 .shot { margin: -3% -5% -6%; }
 .shot img { width: 100%; height: auto; display: block; }
 
-.list { list-style: none; padding: 0; margin: 28px 0 0; }
-.list li { padding: 12px 0; border-top: 1px solid var(--line); color: var(--muted); display: flex; gap: 12px; align-items: baseline; }
+.list { list-style: none; padding: 0; margin: 32px 0 0; }
+.split > .list { margin: 0; }
+.list li { padding: 13px 0; border-top: 1px solid var(--line); color: var(--muted); display: grid; grid-template-columns: 104px 1fr auto; gap: 16px; align-items: baseline; }
+@media (max-width: 480px) { .list li { grid-template-columns: 1fr auto; gap: 2px 16px; } .list li span { grid-column: 1; } .list li kbd { grid-row: 1; grid-column: 2; } }
 .list li:last-child { border-bottom: 1px solid var(--line); }
 .list b { color: var(--text); font-weight: 600; }
-.list kbd { margin-left: auto; }
+.list kbd { justify-self: end; }
 
 /* The live-preview demo: one window, two views */
-.demo { margin-top: 44px; max-width: 860px; margin-left: auto; margin-right: auto; }
+.demo { margin-top: var(--gap); max-width: 860px; margin-left: auto; margin-right: auto; }
 .window { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(16, 20, 30, .05), 0 24px 60px -30px rgba(16, 20, 30, .35); }
 .window .bar { height: 46px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
 .dots { display: flex; gap: 7px; }
@@ -203,7 +212,7 @@ mark { background: var(--hi); color: var(--hi-text); border-radius: 3px; padding
 .pair img { width: 100%; height: auto; display: block; }
 
 /* Features: two columns of plain entries */
-.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; margin-top: 48px; }
+.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; margin-top: var(--gap); }
 @media (max-width: 920px) { .features { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 600px) { .features { grid-template-columns: 1fr; } }
 .features div { padding: 20px 0 22px; border-top: 1px solid var(--line); }
@@ -211,9 +220,9 @@ mark { background: var(--hi); color: var(--hi-text); border-radius: 3px; padding
 .features p { color: var(--muted); font-size: var(--t-sm); }
 
 /* Speed: a full-bleed band */
-.band { margin-top: 120px; padding: 96px 0; background: var(--surface); border-block: 1px solid var(--line); }
-.band section { margin-top: 0; }
-.figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin: 48px 0 40px; }
+.band { margin-top: var(--section); padding: calc(var(--section) * .75) 0; background: var(--surface); border-block: 1px solid var(--line); }
+.band section.wrap { margin-top: 0; }
+.figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin: var(--gap) 0 40px; }
 @media (max-width: 820px) { .figures { grid-template-columns: 1fr 1fr; } }
 .figures div { border-top: 2px solid var(--text); padding-top: 14px; }
 .figures strong { display: block; font-size: var(--t-h2); line-height: 1.05; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
@@ -222,25 +231,25 @@ table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
 th, td { text-align: left; padding: 11px 0; border-bottom: 1px solid var(--line-2); }
 th { font-weight: 400; color: var(--muted); padding-right: 24px; }
 td { font-weight: 600; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.note { color: var(--faint); font-size: var(--t-sm); margin-top: 16px; max-width: 80ch; }
+.note { color: var(--faint); font-size: var(--t-sm); margin-top: 20px; max-width: 80ch; }
 
 .tree { font: var(--t-sm)/2 var(--mono); color: var(--muted); padding: 22px 26px; }
 .tree .d { color: var(--text); }
 
 /* Install steps: a real sequence */
-.steps { list-style: none; counter-reset: step; padding: 0; margin: 40px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
-@media (max-width: 820px) { .steps { grid-template-columns: 1fr; gap: 20px; } }
+.steps { list-style: none; counter-reset: step; padding: 0; margin: var(--gap) 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+@media (max-width: 820px) { .steps { grid-template-columns: 1fr; gap: 24px; } }
 .steps li { counter-increment: step; border-top: 1px solid var(--line); padding-top: 18px; }
 .steps li::before { content: counter(step); display: block; font-size: var(--t-h2); font-weight: 700; letter-spacing: -0.04em; line-height: 1; margin-bottom: 14px; color: var(--faint); }
 .steps h3 { font-size: var(--t-body); margin-bottom: 4px; letter-spacing: -0.01em; }
 .steps p { color: var(--muted); font-size: var(--t-sm); }
 
-.keys { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; margin-top: 40px; }
+.keys { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; margin-top: var(--gap); }
 @media (max-width: 640px) { .keys { grid-template-columns: 1fr; } }
 .keys div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .keys span { color: var(--muted); }
 
-.closing { margin-top: 140px; padding: 96px 24px 104px; text-align: center; background: var(--text); color: var(--bg); }
+.closing { margin-top: var(--section); padding: var(--section) 24px; text-align: center; background: var(--text); color: var(--bg); }
 .closing h2 { font-size: clamp(36px, 5.4vw, 64px); letter-spacing: -0.045em; line-height: 1; margin-bottom: 18px; }
 .closing p { color: color-mix(in srgb, var(--bg) 72%, var(--text)); margin-bottom: 32px; }
 .closing .btn { background: var(--hi); color: var(--hi-text); }
@@ -261,9 +270,9 @@ footer a:hover { color: var(--text); }
   <div class="wrap">
     <a class="brand" href="#"><img src="/icon.png" alt="">Writer</a>
     <nav class="nav" aria-label="Main">
+      <a class="hide-sm" href="#obsidian">From Obsidian</a>
       <a class="hide-sm" href="#features">Features</a>
       <a class="hide-sm" href="#speed">Speed</a>
-      <a class="hide-sm" href="#open">Open source</a>
       <a class="hide-sm" href="#install">Install</a>
       <button class="theme" type="button" aria-label="Switch to dark theme" title="Switch theme">
         <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
@@ -277,8 +286,8 @@ footer a:hover { color: var(--text); }
 <div class="hero">
   <div class="wrap rise">
     <a class="pill" href="#speed"><b>0.11.1</b>Big notes open six times faster</a>
-    <h1>Plain-text notes that open<br> <span class="dim">in a third of a second.</span></h1>
-    <p class="lede">A Markdown notebook for the Mac. Every note stays a plain file in a folder you choose. Free and open source.</p>
+    <h1>The lightweight<br> <span class="dim">Obsidian alternative.</span></h1>
+    <p class="lede">A native Mac app written in Swift, not Electron. It opens your vault in a third of a second and idles at about 55&nbsp;MB of memory. Free and open source.</p>
     <div>
       <a class="btn" href="/download/Writer.dmg" download>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.27-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.66 1.37-.58.67-1.1 1.76-.96 2.8 1.01.08 2.05-.52 2.68-1.28z"/></svg>
@@ -292,7 +301,7 @@ footer a:hover { color: var(--text); }
       <img class="only-light" src="/img/hero-light.webp" alt="Writer in light mode: a sidebar of notes, four tabs in the title bar, a note with checklists and highlights, backlinks in the side panel, and a status bar" width="2688" height="1808">
       <img class="only-dark" src="/img/hero-dark.webp" alt="Writer in dark mode: a sidebar of notes, four tabs in the title bar, a note with checklists and highlights, backlinks in the side panel, and a status bar" width="2688" height="1808" loading="lazy">
     </div>
-    <p class="caption">Folders on the left, open notes as tabs in the title bar, and the side panel showing which notes link to this one.</p>
+    <p class="caption">Folders on the left, open notes as tabs in the title bar, and backlinks in the side panel.</p>
   </div>
 </div>
 
@@ -335,18 +344,36 @@ Ship the <span class="s">**</span>first build<span class="s">**</span> and the <
     </div>
   </section>
 
+  <section id="obsidian" class="wrap">
+    <div class="split">
+      <div class="head">
+        <h2>Bring your Obsidian vault.</h2>
+        <p>Choose the vault folder and start writing. Nothing is imported or converted, so Writer and Obsidian can work on the same files side by side.</p>
+        <p class="aside">Writer has no plugins. If your setup depends on community plugins, Obsidian is still the better fit.</p>
+      </div>
+      <ul class="list">
+        <li><b>Links</b><span><code>[[wiki links]]</code>, <code>![[embeds]]</code> and Markdown links</span></li>
+        <li><b>Markup</b><span><code>#tags</code>, <code>==highlights==</code>, tables and footnotes</span></li>
+        <li><b>Properties</b><span>Front matter, read and edited as fields</span></li>
+        <li><b>Daily notes</b><span>Templates with the same date formats</span></li>
+        <li><b>Graph</b><span>Backlinks, unlinked mentions and a link graph</span></li>
+        <li><b>Footprint</b><span>A 3.6 MB app built on AppKit, about 55 MB of memory</span></li>
+      </ul>
+    </div>
+  </section>
+
   <section id="workspace" class="wrap">
     <div class="split">
       <div>
         <div class="head">
           <h2>Everything about a note, beside it.</h2>
-          <p>The side panel shows four views of the note you're in. It's open by default and stays closed once you close it.</p>
+          <p>The side panel shows four views of the note you're in. <kbd>⌥⌘0</kbd> shows or hides it, and Writer remembers your choice.</p>
         </div>
         <ul class="list">
-          <li><b>Properties</b> front matter as fields <kbd>⌥⌘I</kbd></li>
-          <li><b>Backlinks</b> and unlinked mentions <kbd>⇧⌘B</kbd></li>
-          <li><b>Outline</b> that follows your cursor <kbd>⌥⌘O</kbd></li>
-          <li><b>Graph</b> of links, near or whole <kbd>⇧⌘G</kbd></li>
+          <li><b>Properties</b><span>Front matter as fields</span><kbd>⌥⌘I</kbd></li>
+          <li><b>Backlinks</b><span>Links in, and unlinked mentions</span><kbd>⇧⌘B</kbd></li>
+          <li><b>Outline</b><span>Headings that follow your cursor</span><kbd>⌥⌘O</kbd></li>
+          <li><b>Graph</b><span>Nearby links or the whole vault</span><kbd>⇧⌘G</kbd></li>
         </ul>
       </div>
       <div class="shot">
@@ -388,26 +415,26 @@ graph LR
   <section id="features" class="wrap">
     <div class="head">
       <h2>Made for writing every day.</h2>
-      <p>The parts of a daily notebook, each one a shortcut away.</p>
+      <p>Everything a daily notebook needs, each part a shortcut away.</p>
     </div>
     <div class="features">
-      <div><h3>Find any note</h3><p><kbd>⌘O</kbd> by name, <kbd>⇧⌘F</kbd> through the text of every note as you type.</p></div>
-      <div><h3>Tabs that stay put</h3><p>Up in the title bar and back again at launch. <kbd>⌘</kbd>-click a note to open a new one.</p></div>
+      <div><h3>Find any note</h3><p><kbd>⌘O</kbd> jumps to a note by name. <kbd>⇧⌘F</kbd> searches the text of every note as you type.</p></div>
+      <div><h3>Tabs that come back</h3><p>Tabs sit in the title bar and reopen at launch. <kbd>⌘</kbd>-click a note to open it in a new tab.</p></div>
       <div><h3>Links that keep up</h3><p>Type <code>[[</code> for suggestions. Renaming a note updates every link to it.</p></div>
       <div><h3>A page for today</h3><p><kbd>⌘D</kbd> opens today's note; <kbd>⌥⌘N</kbd> starts one from any template.</p></div>
       <div><h3>Capture from anywhere</h3><p><kbd>⌃⌥N</kbd> in any app adds a line to your inbox without switching windows.</p></div>
-      <div><h3>Pictures in the text</h3><p>Paste or drop an image. It's saved beside your notes and shown inline.</p></div>
+      <div><h3>Pictures in the text</h3><p>Paste or drop an image. Writer saves it in your vault and shows it inline.</p></div>
       <div><h3>Focus when you need it</h3><p><kbd>⇧⌘L</kbd> dims all but your paragraph; <kbd>⌥⌘[</kbd> folds a section away.</p></div>
-      <div><h3>Every command by name</h3><p><kbd>⇧⌘P</kbd> runs anything. Vim keys are a switch in Settings.</p></div>
-      <div><h3>Share a page</h3><p>PDF, HTML or rich text, or <kbd>⌥⇧⌘E</kbd> for one web page with pictures inside.</p></div>
+      <div><h3>Every command by name</h3><p><kbd>⇧⌘P</kbd> runs any command. Vim keys are one switch away in Settings.</p></div>
+      <div><h3>Share a page</h3><p>Export to PDF, HTML or rich text. <kbd>⌥⇧⌘E</kbd> makes one web page with its pictures inside.</p></div>
     </div>
   </section>
 
   <section id="settings" class="wrap">
     <div class="split flip">
       <div class="head">
-        <h2>More room for the note.</h2>
-        <p>Version 0.11 moved tabs into the title bar and gave Settings a window of its own. Pick from four themes, any accent colour, and light, dark or automatic. Buttons and panels ease in and out, and hold still if you've turned on Reduce Motion.</p>
+        <h2>Make it look like yours.</h2>
+        <p>Four themes, any accent colour, and light, dark or automatic appearance. Tabs live in the title bar to leave more room for the note, and animations hold still when Reduce Motion is on.</p>
       </div>
       <div class="shot">
         <img class="only-light" src="/img/settings-light.webp" alt="Writer's Settings window on Appearance: four theme previews, the light and dark choice, accent colours and the translucency switch" width="1612" height="1212" loading="lazy">
@@ -420,7 +447,7 @@ graph LR
     <section class="wrap">
       <div class="head">
         <h2>Quick, even with 10,000 notes.</h2>
-        <p>Writer is built on AppKit and TextKit, with no browser engine behind the editor. These are the numbers from its own benchmark.</p>
+        <p>Writer is written in Swift on AppKit and TextKit, with no browser engine behind the editor. These numbers come from its own benchmark.</p>
       </div>
       <div class="figures">
         <div><strong>0.35 s</strong><span>to a window with a note open</span></div>
@@ -443,7 +470,7 @@ graph LR
     <div class="split">
       <div class="head">
         <h2>Your notes stay plain files.</h2>
-        <p>Writer reads and writes <code>.md</code> files in a folder you pick and watches it for changes, so iCloud Drive, Dropbox and git keep working. Obsidian vaults open as they are.</p>
+        <p>Writer reads and writes <code>.md</code> files in a folder you choose and watches it for changes, so iCloud Drive, Dropbox and git keep working. There is no database and no account.</p>
       </div>
       <div class="window">
         <div class="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="name">~/Documents/Notes</span></div>
@@ -467,9 +494,9 @@ graph LR
       <div class="head">
         <h2>Free and open source.</h2>
       </div>
-      <div class="muted">
-        <p style="margin-bottom:16px">Writer is released under the MIT licence: about 9,000 lines of Swift. The only third-party code is MathJax and Mermaid, bundled to draw formulas and diagrams. You can read it, change it and ship your own version.</p>
-        <p>There's no account and no analytics. The only network request Writer makes is the update check, and that only happens when you turn it on or choose Check for Updates.</p>
+      <div class="prose">
+        <p>Writer is about 9,000 lines of Swift under the MIT licence. The only third-party code is MathJax and Mermaid, bundled to draw formulas and diagrams.</p>
+        <p>There are no analytics. The only network request Writer makes is the update check, and it runs only if you turn it on or choose Check for Updates.</p>
       </div>
     </div>
   </section>
@@ -477,11 +504,12 @@ graph LR
   <section id="install" class="wrap">
     <div class="head">
       <h2>Install it in a minute.</h2>
+      <p>Writer runs on macOS 13 or later, on Apple Silicon and Intel.</p>
     </div>
     <ol class="steps">
       <li><h3>Download</h3><p>Get <a href="/download/Writer.dmg" download>Writer.dmg</a> and open it.</p></li>
       <li><h3>Drag to Applications</h3><p>Drop Writer on the Applications folder in the window that appears.</p></li>
-      <li><h3>Open it once</h3><p>Writer isn't notarized yet. If macOS stops it, open System Settings, then Privacy &amp; Security, and click Open Anyway.</p></li>
+      <li><h3>Open it once</h3><p>Writer isn't notarized yet. If macOS blocks it, go to System Settings, Privacy &amp; Security, and click Open Anyway.</p></li>
     </ol>
     <p class="note">From Terminal instead: <code>xattr -dr com.apple.quarantine /Applications/Writer.app</code>. Prefer a zip? <a href="/download/Writer.zip" download>Writer.zip</a>.</p>
   </section>
@@ -489,6 +517,7 @@ graph LR
   <section id="shortcuts" class="wrap">
     <div class="head">
       <h2>Keep your hands on the keys.</h2>
+      <p>The ones you will use every day. The command palette lists the rest.</p>
     </div>
     <div class="keys">
       <div><span>Quick Open or create</span><kbd>⌘O</kbd></div>
@@ -505,8 +534,8 @@ graph LR
   </section>
 
   <div class="closing">
-    <h2>Start writing in a second.</h2>
-    <p>Free for macOS 13 or later. 3.6 MB.</p>
+    <h2>Open your vault in a second.</h2>
+    <p>Free and open source. 3.6 MB, for macOS 13 or later.</p>
     <a class="btn" href="/download/Writer.dmg" download>Download Writer</a>
   </div>
 </main>
@@ -514,7 +543,7 @@ graph LR
 <footer>
   <div class="wrap">
     <span>Writer, MIT licence</span>
-    <span><a href="#features">Features</a> &nbsp;·&nbsp; <a href="#speed">Speed</a> &nbsp;·&nbsp; <a href="#install">Install</a> &nbsp;·&nbsp; <a href="#shortcuts">Shortcuts</a></span>
+    <span><a href="#obsidian">From Obsidian</a> &nbsp;·&nbsp; <a href="#features">Features</a> &nbsp;·&nbsp; <a href="#speed">Speed</a> &nbsp;·&nbsp; <a href="#open">Open source</a> &nbsp;·&nbsp; <a href="#install">Install</a> &nbsp;·&nbsp; <a href="#shortcuts">Shortcuts</a></span>
   </div>
 </footer>
 
