@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Writer: a lightweight Obsidian alternative for Mac, written in Swift</title>
-<meta name="description" content="Writer is a lightweight Obsidian alternative for macOS, written in Swift. It opens your existing vault in about a third of a second, idles at around 55 MB of memory, and downloads at 3.6 MB. Free and open source.">
-<meta property="og:title" content="Writer: a lightweight Obsidian alternative for Mac">
-<meta property="og:description" content="A native Swift app that opens your Obsidian vault as it is: wiki links, backlinks, a link graph, math and diagrams. Free and open source, 3.6 MB.">
+<title>Writer: fast plain-text notes for Mac</title>
+<meta name="description" content="Writer is a fast Markdown notebook for macOS and a lightweight Obsidian alternative. It opens in about a third of a second, keeps every note as a plain .md file, and opens Obsidian vaults as they are. Free and open source, 3.6 MB.">
+<meta property="og:title" content="Writer: fast plain-text notes for Mac">
+<meta property="og:description" content="A lightweight Obsidian alternative for the Mac. Live preview, tabs, backlinks, a link graph, math and diagrams. Free and open source, 3.6 MB.">
 <meta property="og:image" content="/img/og.jpg">
 <meta name="theme-color" content="#fbfbfc">
 <link rel="icon" href="/icon.png">
@@ -92,6 +92,7 @@ header.top .wrap { height: 100%; display: flex; align-items: center; gap: 28px; 
 .nav { margin-left: auto; display: flex; align-items: center; gap: 24px; font-size: var(--t-sm); }
 .nav a { color: var(--muted); text-decoration: none; transition: color .15s var(--ease); }
 .nav a:hover { color: var(--text); }
+.nav .btn, .nav .btn:hover { color: var(--bg); }
 @media (max-width: 820px) { .nav .hide-sm { display: none; } }
 .theme {
   width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--paper);
@@ -286,8 +287,8 @@ footer a:hover { color: var(--text); }
 <div class="hero">
   <div class="wrap rise">
     <a class="pill" href="#speed"><b>0.11.1</b>Big notes open six times faster</a>
-    <h1>The lightweight<br> <span class="dim">Obsidian alternative.</span></h1>
-    <p class="lede">A native Mac app written in Swift, not Electron. It opens your vault in a third of a second and idles at about 55&nbsp;MB of memory. Free and open source.</p>
+    <h1>Plain-text notes that open<br> <span class="dim">in a third of a second.</span></h1>
+    <p class="lede">A lightweight Obsidian alternative for the Mac. Every note stays a Markdown file in a folder you choose. Free and open source.</p>
     <div>
       <a class="btn" href="/download/Writer.dmg" download>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.27-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.66 1.37-.58.67-1.1 1.76-.96 2.8 1.01.08 2.05-.52 2.68-1.28z"/></svg>
@@ -348,7 +349,7 @@ Ship the <span class="s">**</span>first build<span class="s">**</span> and the <
     <div class="split">
       <div class="head">
         <h2>Bring your Obsidian vault.</h2>
-        <p>Choose the vault folder and start writing. Nothing is imported or converted, so Writer and Obsidian can work on the same files side by side.</p>
+        <p>Choose your vault folder and start writing. Writer reads the same files Obsidian does, so you can use both apps on one vault.</p>
         <p class="aside">Writer has no plugins. If your setup depends on community plugins, Obsidian is still the better fit.</p>
       </div>
       <ul class="list">
@@ -447,7 +448,7 @@ graph LR
     <section class="wrap">
       <div class="head">
         <h2>Quick, even with 10,000 notes.</h2>
-        <p>Writer is written in Swift on AppKit and TextKit, with no browser engine behind the editor. These numbers come from its own benchmark.</p>
+        <p>Writer is a native Swift app built on AppKit and TextKit. These numbers come from its own benchmark.</p>
       </div>
       <div class="figures">
         <div><strong>0.35 s</strong><span>to a window with a note open</span></div>
@@ -534,7 +535,7 @@ graph LR
   </section>
 
   <div class="closing">
-    <h2>Open your vault in a second.</h2>
+    <h2>Start writing in a second.</h2>
     <p>Free and open source. 3.6 MB, for macOS 13 or later.</p>
     <a class="btn" href="/download/Writer.dmg" download>Download Writer</a>
   </div>
