@@ -1,16 +1,21 @@
-// Draws Writer's app icon and writes Resources/AppIcon.icns plus site/icon.png.
+// Draws Writer's app icon and writes Resources/AppIcon.icns, site/icon.png and the site's favicons.
 // Run: swift scripts/make-icon.swift
 import AppKit
 
-func render(_ px: Int) -> NSBitmapImageRep {
+/// `tight` crops to the tile itself (no margin or shadow), for favicons; `opaque` fills the corners too.
+/// Below 64 px the note is drawn in three chunky strokes so it still reads in a browser tab.
+func render(_ px: Int, tight: Bool = false, opaque: Bool = false) -> NSBitmapImageRep {
+    let small = px < 64
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px, bitsPerSample: 8,
                                samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    let s = CGFloat(px) / 1024
+    let s = CGFloat(px) / (tight ? 824 : 1024)
     let ctx = NSGraphicsContext.current!.cgContext
     ctx.scaleBy(x: s, y: s)
+    if tight { ctx.translateBy(x: -100, y: -100) }
+    if opaque { NSColor(srgbRed: 0.965, green: 0.969, blue: 0.976, alpha: 1).setFill(); NSRect(x: 0, y: 0, width: 1024, height: 1024).fill() }
     func rgb(_ hex: UInt32, _ a: CGFloat = 1) -> NSColor {
         NSColor(srgbRed: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: a)
     }
@@ -43,12 +48,12 @@ func render(_ px: Int) -> NSBitmapImageRep {
     let inkC = rgb(0x111318), textC = rgb(0xC4C8D1)
 
     // "#", drawn from the system font's black weight and placed by its ink bounds.
-    let font = NSFont.systemFont(ofSize: 260, weight: .black) as CTFont
+    let font = NSFont.systemFont(ofSize: small ? 400 : 260, weight: .black) as CTFont
     var ch: [UniChar] = Array("#".utf16), glyph = CGGlyph(0)
     CTFontGetGlyphsForCharacters(font, &ch, &glyph, 1)
     let hash = CTFontCreatePathForGlyph(font, glyph, nil)!
     let hb = hash.boundingBoxOfPath
-    let left: CGFloat = 214, width: CGFloat = 596, headTop: CGFloat = 742
+    let left: CGFloat = small ? 196 : 214, width: CGFloat = small ? 632 : 596, headTop: CGFloat = small ? 812 : 742
     ctx.saveGState()
     ctx.translateBy(x: left - hb.minX, y: headTop - hb.maxY)
     ctx.addPath(hash)
@@ -56,8 +61,15 @@ func render(_ px: Int) -> NSBitmapImageRep {
     ctx.fillPath()
     ctx.restoreGState()
     let headMid = headTop - hb.height / 2
-    let headX = left + hb.width + 44
-    bar(headX, headMid - 32, left + width - headX, 64, inkC)   // heading text
+    let headX = left + hb.width + (small ? 60 : 44)
+    bar(headX, headMid - (small ? 60 : 32), left + width - headX, small ? 120 : 64, inkC)   // heading text
+
+    if small {
+        // One highlighted line under the heading.
+        rgb(0xFFD84A).setFill()
+        NSBezierPath(roundedRect: NSRect(x: left - 16, y: 232, width: width + 32, height: 210), xRadius: 40, yRadius: 40).fill()
+        bar(left + 44, 287, width - 88, 100, inkC)
+    } else {
 
     // Three body lines, evenly spaced; the middle one has a ==highlighted== phrase.
     let l1: CGFloat = 498, l2: CGFloat = 406, l3: CGFloat = 314, h: CGFloat = 40
@@ -77,13 +89,14 @@ func render(_ px: Int) -> NSBitmapImageRep {
     // The caret, where you're typing.
     inkC.setFill()
     NSBezierPath(roundedRect: NSRect(x: left + 406, y: l3 - 34, width: 18, height: 68), xRadius: 9, yRadius: 9).fill()
+    }
 
     NSGraphicsContext.restoreGraphicsState()
 
     // Hairline edge so the white tile holds its shape on a light Dock.
     rgb(0x111318, 0.10).setStroke()
     let rim = NSBezierPath(roundedRect: tile.insetBy(dx: 1, dy: 1), xRadius: 184, yRadius: 184)
-    rim.lineWidth = 2
+    rim.lineWidth = small ? 28 : 2
     rim.stroke()
 
     NSGraphicsContext.restoreGraphicsState()
@@ -109,4 +122,11 @@ try p.run(); p.waitUntilExit()
 let site = root.appendingPathComponent("site")
 try? fm.createDirectory(at: site, withIntermediateDirectories: true)
 try render(512).representation(using: .png, properties: [:])!.write(to: site.appendingPathComponent("icon.png"))
-print("Wrote Resources/AppIcon.icns and site/icon.png")
+// Favicons: cropped to the tile so it fills a browser tab, an .ico with 16/32/48 px, and an opaque
+// square for iOS home screens (which round the corners themselves).
+try render(64, tight: true).representation(using: .png, properties: [:])!.write(to: site.appendingPathComponent("favicon.png"))
+try render(180, tight: true, opaque: true).representation(using: .png, properties: [:])!.write(to: site.appendingPathComponent("apple-touch-icon.png"))
+let ico = CGImageDestinationCreateWithURL(site.appendingPathComponent("favicon.ico") as CFURL, "com.microsoft.ico" as CFString, 3, nil)!
+for px in [16, 32, 48] { CGImageDestinationAddImage(ico, render(px, tight: true).cgImage!, nil) }
+guard CGImageDestinationFinalize(ico) else { fatalError("Couldn't write favicon.ico") }
+print("Wrote Resources/AppIcon.icns, site/icon.png and favicons")
