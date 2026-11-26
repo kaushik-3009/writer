@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 440" width="1000" height="440" role="img" aria-labelledby="t d">
+  <title id="t">How Writer is put together</title>
+  <desc id="d">A folder of Markdown files is read and watched by Vault. Vault feeds a vault window with a sidebar, an editor and a side panel. Inside the editor, EditorViewController handles typing, commands and autosave, MarkdownHighlighter styles changed paragraphs, and MarkdownLayoutManager hides syntax and draws checkboxes and figures. Figures renders math and diagrams once in a hidden web view. MarkdownHTML turns notes into HTML for print and export.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #111318; }
+    .t { font-size: 16px; font-weight: 700; }
+    .s { font-size: 13px; fill: #4f5461; }
+    .g { font-size: 13px; font-weight: 600; fill: #4f5461; }
+    .box { fill: #ffffff; stroke: #c9ccd4; stroke-width: 1.5; }
+    .group { fill: #f0f1f4; stroke: #e2e4e9; stroke-width: 1.5; }
+    .disk { fill: #fff6cc; stroke: #e6b800; stroke-width: 1.5; }
+    .a { stroke: #6a6f7c; stroke-width: 1.6; fill: none; }
+    .head { fill: #6a6f7c; }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #ededf0; }
+      .s, .g { fill: #a7abb6; }
+      .box { fill: #1b1c22; stroke: #3a3d48; }
+      .group { fill: #16171c; stroke: #2a2c34; }
+      .disk { fill: #3a3112; stroke: #c9a227; }
+      .a { stroke: #8d919d; }
+      .head { fill: #8d919d; }
+    }
+  </style>
+  <defs>
+    <marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+  </defs>
+
+  <!-- On disk -->
+  <rect class="disk" x="16" y="160" width="180" height="100" rx="12"/>
+  <text class="t" x="34" y="194">Your vault folder</text>
+  <text class="s" x="34" y="218">plain .md files</text>
+  <text class="s" x="34" y="238">and attachments</text>
+
+  <!-- Vault -->
+  <rect class="box" x="246" y="160" width="190" height="100" rx="12"/>
+  <text class="t" x="264" y="194">Vault</text>
+  <text class="s" x="264" y="218">scans, watches, searches,</text>
+  <text class="s" x="264" y="238">finds backlinks</text>
+
+  <path class="a" d="M200 210 H242" marker-start="url(#m)" marker-end="url(#m)"/>
+
+  <!-- Vault window -->
+  <rect class="group" x="482" y="16" width="502" height="408" rx="16"/>
+  <text class="g" x="502" y="44">Vault window</text>
+
+  <rect class="box" x="502" y="60" width="230" height="64" rx="10"/>
+  <text class="t" x="518" y="88">Sidebar</text>
+  <text class="s" x="518" y="109">folder tree</text>
+
+  <rect class="box" x="750" y="60" width="214" height="64" rx="10"/>
+  <text class="t" x="766" y="88">Side panel</text>
+  <text class="s" x="766" y="109">properties, backlinks, graph</text>
+
+  <rect class="box" x="502" y="164" width="230" height="64" rx="10"/>
+  <text class="t" x="518" y="192">EditorViewController</text>
+  <text class="s" x="518" y="213">typing, commands, autosave</text>
+
+  <rect class="box" x="502" y="258" width="230" height="64" rx="10"/>
+  <text class="t" x="518" y="286">MarkdownHighlighter</text>
+  <text class="s" x="518" y="307">restyles changed paragraphs</text>
+
+  <rect class="box" x="502" y="352" width="230" height="64" rx="10"/>
+  <text class="t" x="518" y="380">MarkdownLayoutManager</text>
+  <text class="s" x="518" y="401">hides syntax, draws widgets</text>
+
+  <rect class="box" x="750" y="258" width="214" height="64" rx="10"/>
+  <text class="t" x="766" y="286">MarkdownHTML</text>
+  <text class="s" x="766" y="307">print, PDF, HTML, publish</text>
+
+  <rect class="box" x="750" y="352" width="214" height="64" rx="10"/>
+  <text class="t" x="766" y="380">Figures</text>
+  <text class="s" x="766" y="401">math and diagrams, cached</text>
+
+  <!-- Flows -->
+  <path class="a" d="M440 192 C462 192 462 92 498 92" marker-end="url(#m)"/>
+  <path class="a" d="M440 228 C462 228 462 196 498 196" marker-start="url(#m)" marker-end="url(#m)"/>
+  <path class="a" d="M617 232 V254" marker-end="url(#m)"/>
+  <path class="a" d="M617 326 V348" marker-end="url(#m)"/>
+  <path class="a" d="M746 384 H736" marker-end="url(#m)"/>
+</svg>
