@@ -183,6 +183,7 @@ section.wrap { margin-top: var(--section); }
 .dots i { width: 12px; height: 12px; border-radius: 50%; display: block; }
 .dots i:nth-child(1) { background: #ff5f57; } .dots i:nth-child(2) { background: #febc2e; } .dots i:nth-child(3) { background: #28c840; }
 .bar .name { color: var(--faint); font-size: var(--t-sm); margin-left: 10px; }
+@media (max-width: 480px) { .demo .bar .name { display: none; } }
 .seg { margin-left: auto; display: inline-flex; padding: 3px; border-radius: 9px; background: var(--bg); border: 1px solid var(--line); }
 .seg button {
   font: 500 var(--t-sm)/1 var(--sans); color: var(--muted); background: none; border: 0; padding: 7px 12px; border-radius: 7px; cursor: pointer;
@@ -288,7 +289,7 @@ footer a:hover { color: var(--text); }
 
 <div class="hero">
   <div class="wrap rise">
-    <a class="pill" href="#speed"><b>0.12.0</b>A new icon, and big notes open six times faster</a>
+    <a class="pill" href="https://github.com/kaushik-3009/writer/releases"><b>0.12.0</b>Release notes</a>
     <h1>Plain-text notes that open<br> <span class="dim">in a third of a second.</span></h1>
     <p class="lede">A lightweight Obsidian alternative for the Mac. Every note stays a Markdown file in a folder you choose. Free and open source.</p>
     <div>
@@ -304,15 +305,14 @@ footer a:hover { color: var(--text); }
       <img class="only-light" src="/img/hero-light.webp" alt="Writer in light mode: a sidebar of notes, four tabs in the title bar, a note with checklists and highlights, backlinks in the side panel, and a status bar" width="2688" height="1808">
       <img class="only-dark" src="/img/hero-dark.webp" alt="Writer in dark mode: a sidebar of notes, four tabs in the title bar, a note with checklists and highlights, backlinks in the side panel, and a status bar" width="2688" height="1808" loading="lazy">
     </div>
-    <p class="caption">Folders on the left, open notes as tabs in the title bar, and backlinks in the side panel.</p>
   </div>
 </div>
 
 <main>
   <section id="preview" class="wrap">
     <div class="head center">
-      <h2>Read a clean page while you write.</h2>
-      <p>Markdown marks show only on the line you're editing. The file on disk stays plain text that any app can open.</p>
+      <h2>Live preview</h2>
+      <p>Markdown syntax shows only on the line you're editing.</p>
     </div>
     <div class="demo">
       <div class="window">
@@ -343,16 +343,15 @@ Ship the <span class="s">**</span>first build<span class="s">**</span> and the <
           </div>
         </div>
       </div>
-      <p class="hint">Hover a line to see its syntax, tick a box, or switch to the file on disk.</p>
     </div>
   </section>
 
   <section id="obsidian" class="wrap">
     <div class="split">
       <div class="head">
-        <h2>Bring your Obsidian vault.</h2>
-        <p>Choose your vault folder and start writing. Writer reads the same files Obsidian does, so you can use both apps on one vault.</p>
-        <p class="aside">Writer has no plugins. If your setup depends on community plugins, Obsidian is still the better fit.</p>
+        <h2>Bring your Obsidian vault</h2>
+        <p>Open your vault folder as it is. Both apps can use it at the same time.</p>
+        <p class="aside">Writer doesn't support plugins.</p>
       </div>
       <ul class="list">
         <li><b>Links</b><span><code>[[wiki links]]</code>, <code>![[embeds]]</code> and Markdown links</span></li>
@@ -360,7 +359,6 @@ Ship the <span class="s">**</span>first build<span class="s">**</span> and the <
         <li><b>Properties</b><span>Front matter, read and edited as fields</span></li>
         <li><b>Daily notes</b><span>Templates with the same date formats</span></li>
         <li><b>Graph</b><span>Backlinks, unlinked mentions and a link graph</span></li>
-        <li><b>Footprint</b><span>A 2.1 MB app built on AppKit, about 55 MB of memory</span></li>
       </ul>
     </div>
   </section>
@@ -369,8 +367,8 @@ Ship the <span class="s">**</span>first build<span class="s">**</span> and the <
     <div class="split">
       <div>
         <div class="head">
-          <h2>Everything about a note, beside it.</h2>
-          <p>The side panel shows four views of the note you're in. <kbd>⌥⌘0</kbd> shows or hides it, and Writer remembers your choice.</p>
+          <h2>Side panel</h2>
+          <p>Four views of the current note. <kbd>⌥⌘0</kbd> shows or hides it.</p>
         </div>
         <ul class="list">
           <li><b>Properties</b><span>Front matter as fields</span><kbd>⌥⌘I</kbd></li>
@@ -389,8 +387,8 @@ Ship the <span class="s">**</span>first build<span class="s">**</span> and the <
   <section id="math" class="wrap">
     <div class="split flip">
       <div class="head">
-        <h2>Formulas and diagrams, drawn in place.</h2>
-        <p>Write LaTeX between <code>$</code> signs or a <code>```mermaid</code> fence. Writer renders it in the note and shows the source again when you click. MathJax and Mermaid are bundled, so it works offline.</p>
+        <h2>Math and diagrams</h2>
+        <p>LaTeX between <code>$</code> signs and <code>```mermaid</code> fences render in the note. Click one to edit it. Works offline.</p>
       </div>
       <div class="pair">
         <div class="window">
@@ -417,27 +415,26 @@ graph LR
 
   <section id="features" class="wrap">
     <div class="head">
-      <h2>Made for writing every day.</h2>
-      <p>Everything a daily notebook needs, each part a shortcut away.</p>
+      <h2>Features</h2>
     </div>
     <div class="features">
-      <div><h3>Find any note</h3><p><kbd>⌘O</kbd> jumps to a note by name. <kbd>⇧⌘F</kbd> searches the text of every note as you type.</p></div>
-      <div><h3>Tabs that come back</h3><p>Tabs sit in the title bar and reopen at launch. <kbd>⌘</kbd>-click a note to open it in a new tab.</p></div>
-      <div><h3>Links that keep up</h3><p>Type <code>[[</code> for suggestions. Renaming a note updates every link to it.</p></div>
-      <div><h3>A page for today</h3><p><kbd>⌘D</kbd> opens today's note; <kbd>⌥⌘N</kbd> starts one from any template.</p></div>
-      <div><h3>Capture from anywhere</h3><p><kbd>⌃⌥N</kbd> in any app adds a line to your inbox without switching windows.</p></div>
-      <div><h3>Pictures in the text</h3><p>Paste or drop an image. Writer saves it in your vault and shows it inline.</p></div>
-      <div><h3>Focus when you need it</h3><p><kbd>⇧⌘L</kbd> dims all but your paragraph; <kbd>⌥⌘[</kbd> folds a section away.</p></div>
-      <div><h3>Every command by name</h3><p><kbd>⇧⌘P</kbd> runs any command. Vim keys are one switch away in Settings.</p></div>
-      <div><h3>Share a page</h3><p>Export to PDF, HTML or rich text. <kbd>⌥⇧⌘E</kbd> makes one web page with its pictures inside.</p></div>
+      <div><h3>Search</h3><p><kbd>⌘O</kbd> finds a note by name. <kbd>⇧⌘F</kbd> searches every note's text.</p></div>
+      <div><h3>Tabs</h3><p>In the title bar, restored at launch. <kbd>⌘</kbd>-click a note for a new tab.</p></div>
+      <div><h3>Links</h3><p>Type <code>[[</code> for suggestions. Renaming a note updates links to it.</p></div>
+      <div><h3>Daily notes</h3><p><kbd>⌘D</kbd> opens today's note. <kbd>⌥⌘N</kbd> uses a template.</p></div>
+      <div><h3>Quick capture</h3><p><kbd>⌃⌥N</kbd> from any app adds a line to your inbox.</p></div>
+      <div><h3>Images</h3><p>Paste or drop an image to save it in your vault and show it inline.</p></div>
+      <div><h3>Focus and folding</h3><p><kbd>⇧⌘L</kbd> dims other paragraphs. <kbd>⌥⌘[</kbd> folds a section.</p></div>
+      <div><h3>Command palette</h3><p><kbd>⇧⌘P</kbd> runs any command. Optional Vim keys.</p></div>
+      <div><h3>Export</h3><p>PDF, HTML or rich text. <kbd>⌥⇧⌘E</kbd> saves a single web page.</p></div>
     </div>
   </section>
 
   <section id="settings" class="wrap">
     <div class="split flip">
       <div class="head">
-        <h2>Make it look like yours.</h2>
-        <p>Four themes, any accent colour, and light, dark or automatic appearance. Tabs live in the title bar to leave more room for the note, and animations hold still when Reduce Motion is on.</p>
+        <h2>Themes</h2>
+        <p>Four themes, any accent colour, light or dark.</p>
       </div>
       <div class="shot">
         <img class="only-light" src="/img/settings-light.webp" alt="Writer's Settings window on Appearance: four theme previews, the light and dark choice, accent colours and the translucency switch" width="1612" height="1212" loading="lazy">
@@ -449,8 +446,8 @@ graph LR
   <div class="band" id="speed">
     <section class="wrap">
       <div class="head">
-        <h2>Quick, even with 10,000 notes.</h2>
-        <p>Writer is a native Swift app built on AppKit and TextKit. These numbers come from its own benchmark.</p>
+        <h2>Fast with 10,000 notes</h2>
+        <p>A native Swift app on AppKit and TextKit.</p>
       </div>
       <div class="figures">
         <div><strong>0.35 s</strong><span>to a window with a note open</span></div>
@@ -465,15 +462,15 @@ graph LR
         <tr><th>Memory, idle with a note open</th><td>~55 MB</td></tr>
         <tr><th>Memory after opening 900 notes in a row</th><td>no growth</td></tr>
       </table>
-      <p class="note">Apple Silicon MacBook, warm start, measured with <code>scripts/bench.sh</code> on a generated 10,000-note vault. The first search after a restart is slower while macOS reads the files from disk.</p>
+      <p class="note">Apple Silicon MacBook, warm start, <code>scripts/bench.sh</code> on a 10,000-note vault.</p>
     </section>
   </div>
 
   <section id="files" class="wrap">
     <div class="split">
       <div class="head">
-        <h2>Your notes stay plain files.</h2>
-        <p>Writer reads and writes <code>.md</code> files in a folder you choose and watches it for changes, so iCloud Drive, Dropbox and git keep working. There is no database and no account.</p>
+        <h2>Your notes stay plain files</h2>
+        <p><code>.md</code> files in a folder you choose. Sync with iCloud Drive, Dropbox or git.</p>
       </div>
       <div class="window">
         <div class="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="name">~/Documents/Notes</span></div>
@@ -495,32 +492,29 @@ graph LR
   <section id="open" class="wrap">
     <div class="split">
       <div class="head">
-        <h2>Free and open source.</h2>
+        <h2>Free and open source</h2>
       </div>
       <div class="prose">
-        <p>Writer is about 9,000 lines of Swift under the MIT licence. The only third-party code is MathJax and Mermaid, bundled to draw formulas and diagrams. The source, issues and releases are on <a href="https://github.com/kaushik-3009/writer">GitHub</a>.</p>
-        <p>There are no analytics. The only network request Writer makes is the update check, and it runs only if you turn it on or choose Check for Updates.</p>
+        <p>MIT licence. Source on <a href="https://github.com/kaushik-3009/writer">GitHub</a>.</p>
+        <p>No account and no analytics. Writer only goes online to check for updates.</p>
       </div>
     </div>
   </section>
 
   <section id="install" class="wrap">
     <div class="head">
-      <h2>Install it in a minute.</h2>
-      <p>Writer runs on macOS 13 or later, on Apple Silicon and Intel.</p>
+      <h2>Install</h2>
     </div>
     <ol class="steps">
       <li><h3>Download</h3><p>Get <a href="/download/Writer.dmg" download>Writer.dmg</a> and open it.</p></li>
-      <li><h3>Drag to Applications</h3><p>Drop Writer on the Applications folder in the window that appears.</p></li>
-      <li><h3>Open it once</h3><p>Writer isn't notarized yet. If macOS blocks it, go to System Settings, Privacy &amp; Security, and click Open Anyway.</p></li>
+      <li><h3>Drag to Applications</h3><p>Drop Writer on the Applications folder.</p></li>
+      <li><h3>Allow it</h3><p>Writer isn't notarized yet. If macOS blocks it, click Open Anyway in System Settings ▸ Privacy &amp; Security.</p></li>
     </ol>
-    <p class="note">From Terminal instead: <code>xattr -dr com.apple.quarantine /Applications/Writer.app</code>. Prefer a zip? <a href="/download/Writer.zip" download>Writer.zip</a>.</p>
   </section>
 
   <section id="shortcuts" class="wrap">
     <div class="head">
-      <h2>Keep your hands on the keys.</h2>
-      <p>The ones you will use every day. The command palette lists the rest.</p>
+      <h2>Shortcuts</h2>
     </div>
     <div class="keys">
       <div><span>Quick Open or create</span><kbd>⌘O</kbd></div>
@@ -537,8 +531,8 @@ graph LR
   </section>
 
   <div class="closing">
-    <h2>Start writing in a second.</h2>
-    <p>Free and open source. 2.1 MB, for macOS 13 or later.</p>
+    <h2>Start writing in a second</h2>
+    <p>Free. 2.1 MB. macOS 13 or later.</p>
     <a class="btn" href="/download/Writer.dmg" download>Download Writer</a>
   </div>
 </main>
@@ -546,7 +540,7 @@ graph LR
 <footer>
   <div class="wrap">
     <span>Writer, MIT licence &nbsp;·&nbsp; <a href="https://github.com/kaushik-3009/writer">GitHub</a></span>
-    <span><a href="#obsidian">From Obsidian</a> &nbsp;·&nbsp; <a href="#features">Features</a> &nbsp;·&nbsp; <a href="#speed">Speed</a> &nbsp;·&nbsp; <a href="#open">Open source</a> &nbsp;·&nbsp; <a href="#install">Install</a> &nbsp;·&nbsp; <a href="#shortcuts">Shortcuts</a></span>
+    <span><a href="#features">Features</a> &nbsp;·&nbsp; <a href="#install">Install</a> &nbsp;·&nbsp; <a href="#shortcuts">Shortcuts</a></span>
   </div>
 </footer>
 

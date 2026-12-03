@@ -14,7 +14,6 @@ A Markdown notebook for the Mac and a lightweight Obsidian alternative. Every no
   <img alt="Version 0.12.0" src="https://img.shields.io/badge/version-0.12.0-FFD84A?style=flat-square">
   <img alt="Download 2.1 MB" src="https://img.shields.io/badge/download-2.1%20MB-111?style=flat-square">
   <img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-111?style=flat-square">
-  <img alt="Network: opt-in update checks only" src="https://img.shields.io/badge/network-opt--in%20updates%20only-111?style=flat-square">
 </p>
 
 <picture>
@@ -24,11 +23,11 @@ A Markdown notebook for the Mac and a lightweight Obsidian alternative. Every no
 
 </div>
 
-Writer is a native Mac app written in Swift on AppKit and TextKit. Notes are plain Markdown files in a folder you choose, so iCloud Drive, Dropbox, git and any other editor keep working. There's no database and no account.
+A native Swift app built on AppKit and TextKit. Notes sync with iCloud Drive, Dropbox or git.
 
-## Results
+## Performance
 
-Measured with [`scripts/bench.sh`](scripts/bench.sh) on an Apple Silicon MacBook, warm start, against a generated 10,000-note vault and a 5 MB note.
+Apple Silicon MacBook, warm start, [`scripts/bench.sh`](scripts/bench.sh) on a 10,000-note vault.
 
 | | Writer |
 |---|---|
@@ -42,11 +41,9 @@ Measured with [`scripts/bench.sh`](scripts/bench.sh) on an Apple Silicon MacBook
 | Memory after opening 900 notes in a row | flat (no growth) |
 | Download | 2.1 MB disk image (5.9 MB installed) |
 
-The first search after a restart takes around a second for 10,000 notes while macOS reads the files from disk.
-
 ## Coming from Obsidian
 
-Choose your vault folder and start writing. Writer reads the same files Obsidian does, so you can use both apps on one vault.
+Open your vault folder as it is. Both apps can use it at the same time.
 
 - **Links:** `[[wiki links]]`, `![[embeds]]` and Markdown links
 - **Markup:** `#tags`, `==highlights==`, tables and footnotes
@@ -54,42 +51,38 @@ Choose your vault folder and start writing. Writer reads the same files Obsidian
 - **Daily notes:** templates with the same date formats
 - **Graph:** backlinks, unlinked mentions and a link graph
 
-Writer has no plugins. If your setup depends on community plugins, Obsidian is still the better fit.
+Writer doesn't support plugins.
 
 ## Features
 
 | | |
 |---|---|
-| **Live preview** | Markdown syntax hides itself and appears on the line you're editing. Headings, **bold**, *italic*, ~~strike~~, ==highlights==, `code`, quotes, tables and rules all render inline. |
-| **Inline images** | `![[photo.png]]` shows the picture right in the note. Paste or drop an image and it is saved into `attachments/` for you. |
-| **Folding** | Collapse a section under its heading: click the chevron beside it, or **⌥⌘[** / **⌥⌘]**. Fold or unfold every heading at once with **⌥⇧⌘[** / **⌥⇧⌘]**. The file isn't touched. |
-| **Real checkboxes** | `- [ ]` tasks become clickable checkboxes. Toggle one with a click or **⌘↩**. |
-| **Wiki links** | Type `[[` to link notes, with autocomplete. Click a rendered link to follow it. Links to notes that don't exist yet create them. |
-| **Tabs** | In the title bar. Keep several notes open: **⌘T** new tab, **⌘W** close, **⌃Tab** to switch, **⌘-click** in the sidebar for a new tab. Tabs come back at launch. |
-| **Side panel** | Open by default (close it with **⌥⌘0** and it stays closed). Properties (**⌥⌘I**), backlinks (**⇧⌘B**), an outline of the note (**⌥⌘O**) and the graph (**⇧⌘G**) live in one panel on the right. Backlinks include *unlinked mentions* of the note's title. |
-| **Properties** | A note's front matter shown as fields: edit tags, aliases, dates and anything else, add or remove properties, and undo like any edit. YAML Writer can't safely rewrite is shown read-only. |
-| **Templates** | **⌥⌘N** creates a note from any file in `Templates/`, filling in `{{title}}`, `{{date}}`, `{{time}}`, `{{longdate}}` and `{{date:YYYY-MM-DD}}`-style formats. |
-| **Math & diagrams** | `$inline$` and `$$block$$` LaTeX, and ` ```mermaid ` fences, render in place. Click one to edit its source. They carry over to HTML and PDF export. |
-| **HTML** | Inline tags like `<kbd>` and blocks like `<details>` pass through to export, and are dimmed in the editor. |
-| **Multiple vaults** | **⇧⌘O** opens another vault in its own window. **⌃1**–**⌃9** switch between them, and they all reopen at launch. |
-| **Graph** | **⇧⌘G** draws your notes and their links in the side panel. See the current note's neighbourhood or the whole vault; click a dot to open it. |
-| **Status bar** | The note's path, word count, reading time and vault, always in view. |
-| **Pinned notes** | **⌥⌘P** keeps a note at the top of the sidebar. |
-| **Quick capture** | Turn it on in Settings, then **⌃⌥N** from any app jots a line into `Inbox.md` without leaving what you're doing. |
-| **Command palette** | **⇧⌘P** runs any command by name. **⇧⌘J** jumps to a heading. |
-| **Quick Open** | **⌘O** fuzzy-finds any note, recent ones first. Type a new name to create that note. |
-| **Vault search** | **⇧⌘F** searches the text of every note, in parallel, as you type. Click a `#tag` to search for it. |
-| **Daily notes** | **⌘D** opens today's note in `Journal/`, filled from `Templates/Daily.md` if you have one. |
-| **Focus & typewriter** | **⇧⌘L** dims everything but the paragraph you're writing. **⇧⌘T** keeps your line centred. |
-| **Smart editing** | Lists continue, Tab indents them, brackets close themselves, a selection wraps in `*` `_` `` ` `` `==`, and a URL pasted over text becomes a link. Move lines with **⌥⌘↑/↓**. |
-| **Print & export** | Print or save as PDF (**⌘P**), export HTML (**⇧⌘E**), or copy as rich text (**⌥⌘C**). |
-| **Publish** | **⌥⇧⌘E** saves a note as one self-contained web page, pictures embedded, light and dark, ready for any static host. |
-| **Vim keys** | Optional (Settings): normal, insert and visual modes, counts, `hjkl w b e 0 ^ $ gg G { }`, `d c y` with motions and `iw`/`aw`, `dd yy p u ⌃R`, `/ n N`. A block caret and the mode in the status bar. |
-| **Updates** | Writer ▸ Check for Updates installs a new version in place and relaunches. A daily check is opt-in; otherwise Writer never touches the network. |
-| **Calm motion** | Buttons glow on hover, the panel switcher slides, the palette eases in and notes fade up. Everything stills with Reduce Motion. |
-| **Appearance** | A Settings window (**⌘,**) in five sections: four themes (Graphite, Midnight, Paper, Ink), any accent colour, light, dark or follow the system, and an optional translucent sidebar. San Francisco, New York, SF Rounded or SF Mono; line spacing; text width; optional smart quotes. |
-| **Organise** | Drag notes and folders around the sidebar, sort by name or date, rename with automatic link updates. |
-| **Huge notes** | Multi-megabyte files open in milliseconds and are styled in the background, visible text first. |
+| **Live preview** | Syntax shows only on the line you're editing. Headings, emphasis, highlights, code, quotes and tables render inline. |
+| **Links** | Type `[[` for suggestions. Renaming a note updates links to it. |
+| **Images** | `![[photo.png]]` shows inline. Pasted or dropped images go to `attachments/`. |
+| **Checkboxes** | Click, or **⌘↩**, to toggle a `- [ ]` task. |
+| **Folding** | **⌥⌘[** / **⌥⌘]** folds a section. The file isn't changed. |
+| **Tabs** | In the title bar, restored at launch. **⌘T**, **⌘W**, **⌃Tab**. |
+| **Side panel** | Properties (**⌥⌘I**), backlinks (**⇧⌘B**), outline (**⌥⌘O**) and graph (**⇧⌘G**). **⌥⌘0** shows or hides it. |
+| **Properties** | Front matter as editable fields. |
+| **Backlinks** | Linked and unlinked mentions. |
+| **Graph** | The current note's links or the whole vault. |
+| **Quick Open** | **⌘O** finds a note by name or creates one. |
+| **Search** | **⇧⌘F** searches every note's text as you type. |
+| **Command palette** | **⇧⌘P** runs any command. **⇧⌘J** jumps to a heading. |
+| **Daily notes** | **⌘D** opens today's note in `Journal/`. |
+| **Templates** | **⌥⌘N** creates a note from `Templates/`, with Obsidian-style date formats. |
+| **Quick capture** | **⌃⌥N** from any app adds a line to `Inbox.md`. Off by default. |
+| **Math & diagrams** | LaTeX and Mermaid render in the note and in exports. |
+| **Focus** | **⇧⌘L** dims other paragraphs. **⇧⌘T** keeps your line centred. |
+| **Editing** | Lists continue, brackets close, selections wrap in `*` `_` `` ` `` `==`. **⌥⌘↑/↓** moves lines. |
+| **Export** | PDF (**⌘P**), HTML (**⇧⌘E**), rich text (**⌥⌘C**), or one web page (**⌥⇧⌘E**). |
+| **Multiple vaults** | **⇧⌘O** opens another vault in its own window. |
+| **Pinned notes** | **⌥⌘P** pins a note to the top of the sidebar. |
+| **Organise** | Drag to move, sort by name or date, rename with link updates. |
+| **Vim keys** | Optional normal, insert and visual modes. |
+| **Appearance** | Four themes, any accent colour, light or dark, four fonts. |
+| **Updates** | Writer ▸ Check for Updates. A daily check is optional. |
 
 <details>
 <summary><b>Keyboard shortcuts</b></summary>
@@ -120,25 +113,21 @@ Writer has no plugins. If your setup depends on community plugins, Obsidian is s
 
 ## How it works
 
-Notes go from disk to screen through four pieces: the vault reads and watches the folder, the editor handles typing, the highlighter restyles only the paragraphs you change, and the layout manager hides Markdown syntax and draws checkboxes, bullets and rendered figures.
-
 <p align="center">
   <img src="docs/architecture.svg" width="820" alt="Architecture: your vault folder of .md files is read and watched by Vault, which feeds a vault window. In the window, EditorViewController passes edits to MarkdownHighlighter, then MarkdownLayoutManager, which also draws formulas and diagrams from Figures. The sidebar, side panel and MarkdownHTML export sit beside the editor.">
 </p>
 
-- **Editor:** TextKit 1 with a custom `NSLayoutManager`. Syntax characters stay in the text and are laid out at zero width in live preview, so the file on disk is always plain Markdown.
-- **Highlighting:** incremental, one paragraph at a time. Code fences are tracked across edits instead of rescanned, and very large notes are styled in slices, visible text first.
-- **Vault:** scanned with `readdir`. Search reads files into reused buffers, skips non-matches with a case-folded byte prefilter, and runs on up to four cores, cancelling as you type.
-- **Figures:** math and diagrams render once in a hidden web view, which closes a few seconds later, and are cached as images.
-
-About 9,000 lines of Swift. The only third-party code is MathJax and Mermaid, bundled to draw formulas and diagrams.
+- **Editor:** TextKit 1 with a custom `NSLayoutManager`. Live preview lays syntax out at zero width; the text itself is unchanged.
+- **Highlighting:** one paragraph at a time. Large notes are styled visible text first.
+- **Vault:** scanned with `readdir`. Search uses a byte prefilter across up to four cores.
+- **Figures:** math and diagrams render once in a hidden web view and are cached as images.
 
 ## Install
 
-Download [Writer.dmg](https://writer-mac.vercel.app/download/Writer.dmg), open it and drag Writer to Applications. Writer isn't notarized yet, so the first time macOS may block it: go to **System Settings ▸ Privacy & Security** and click **Open Anyway**. After that, **Writer ▸ Check for Updates** keeps it current.
+Download [Writer.dmg](https://writer-mac.vercel.app/download/Writer.dmg) and drag Writer to Applications. Writer isn't notarized yet: if macOS blocks it, click **Open Anyway** in **System Settings ▸ Privacy & Security**.
 
-Building, testing, benchmarks and releases: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Building and testing: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE). Writer has no telemetry, no analytics and no account, and uses the network only to check for updates.
+[MIT](LICENSE). No telemetry or analytics.
