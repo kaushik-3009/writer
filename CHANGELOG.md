@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0
+
+- **New bundle ID**, `io.github.kaushik-3009.writer`, replacing the placeholder `local.writer.app`. Your settings (vaults, open tabs, theme and the rest) move over on first launch. Copies of 0.11.3 or older can't update themselves to this version: download it once from the website, and Check for Updates works again from here on.
+- Tests run on GitHub for every push and pull request.
+
 ## 0.11.3
 
 - **App icon redrawn as a note**: a Markdown `#` heading, lines of text, a phrase marked in highlighter yellow and the caret where you're typing, on paper white.

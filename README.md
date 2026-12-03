@@ -11,7 +11,7 @@ A Markdown notebook for the Mac and a lightweight Obsidian alternative. Every no
 
 <p>
   <img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-111?style=flat-square&logo=apple&logoColor=white">
-  <img alt="Version 0.11.3" src="https://img.shields.io/badge/version-0.11.3-FFD84A?style=flat-square">
+  <img alt="Version 0.12.0" src="https://img.shields.io/badge/version-0.12.0-FFD84A?style=flat-square">
   <img alt="Download 2.1 MB" src="https://img.shields.io/badge/download-2.1%20MB-111?style=flat-square">
   <img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-111?style=flat-square">
   <img alt="Network: opt-in update checks only" src="https://img.shields.io/badge/network-opt--in%20updates%20only-111?style=flat-square">
