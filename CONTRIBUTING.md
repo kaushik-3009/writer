@@ -97,9 +97,9 @@ cd site && npx vercel deploy --prod
 1. Bump `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist`.
 2. Add a section to `CHANGELOG.md`.
 3. Run `scripts/test.sh`, then `./build.sh dist`.
-4. Copy the zip and DMG to `site/download/Writer.zip` and `site/download/Writer.dmg`.
+4. Copy the zip and DMG to `site/download/Writer.zip` and `site/download/Writer.dmg`. That folder is ignored by git; the site deploy uploads it from your checkout.
 5. Update `site/version.json`. The in-app updater reads it and downloads the zip.
-6. Commit, tag `v<version>`, push, and create a GitHub release with both files attached.
+6. Commit, tag `v<version>`, push, and create a GitHub release with both files attached, under their versioned names and as `Writer.dmg` and `Writer.zip`.
 7. Deploy the site.
 
 Keep one commit per feature, and write commit messages that say what changed for the user.
