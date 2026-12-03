@@ -7,7 +7,7 @@
 **Plain-text notes that open in a third of a second.**<br>
 A Markdown notebook for the Mac and a lightweight Obsidian alternative. Every note stays a file in a folder you choose.
 
-[**Download for Mac**](https://writer-mac.vercel.app/download/Writer.dmg) · [Website](https://writer-mac.vercel.app) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
+[**Download for Mac**](https://writer-mac.vercel.app/download/Writer.dmg) · [Website](https://writer-mac.vercel.app) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Issues](https://github.com/kaushik-3009/writer/issues) · [Contributing](CONTRIBUTING.md)
 
 <p>
   <img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-111?style=flat-square&logo=apple&logoColor=white">
