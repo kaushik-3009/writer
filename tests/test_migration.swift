@@ -2,8 +2,7 @@ import Foundation
 
 /// Settings saved under the old bundle ID move to the new one once, and never overwrite newer ones.
 func testMigration() {
-    let tag = UUID().uuidString.prefix(8)
-    let old = "writer-test-old-\(tag)", new = "writer-test-new-\(tag)"
+    let old = "writer-tests-migration-old", new = "writer-tests-migration-new"   // scripts/test.sh deletes both
     let d = UserDefaults(suiteName: new)!
     defer {
         d.removePersistentDomain(forName: new)

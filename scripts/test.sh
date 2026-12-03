@@ -6,4 +6,11 @@ OUT=.build/writer-tests
 mkdir -p .build
 SRCS=$(ls Sources/Writer/*.swift | grep -v "/App.swift$")
 swiftc -O -module-name WriterTests -framework WebKit $SRCS tests/*.swift -o "$OUT"
-"$OUT"
+status=0
+"$OUT" || status=$?
+# Settings domains the migration test makes.
+for d in writer-tests-migration-old writer-tests-migration-new; do
+  defaults delete "$d" >/dev/null 2>&1 || true
+  rm -f "$HOME/Library/Preferences/$d.plist"
+done
+exit $status
