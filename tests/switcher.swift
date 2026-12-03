@@ -37,6 +37,7 @@ func testSwitcher() {
     wc.vault.rescan()
     let linking = dir.appendingPathComponent("Linking.md")
     try? "first line\n\nsee [[Other]] here\n".write(to: linking, atomically: true, encoding: .utf8)
+    wc.vault.rescan()
     wc.open(linking)
     let tv = wc.editor.textView!
     tv.setSelectedRange(NSRange(location: 2, length: 0))   // caret on the first line

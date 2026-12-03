@@ -263,7 +263,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     private func pruneTabs() {
         let current = editor.url?.path
         let before = tabs.count
-        tabs.removeAll { !vault.contains($0) }
+        // A note the last scan hasn't seen yet (created a moment ago) still exists: keep its tab.
+        tabs.removeAll { !vault.contains($0) && !FileManager.default.fileExists(atPath: $0.path) }
         guard tabs.count != before else { return }
         if let current, let i = tabs.firstIndex(where: { $0.path == current }) {
             activeTab = i
