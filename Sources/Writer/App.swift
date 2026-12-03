@@ -5,6 +5,7 @@ enum WriterApp {
     static let delegate = AppDelegate()
 
     static func main() {
+        Migration.moveSettings()
         let app = NSApplication.shared
         app.delegate = delegate
         app.setActivationPolicy(.regular)

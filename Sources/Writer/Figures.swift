@@ -219,7 +219,7 @@ final class FigureRenderer: NSObject, WKNavigationDelegate {
 
     private static let cacheDir: URL? = {
         guard let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
-        let u = base.appendingPathComponent("local.writer.app/figures", isDirectory: true)
+        let u = base.appendingPathComponent((Bundle.main.bundleIdentifier ?? "Writer") + "/figures", isDirectory: true)
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
         return u
     }()

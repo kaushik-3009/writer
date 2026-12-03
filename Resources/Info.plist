@@ -9,7 +9,7 @@
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>local.writer.app</string>
+	<string>io.github.kaushik-3009.writer</string>
 	<key>CFBundleName</key>
 	<string>Writer</string>
 	<key>CFBundlePackageType</key>

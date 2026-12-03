@@ -138,7 +138,7 @@ final class Updater: NSObject {
     /// (the old copy goes to the Trash). Returns the installed app.
     @discardableResult
     static func install(zip: URL, replacing target: URL, expecting version: String,
-                        bundleID: String = Bundle.main.bundleIdentifier ?? "local.writer.app") throws -> URL {
+                        bundleID: String = Bundle.main.bundleIdentifier ?? "io.github.kaushik-3009.writer") throws -> URL {
         let fm = FileManager.default
         let work = fm.temporaryDirectory.appendingPathComponent("writer-update-\(UUID().uuidString)")
         try fm.createDirectory(at: work, withIntermediateDirectories: true)
