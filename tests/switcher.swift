@@ -19,7 +19,7 @@ func testSwitcher() {
     wc.switcher.show(.headings, query: "thi")
     check("outline filters", wc.switcher.listedTitles.joined(separator: ","), "Third")
     wc.switcher.choose(0)
-    RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+    waitUntil { wc.editor.textView.selectedRange().length > 0 }
     let sel = wc.editor.textView.selectedRange()
     check("choosing a heading selects it", (wc.editor.storage.string as NSString).substring(with: sel), "### Third")
 
@@ -27,7 +27,7 @@ func testSwitcher() {
     check("palette finds menu commands", wc.switcher.listedTitles.first ?? "", "Focus Mode")
     let before = wc.editor.textView.focusMode
     wc.switcher.choose(0)
-    RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+    waitUntil { wc.editor.textView.focusMode != before }
     check("palette runs the command", String(wc.editor.textView.focusMode != before), "true")
     wc.toggleFocusMode(nil)   // put the user's setting back
 

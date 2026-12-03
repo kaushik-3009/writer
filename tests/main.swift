@@ -13,6 +13,13 @@ func check(_ name: String, _ got: String, _ want: String, file: String = #file, 
     }
 }
 
+/// Runs the main run loop until `done()` holds or `timeout` passes. Use it instead of a fixed
+/// wait: CI machines are slower than a laptop.
+func waitUntil(_ timeout: TimeInterval = 2, _ done: () -> Bool) {
+    let end = Date().addingTimeInterval(timeout)
+    while !done() && Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
+}
+
 /// A text view wired like the app's editor. `|` in `text` marks the caret; `[` `]` wrapped in «» mark a selection.
 func editor(_ text: String) -> EditorTextView {
     let tv = EditorTextView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
